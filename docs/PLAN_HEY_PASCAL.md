@@ -1,0 +1,334 @@
+# Hey Pascal — Plan de producto y arquitectura (borrador v1, 2026-11-27)
+
+> **Estado:** borrador para revisión del dueño. Nada de este plan se construye hasta que lo apruebes (regla de `CLAUDE.md`: no adelantar fases, preguntar antes de crear recursos que cuesten dinero, cambiar esquema en producción o escribir a números reales).
+> Las respuestas que recibí en la entrevista del 2026-11-27 están marcadas **(dueño)**. Lo que propongo yo está marcado **(propuesta)** y se puede cambiar.
+
+---
+
+## 1. Qué es Hey Pascal
+
+**Hey Pascal** es el asistente de PascalIA por WhatsApp. Pascal deja de ser solo el asistente de CuentaFacil y pasa a atender **servicios acotados**, cada uno con su suscripción:
+
+| Servicio | Qué hace | Dominio |
+|---|---|---|
+| **CuentaFacil** (existe) | Cuentas de cobro para contratistas CPS. Se mantiene igual: $15.000 por configuración y $50.000 por informe. | `cuenta.pascalia.lat` |
+| **Pascal Wallet** (nuevo) | Finanzas personales alimentadas por voz, texto, fotos de facturas y extractos. | `wallet.pascalia.lat` |
+| **Pascal Daily** (nuevo) | Agenda, tareas, recordatorios, actas de reuniones grabadas y delegación. | `daily.pascalia.lat` |
+| **Portal principal** (nuevo) | Un solo inicio de sesión. Muestra las aplicaciones habilitadas según la suscripción de cada persona. | `hey.pascalia.lat` |
+
+**Decisiones de base (dueño):**
+- **Mismo número** de WhatsApp (+57 312 388 5012). Se conservan usuarios, historial y calidad ante Meta. Solo cambia el nombre visible, y Meta lo revisa.
+- **Público: cualquier persona**, no solo contratistas.
+- **Servicios acotados.** Pascal atiende solo sus servicios y responde con amabilidad que no puede ayudar con temas fuera de ellos. Es lo que exige la política de Meta vigente desde el 15-ene-2026, que prohíbe los asistentes de IA de propósito general en la API de WhatsApp Business.
+- **"Hey Pascal" es la marca, no un comando.** «Gasté 2000 en un helado» funciona igual que «Hey Pascal, gasté 2000 en un helado».
+- **Pascal responde solo con texto** (no envía notas de voz).
+- **Mismo monorepo** (`danto0702/CuentaFacil`) y **mismo proyecto Supabase**, con esquemas `wallet` y `daily` aparte con RLS.
+- **Orden: Wallet primero**, Daily después.
+- **Prueba gratis de 7 días**, sin tarjeta. Al terminar se avisa con claridad y nada se renueva solo (`CUMPLIMIENTO.md`).
+- **Usuarios actuales de CuentaFacil:** siguen igual, reciben un aviso de las novedades y su prueba de 7 días de Wallet.
+- **Precio del combo Hey Pascal: $19.900/mes** (dueño). Cobro prepagado para todos y débito automático opcional (dueño).
+- **CuentaFacil y Wallet no se conectan:** cada servicio guarda sus datos aparte, aunque la persona tenga los dos (dueño).
+- **Audios de reuniones:** se borran a los 30 días; la transcripción y el acta siguen con la retención general (dueño).
+- **Legal:** el mismo abogado revisa la política de datos y los términos nuevos antes de abrir al público.
+
+---
+
+## 2. Lo que ya existe y se reutiliza
+
+Revisado en la rama desplegada `claude/fase-1a` y en el proyecto Supabase "CuentaFacil" el 2026-11-27.
+
+| Pieza existente | Uso en Hey Pascal |
+|---|---|
+| `wa-webhook` (Edge Function) → colas pgmq → worker en Railway | Misma entrada para todos los servicios. |
+| `deliver` + `aviso_pendiente` (ADR-043, ADR-060): respeta la ventana de 24 h | Recordatorios de Wallet y Daily. |
+| Plantillas de utilidad y su registro desde el worker | Plantillas nuevas: resumen diario, recordatorio, invitación, tarea delegada. |
+| Gestor / delegaciones con consentimiento por WhatsApp (ADR-042) | Modelo para que «Luis» acepte tareas delegadas y para las finanzas compartidas futuras. |
+| Portal `cuenta.pascalia.lat`: Next.js, ruteo por host (`PORTAL_HOST`), Supabase Auth vinculado por código de WhatsApp (ADR-061, ADR-062) | Base del portal principal y de los dominios de cada aplicación. |
+| Pagos: Wompi, transferencia y QR, códigos en efectivo (ADR-055) | Cobro de suscripciones. |
+| `docgen` (DOCX → PDF con LibreOffice) | Actas formales en Word y PDF, incluso con la plantilla de la organización. |
+| `packages/shared/money.ts` (montos en letras) | Base del parser inverso: «cuatro millones», «cincuenta mil», «2 lucas». |
+| STT con adaptador (Groq Whisper / OpenAI) (ADR-053) | Notas de voz. Hay que agregar audios largos (§6.3). |
+| `ai_usage` (costo real por llamada) | Medir el costo de cada función nueva desde el primer día. |
+| pg_cron + `reminder_rules` | Recordatorios programados. |
+| Tablas `plans` y `subscriptions` (vacías, atadas a `contract_id`) | Se reemplazan por suscripciones por persona (§5.4). |
+
+**Lo que hay que cambiar para Hey Pascal:**
+1. La conversación hoy es una sola máquina de estados de CuentaFacil (`orchestrator.ts`, unas 4.900 líneas). Falta **un enrutador de servicios** antes de ella (§5.1).
+2. La bienvenida y los términos hablan solo de cuentas de cobro. Una persona que no es contratista hoy no tiene salida.
+3. El STT envía el audio completo en una sola llamada, así que no sirve para reuniones largas (§6.3).
+4. **Impeccable no está instalado en este repo** (sí en `pascalia-web` y `si-aps-ccfp`). Hay que instalarlo antes de diseñar los dashboards.
+
+---
+
+## 3. Pascal Wallet
+
+### 3.1 Cómo entran los movimientos (dueño)
+
+| Fuente | Ejemplo | Qué hace Pascal |
+|---|---|---|
+| **Voz o texto** | «Gasté 2000 pesos en un helado», «Me pagaron de mi trabajo cuatro millones», «Le presté cincuenta mil a Pedro» | Extrae tipo, monto, cuenta, categoría, contraparte y fecha. **Guarda y permite deshacer** (dueño): «✅ Gasto $2.000 · Comida · Efectivo» con los botones *Cambiar* y *Deshacer*. |
+| **Fotos de facturas y recibos** | Foto de un tiquete o de una factura electrónica con QR | Lee el valor, el comercio y la fecha. Si hay QR de la DIAN, toma el CUFE. Crea el movimiento o lo relaciona con uno ya anotado, y adjunta la imagen. |
+| **XML de la factura electrónica** | ZIP del correo de la factura | Por WhatsApp (adjunto) **y** por un correo propio de reenvío (dueño), p. ej. `facturas+<código>@pascalia.lat`. Es el dato más exacto: NIT, CUFE, IVA y valores. |
+| **Extractos PDF o Excel** | Extracto mensual del banco o la tarjeta | Importa, propone categorías y **concilia** con lo ya anotado: marca coincidencias y pregunta por lo que sobra o falta. |
+
+No se incluye el reenvío de SMS o notificaciones del banco (no fue elegido). Las finanzas abiertas con conexión directa al banco quedan fuera hasta que sean viables en Colombia para un servicio pequeño.
+
+**Mezcla de servicios en un solo mensaje (dueño):** Pascal separa y confirma. «Almorcé con el cliente, pagué 80 mil y quedé en enviarle la propuesta el lunes» da «✅ Gasto $80.000 (Wallet) · ✅ Tarea lunes: enviar propuesta (Daily)», con *Deshacer* en cada una. Si la persona no tiene Daily, le ofrece la prueba.
+
+### 3.2 Estructura financiera (dueño: varias cuentas y bolsillos)
+
+- **Cuentas:** efectivo, bancos, Nequi y Daviplata, tarjetas de crédito (con cupo y fecha de corte y de pago) y bolsillos. Transferencias entre cuentas. El pago de la tarjeta es una transferencia, no un gasto.
+- **Categorías propias:** con íconos y color, subcategorías, y reglas («Rappi → Domicilios»). Pascal aprende de las correcciones (§5.2).
+- **Préstamos y deudas (dueño: mensaje listo para reenviar):** registra quién, cuánto, la fecha y los abonos («Pedro me abonó 20 mil»). Le recuerda al usuario que cobre y le arma un mensaje amable de cobro para que **él** lo reenvíe. Pascal nunca le escribe a Pedro.
+- **Presupuestos y metas:** topes por categoría con alertas («llevas el 80 % de Comida») y metas de ahorro con avance.
+- **Pagos recurrentes:** arriendo, servicios, cuotas y suscripciones. Los recuerda antes de que venzan y los marca como pagados cuando llegan por voz o factura.
+- **Reportes:** resumen semanal y mensual por WhatsApp, tendencias, y exportación a Excel o PDF.
+- **Preguntas por WhatsApp:** «¿cuánto gasté en comida este mes?», «¿cuánto me debe Pedro?», «¿cuánto me queda en Nequi?».
+
+### 3.3 Impuestos (dueño: pre-cálculo de renta)
+
+- Clasifica ingresos (laborales, honorarios, rentas), retenciones en la fuente y deducibles: dependientes, medicina prepagada, intereses de vivienda, AFC/FPV, aportes a seguridad social y el 1 % de compras con factura electrónica.
+- Estima **si debe declarar** (topes en UVT del año, parametrizados) y la **fecha según los dos últimos dígitos de la cédula**.
+- Entrega un **cálculo aproximado del formulario 210** con el aviso visible: «Es una estimación y no reemplaza a un contador».
+- **Riesgo:** las reglas cambian cada año (reformas tributarias, UVT). Propuesta: las tablas viven en la base de datos con versión por año gravable y se revisan cada enero con un contador antes de activarlas. Es la última función de Wallet en construirse (§8).
+
+### 3.4 Dashboard `wallet.pascalia.lat` (dueño: personalizable)
+
+- **Widgets y orden:** saldo total y por cuenta, gastos del periodo, presupuestos, metas, deudas y préstamos, próximos pagos, últimas facturas y tendencia.
+- **Categorías propias** editables desde la web.
+- **Tema:** claro, oscuro (automático según el celular), color de acento y densidad.
+- **Periodo y moneda:** mes calendario o «de quincena a quincena» (día de pago), COP con opción de USD.
+- **Facturas relacionadas:** cada movimiento muestra su factura o recibo, y cada factura muestra a qué movimiento quedó unida.
+- Se diseña con **Impeccable** (`/impeccable shape` y `craft`) dentro de este repo, con la paleta de PascalIA y la marca Pascal. Cumple `CUMPLIMIENTO.md`: contraste AA, teclado, foco visible, `lang="es-CO"`, cookies y franja legal.
+- Pensado primero para el celular (los usuarios llegan desde el teléfono, PRODUCT.md).
+
+---
+
+## 4. Pascal Daily
+
+### 4.1 Funciones (dueño)
+
+- **Agenda propia**, sin sincronizar con Google ni Outlook (dueño). Así no hay verificaciones de Google ni permisos de terceros.
+- **Reuniones con invitados:** por **correo con invitación `.ics`** a todos y **por WhatsApp** a quien ya habló con Pascal o lo autorizó (dueño: ambos).
+- **Tareas y listas:** con fecha, prioridad y listas («mercado», «trabajo»). Se crean y se marcan por voz.
+- **Recurrencias:** «cada lunes a las 8», «el último viernes de cada mes», cumpleaños.
+- **Notas y búsqueda:** guardar ideas o notas de voz y luego preguntar «¿qué quedó de la reunión con Ana?». Usa búsqueda semántica con pgvector en el mismo Supabase.
+- **Agenda compartida** para equipos pequeños, como un consultorio o una oficina (fase posterior, §8).
+- **Delegar (dueño: Luis usa Pascal):** «Encárgale a Luis el informe para el viernes». Si Luis ya habló con Pascal o acepta la invitación con la plantilla de autorización, como el gestor de ADR-042, recibe la tarea por WhatsApp. Puede responder «listo» o «necesito más tiempo», y el usuario ve el avance. Si Luis no acepta, la tarea queda a su nombre y Pascal le recuerda al usuario hacer seguimiento.
+
+### 4.2 Recordatorios y costo (dueño: cupo según el plan)
+
+- Dentro de la ventana de 24 h los mensajes salen a la hora exacta.
+- Fuera de la ventana, cada plan incluye **N recordatorios exactos al mes**, enviados como plantilla de utilidad. Lo demás va en un **resumen diario** por la mañana, en una sola plantilla con la agenda, las tareas y los pagos del día. Cuando la persona responde, se abre la ventana y el resto sale a su hora.
+- En el dashboard se ve cuántos recordatorios exactos quedan en el mes.
+
+### 4.3 Actas de reuniones grabadas
+
+**Flujo:**
+1. La persona graba la reunión con una nota de voz de WhatsApp. Para reuniones largas, graba con la grabadora del celular y envía el archivo como documento.
+2. **Consentimiento (dueño: el usuario declara el aviso):** antes de procesar, Pascal pregunta «¿Informaste a los asistentes que la reunión se grabaría y estuvieron de acuerdo?». Sin un «sí», no transcribe. Al programar una reunión, Pascal le da un texto corto para leer al inicio. Lo revisa el abogado.
+3. Pascal pregunta lo mínimo (título, asistentes) o lo toma de la reunión en la agenda.
+4. **Entrega (dueño: las cuatro):**
+   - **Acta formal en Word y PDF:** asistentes, orden del día, desarrollo, decisiones y compromisos con responsable y fecha. Usa `docgen`, y la organización puede subir su plantilla, como en CuentaFacil.
+   - **Resumen por WhatsApp** con decisiones y compromisos.
+   - **Transcripción completa**, con hablantes separados si el proveedor lo permite (§6.3).
+   - **Compromisos convertidos en tareas** con recordatorio, delegables al responsable.
+5. Igual que en CuentaFacil, **el acta es un borrador hasta que la persona la aprueba**. Pascal no inventa decisiones; si algo no se entiende, lo marca como «[inaudible]» o pregunta.
+
+### 4.4 Dashboard `daily.pascalia.lat`
+
+Vista de día, semana y mes; tareas y listas; actas con su audio, transcripción y documentos; personas delegadas y avance; cupo de recordatorios. Se diseña con Impeccable, igual que Wallet.
+
+---
+
+## 5. Arquitectura
+
+### 5.1 Enrutador de servicios (pieza nueva más importante)
+
+```
+WhatsApp → wa-webhook → cola inbound → worker
+                                         │
+                              ┌──────────▼───────────┐
+                              │ Enrutador de servicio │  (Haiku, salida estructurada Zod)
+                              └──────────┬───────────┘
+        ┌───────────────┬───────────────┼────────────────┬──────────────────┐
+   CuentaFacil       Wallet          Daily        Cuenta/planes      Fuera de alcance
+ (orchestrator.ts   (motor nuevo)  (motor nuevo)   (suscripción,      (respuesta amable,
+   sin cambios)                                    prueba, pagos)      política de Meta)
+```
+
+- **Regla de precedencia:** si la conversación está en medio de un flujo de CuentaFacil (por ejemplo, esperando la PILA o la firma), el mensaje sigue en CuentaFacil. «Menú» y «cancelar» siguen saliendo de cualquier estado (ADR-047).
+- Los comandos exactos y los botones se resuelven sin IA, como hoy.
+- **Multi-acción:** el enrutador puede devolver varias intenciones; cada motor ejecuta la suya y el worker arma una sola respuesta.
+- **Suscripción:** si la intención es de un servicio que la persona no tiene activo, Pascal ofrece la prueba de 7 días o el plan, sin bloquear la conversación.
+- **Menú nuevo:** «¿Qué quieres hacer? 💰 Wallet · 📅 Daily · 📄 CuentaFacil · ⚙️ Mi cuenta».
+
+### 5.2 Motor de Wallet
+
+- **Extracción estructurada** (Zod): `kind` (gasto, ingreso, transferencia, préstamo dado o recibido, abono, consulta), `amount` (entero en COP), `account`, `category`, `counterparty`, `date` y `confidence`.
+- **Montos colombianos deterministas** antes de la IA: «2000», «2.000», «dos mil», «cuatro millones», «50 lucas», «un palo». Con pruebas de unidad como las de `packages/shared`.
+- **Fechas relativas:** «ayer», «el sábado», «la semana pasada», en hora de Colombia.
+- **Aprendizaje por correcciones:** cuando el usuario cambia una categoría, se guarda una regla por comercio o palabra clave. La próxima vez se aplica sin IA.
+- **Recibos:** Sonnet con visión, más la lectura del QR de la DIAN cuando exista. Para XML, un parser determinista (UBL 2.1 de la DIAN) sin IA.
+- **Extractos:** conversión de PDF a texto (`pdftotext`, ya está en la imagen) y Excel con `xlsx` (ya se usa en `registry-xlsx.ts`). La IA mapea columnas por banco una sola vez y la plantilla de cada banco se reutiliza. Luego concilia por monto, fecha (±3 días) y comercio.
+
+### 5.3 Motor de Daily
+
+- Eventos, tareas y recordatorios con zona horaria America/Bogota y recurrencias en formato RRULE (estándar `.ics`).
+- Recordatorios con pg_cron, que encola en `outbound` y sale por `deliver`, respetando la ventana y el cupo.
+- Invitaciones `.ics` por correo con Resend (ya se usa en pascalia.lat) y la plantilla de correo de PascalIA (`CUMPLIMIENTO.md`).
+
+### 5.4 Datos (mismo proyecto Supabase, esquemas aparte)
+
+**`core` (identidad y planes, compartido):**
+- `public.users` sigue siendo la persona (teléfono, nombre). Los campos de contratista (cédula cifrada, banco, firma) siguen siendo solo de CuentaFacil.
+- `core.products` (cuentafacil, wallet, daily), `core.plans`, `core.subscriptions` (por persona, no por contrato), `core.entitlements` (qué ve cada persona) y `core.usage_counters` (cupo de recordatorios, minutos de audio).
+
+**`wallet`:**
+- `accounts`, `categories`, `category_rules`, `transactions` (monto `bigint`, `direction`, `source`, `source_message_id` idempotente como en ADR-044), `counterparties`, `loans` y `loan_payments`, `budgets`, `goals`, `recurring_bills`.
+- `receipts` (CUFE, NIT, ruta en Storage), `statement_imports`, `tax_years` (reglas por año), `dashboard_prefs` (`jsonb` con widgets, orden, tema y periodo).
+
+**`daily`:**
+- `events`, `event_attendees`, `tasks`, `task_lists`, `delegations` (o reusar `public.delegations` con un tipo), `notes` (con `embedding vector`), `recordings`, `minutes` (actas), `reminders`, `teams` y `team_members`.
+
+**Reglas:**
+- RLS por persona en todo, con pruebas pgTAP como `supabase/tests/portal.test.sql`.
+- Montos en enteros.
+- Nada personal en los registros.
+- Storage privado por carpeta de usuario (facturas, extractos, audios).
+
+### 5.5 Dominios y sesión única (dueño: subdominios de pascalia.lat)
+
+- `hey.pascalia.lat` (portal principal), `wallet.pascalia.lat`, `daily.pascalia.lat` y `cuenta.pascalia.lat` (ya existe).
+- **Propuesta: la misma app Next.js** con ruteo por host, como hoy con `PORTAL_HOST`. Un solo despliegue en Railway.
+- **Sesión única:** la cookie de Supabase Auth con dominio `.pascalia.lat`, así que entrar en uno es entrar en todos.
+- El portal principal muestra las tarjetas de las aplicaciones habilitadas (`core.entitlements`) y ofrece las demás.
+- Acceso igual que hoy: correo y contraseña vinculados con un código por WhatsApp (ADR-061).
+- DNS en Porkbun: tres registros CNAME nuevos hacia Railway.
+
+### 5.6 Política de Meta (riesgo principal)
+
+- Pascal se presenta como el asistente de **servicios concretos** de PascalIA, no como un asistente general.
+- **Lista cerrada de intenciones.** Lo que está fuera de alcance («escríbeme un poema», «quién ganó el partido») recibe una respuesta fija y amable que muestra el menú.
+- El cambio de nombre visible a «Pascal» o «Hey Pascal» pasa por la revisión de Meta. Se pide antes del lanzamiento.
+- Las plantillas son siempre de **utilidad**, nunca de marketing disfrazado.
+
+---
+
+## 6. Límites técnicos verificados
+
+### 6.1 Audio de WhatsApp
+- Meta acepta audios de hasta **16 MB** por archivo (AAC, AMR, MP3, M4A, OGG con Opus mono). Los documentos llegan hasta 100 MB. Fuente: [Meta: tipos de medios admitidos](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/media).
+- **10 minutos: sí.** Una nota de voz de WhatsApp es Opus a baja tasa, así que 16 MB deberían alcanzar para mucho más (estimo del orden de una hora). **No está medido.** Prueba propuesta: envíale a Pascal notas de voz de 10, 30 y 60 minutos para registrar el tamaño real.
+- **Reuniones de más de una hora:** se graban con la grabadora del celular (M4A) y se envían como documento, hasta 100 MB, que alcanzan para varias horas.
+
+### 6.2 Política de Meta sobre IA
+- Desde el 15-ene-2026 quedan prohibidos en la API de WhatsApp Business los proveedores cuya función principal es un asistente de IA de propósito general. Siguen permitidos los bots de servicio de una empresa. Fuentes: [TechCrunch](https://techcrunch.com/2025/10/18/whatssapp-changes-its-terms-to-bar-general-purpose-chatbots-from-its-platform/) y [respond.io](https://respond.io/blog/whatsapp-general-purpose-chatbots-ban). Hay que releer los términos vigentes de Meta antes del lanzamiento.
+
+### 6.3 Transcripción de audios largos (cambio necesario)
+- Hoy `openai-stt.ts` envía el archivo completo. Los proveedores tienen un tope por llamada (del orden de 25 MB en OpenAI y Groq), así que una reunión larga fallaría.
+- **Cambio:** el worker divide el audio con `ffmpeg` en tramos de unos 10 minutos con un pequeño solape, transcribe cada tramo y los une. La duración deja de estar limitada por el proveedor.
+- **Hablantes separados:** Whisper no los separa. Opciones: Deepgram Nova-3 (ya está previsto en ADR-006) u otro proveedor con diarización. Sería un encargado nuevo en la política de datos. Decisión pendiente (§10).
+- La IA redacta el acta a partir de la transcripción; para reuniones muy largas se resume por tramos y luego en conjunto.
+
+---
+
+## 7. Costos y precios (propuesta)
+
+### 7.1 Base de cálculo
+- **Costos reales medidos** en `ai_usage` (CuentaFacil, octubre y noviembre de 2026), por llamada:
+
+  | Uso | Costo medido |
+  |---|--:|
+  | Interpretar un mensaje (Haiku) | ≈ US$0,00006 |
+  | Clasificar una nota (Haiku) | ≈ US$0,00017 |
+  | Redactar una obligación (Sonnet) | ≈ US$0,0019 |
+  | Leer un soporte o una PILA (Sonnet) | ≈ US$0,011 |
+
+- Uso un factor de seguridad de ×3, porque Wallet necesita más contexto: cuentas, categorías y reglas.
+- **Meta:** US$0,0008 por mensaje de utilidad o de servicio en Colombia, con los primeros 1.000 de servicio gratis por número al mes (PLAN.md §4; hay que confirmarlo en la tabla oficial de Meta).
+- **Transcripción:** del orden de US$0,006 por minuto (OpenAI) o menos con Groq.
+- TRM de referencia: COP 4.000.
+
+### 7.2 Costo variable estimado por usuario activo al mes
+
+| | Wallet (uso medio) | Daily (4 reuniones de 1 h) |
+|---|--:|--:|
+| Mensajes de WhatsApp (≈ 120 salientes) | US$0,10 | US$0,10 |
+| IA para interpretar (≈ 90 mensajes, ×3) | US$0,05 | US$0,05 |
+| Notas de voz cortas (≈ 15 min) | US$0,09 | US$0,09 |
+| Facturas y recibos (≈ 15) | US$0,17 | — |
+| Extractos (≈ 2) | US$0,10 | — |
+| Reportes y resúmenes | US$0,05 | US$0,05 |
+| Transcripción de reuniones (240 min) | — | US$1,44 |
+| Redacción de actas (4) | — | US$0,40 |
+| Recordatorios exactos (≈ 20 plantillas) | US$0,02 | US$0,02 |
+| Almacenamiento (facturas, audios) | US$0,01 | US$0,03 |
+| **Total** | **≈ US$0,59 (≈ COP 2.400)** | **≈ US$2,18 (≈ COP 8.700)** |
+
+Fijo adicional estimado: unos US$20–40 al mes (más réplicas del worker en Railway y más almacenamiento en Supabase). Wompi cobra comisión por transacción, en el orden de 2,65 % + COP 700 + IVA (PLAN.md §4).
+
+### 7.3 Precios (combo decidido por el dueño; el resto es propuesta)
+
+| Plan | Incluye | Precio (COP, IVA incluido) | Margen aprox. con uso medio |
+|---|---|--:|--:|
+| **Hey Pascal (combo)** (dueño) | Wallet + Daily, 180 min de grabación al mes, 40 recordatorios exactos | **$19.900/mes** | ≈ 36 % |
+| **Wallet** (propuesta) | Todo Wallet, 20 recordatorios exactos al mes | **$9.900/mes** | ≈ 57 % |
+| **Daily** (propuesta) | Agenda, tareas, 180 min de grabación al mes, 40 recordatorios exactos | **$14.900/mes** | ≈ 35 % |
+| Minutos extra de grabación (propuesta) | Paquete de 120 min | **$4.900** | ≈ 40 % |
+| **Equipo** (fase posterior) | Daily con agenda compartida, por persona | por definir | por calcular |
+| Anual (propuesta) | 2 meses gratis | 10 × mensual | — |
+| **CuentaFacil** | Sin cambios | $15.000 / $50.000 | — |
+
+- El margen se calcula sobre el precio sin IVA (19 %), después de la comisión de Wompi y del costo variable de §7.2 (con 180 min de grabación en lugar de 240). No incluye los costos fijos ni tu tiempo de soporte.
+- **Con el combo a $19.900, las grabaciones mandan el margen.** Con 300 min incluidos, el combo bajaría a ≈ 25 %; por eso propongo 180 min y paquetes de minutos extra. Palanca principal: transcribir con Groq (ADR-053), que es varias veces más barato que OpenAI; con Groq el margen del combo sube de forma notable. Se confirma con precios vigentes y datos del piloto.
+- Los minutos de grabación se cuentan en `core.usage_counters` y Pascal avisa antes de agotarlos.
+- **Cobro (dueño: ambos):**
+  - **Prepago mensual para todos:** enlace de Wompi, transferencia o código en efectivo, como hoy, con aviso tres días antes del vencimiento. Sin renovación automática.
+  - **Débito automático opcional:** tarjeta guardada en Wompi, solo si la persona lo activa. Se avisa antes de cada cobro, y se cancela con un mensaje o un botón, tan fácil como se activó (`CUMPLIMIENTO.md`). Antes de construirlo hay que verificar que Wompi permite cobros recurrentes con tarjeta guardada y en qué condiciones.
+- IVA: CuentaFacil ya prevé superar 3.500 UVT. Los precios se publican con IVA incluido.
+
+---
+
+## 8. Fases (propuesta)
+
+| Fase | Contenido | Recursos que cuestan dinero (pido autorización antes) |
+|---|---|---|
+| **H0 — Base de Hey Pascal** | Enrutador de servicios y menú nuevo; `core` (planes, suscripciones, entitlements, contadores); prueba de 7 días; respuesta fuera de alcance; audios largos por tramos y medición real de 10, 30 y 60 min; borradores de la política de datos 1.4 y los términos 2.0 para el abogado; solicitud a Meta del nombre visible; instalar Impeccable en este repo. | Ninguno nuevo |
+| **H1 — Wallet núcleo** | Movimientos por voz y texto con *Deshacer*; cuentas y bolsillos; categorías y reglas; préstamos con mensaje para reenviar; preguntas («¿cuánto gasté…?»); multi-acción dentro de Wallet; `hey.pascalia.lat` y `wallet.pascalia.lat` con dashboard personalizable (Impeccable); cobro de la suscripción. **Piloto interno** con tu número y 3 a 5 personas de confianza. | DNS (sin costo); plantillas de utilidad |
+| **H2 — Wallet documentos** | Fotos de recibos y facturas; XML de la DIAN por WhatsApp y por correo; extractos PDF y Excel con conciliación; presupuestos y metas; pagos recurrentes; reportes semanales y mensuales y exportación. Aviso a los usuarios de CuentaFacil con su prueba. **Lanzamiento público de Wallet** cuando el abogado apruebe los textos. | Proveedor de correo entrante (§10) |
+| **H3 — Daily núcleo** | Agenda propia; tareas y listas; recurrencias; recordatorios con cupo y resumen diario; notas y búsqueda; invitaciones por correo `.ics` y WhatsApp; delegación con consentimiento; `daily.pascalia.lat`; multi-acción entre Wallet y Daily. | — |
+| **H4 — Actas** | Grabación con declaración de consentimiento; transcripción por tramos (y hablantes, si se aprueba); acta Word y PDF con `docgen` y plantilla de la organización; resumen; transcripción; compromisos a tareas. | Proveedor con diarización (si se elige) |
+| **H5 — Impuestos** | Pre-cálculo de renta (formulario 210), deducibles, tope para declarar y fecha por cédula, con revisión de un contador cada año gravable. | Honorarios del contador (revisión anual) |
+| **H6 — Equipos** | Agenda compartida y plan Equipo. | — |
+
+Cada fase termina con su cierre (como `FASE0_CIERRE.md`), pruebas automáticas (conversaciones grabadas, RLS, golden de documentos) y tu aprobación antes de pasar a la siguiente.
+
+---
+
+## 9. Legal y cumplimiento
+
+- **Política de datos 1.4 y términos 2.0 (borradores para el abogado):**
+  - datos financieros y facturas;
+  - grabaciones con datos de terceros y la declaración de aviso del usuario;
+  - invitados y delegados que reciben mensajes;
+  - el correo de reenvío de facturas;
+  - nuevos encargados (proveedor de correo entrante, proveedor de diarización si se usa);
+  - suscripciones: precio total, renovación y cancelación tan fácil como la compra;
+  - la cuenta web compartida entre dominios;
+  - la retención de audios: el original se borra a los 30 días (dueño).
+- **Mayores de 18 años** (`CUMPLIMIENTO.md`).
+- **Cancelar la suscripción** con un mensaje («cancelar Wallet») o un botón en el portal, sin rodeos.
+- **«Borrar mis datos»** se extiende a Wallet y Daily, y se mantiene la retención de 24 meses o la que indique el abogado.
+- Las páginas nuevas cumplen `CUMPLIMIENTO.md`: `legal.js` o equivalente, cookies, `lang="es-CO"`, contraste AA y SDK de terceros listados.
+- **pascalia.lat:** la página teaser `/pascal/` («tu próximo compañero para la cuenta de cobro») se reemplaza por la página de Hey Pascal en el lanzamiento, diseñada con `/pascalia-web:impeccable`, sin cifras ni testimonios inventados (PRODUCT.md).
+
+---
+
+## 10. Preguntas abiertas (siguiente ronda)
+
+1. **Precios individuales:** ¿Wallet a $9.900 y Daily a $14.900, con 180 min de grabación en Daily y en el combo, y paquetes de minutos extra? (§7.3)
+2. **Hablantes separados:** ¿se incluyen en H4 con un proveedor nuevo (Deepgram u otro), o la primera versión va sin separar hablantes?
+3. **Correo de facturas:** ¿qué proveedor de correo entrante? Opciones: Cloudflare Email Routing, o el correo entrante de Resend o Postmark si está disponible. Lo verifico antes de H2.
+4. **Nombre visible en WhatsApp:** ¿«Pascal», «Hey Pascal» o «Pascal de PascalIA»?
+5. **Prueba real de audio:** envíale a Pascal notas de voz de 10, 30 y 60 minutos para medir el tamaño real (§6.1).
