@@ -1,4 +1,4 @@
-# Hey Pascal — Plan de producto y arquitectura (borrador v1, 2026-11-27)
+# Hey Pascal — Plan de producto y arquitectura (borrador v2, 2026-11-27)
 
 > **Estado:** borrador para revisión del dueño. Nada de este plan se construye hasta que lo apruebes (regla de `CLAUDE.md`: no adelantar fases, preguntar antes de crear recursos que cuesten dinero, cambiar esquema en producción o escribir a números reales).
 > Las respuestas que recibí en la entrevista del 2026-11-27 están marcadas **(dueño)**. Lo que propongo yo está marcado **(propuesta)** y se puede cambiar.
@@ -7,26 +7,26 @@
 
 ## 1. Qué es Hey Pascal
 
-**Hey Pascal** es el asistente de PascalIA por WhatsApp. Pascal deja de ser solo el asistente de CuentaFacil y pasa a atender **servicios acotados**, cada uno con su suscripción:
+**Hey Pascal** es el asistente de PascalIA por WhatsApp. Pascal deja de ser solo el asistente de CuentaFacil y pasa a ser **un solo servicio, Hey Pascal, con habilidades acotadas**. **Wallet y Daily son habilidades del mismo servicio y se cobran juntas en una sola suscripción** (dueño). CuentaFacil sigue siendo una habilidad con su propio cobro por uso:
 
-| Servicio | Qué hace | Dominio |
+| Habilidad | Qué hace | Dominio |
 |---|---|---|
 | **CuentaFacil** (existe) | Cuentas de cobro para contratistas CPS. Se mantiene igual: $15.000 por configuración y $50.000 por informe. | `cuenta.pascalia.lat` |
 | **Pascal Wallet** (nuevo) | Finanzas personales alimentadas por voz, texto, fotos de facturas y extractos. | `wallet.pascalia.lat` |
 | **Pascal Daily** (nuevo) | Agenda, tareas, recordatorios, actas de reuniones grabadas y delegación. | `daily.pascalia.lat` |
-| **Portal principal** (nuevo) | Un solo inicio de sesión. Muestra las aplicaciones habilitadas según la suscripción de cada persona. | `hey.pascalia.lat` |
+| **Portal principal** (nuevo) | Un solo inicio de sesión. Muestra las habilidades habilitadas para cada persona: Wallet y Daily con la suscripción Hey Pascal, y CuentaFacil si tiene contratos. | `hey.pascalia.lat` |
 
 **Decisiones de base (dueño):**
 - **Mismo número** de WhatsApp (+57 312 388 5012). Se conservan usuarios, historial y calidad ante Meta. Solo cambia el nombre visible, y Meta lo revisa.
 - **Público: cualquier persona**, no solo contratistas.
-- **Servicios acotados.** Pascal atiende solo sus servicios y responde con amabilidad que no puede ayudar con temas fuera de ellos. Es lo que exige la política de Meta vigente desde el 15-ene-2026, que prohíbe los asistentes de IA de propósito general en la API de WhatsApp Business.
+- **Habilidades acotadas.** Pascal atiende solo sus habilidades y responde con amabilidad que no puede ayudar con temas fuera de ellos. Es lo que exige la política de Meta vigente desde el 15-ene-2026, que prohíbe los asistentes de IA de propósito general en la API de WhatsApp Business.
 - **"Hey Pascal" es la marca, no un comando.** «Gasté 2000 en un helado» funciona igual que «Hey Pascal, gasté 2000 en un helado».
 - **Pascal responde solo con texto** (no envía notas de voz).
 - **Mismo monorepo** (`danto0702/CuentaFacil`) y **mismo proyecto Supabase**, con esquemas `wallet` y `daily` aparte con RLS.
 - **Orden: Wallet primero**, Daily después.
 - **Prueba gratis de 7 días**, sin tarjeta. Al terminar se avisa con claridad y nada se renueva solo (`CUMPLIMIENTO.md`).
-- **Usuarios actuales de CuentaFacil:** siguen igual, reciben un aviso de las novedades y su prueba de 7 días de Wallet.
-- **Precio del combo Hey Pascal: $19.900/mes** (dueño). Cobro prepagado para todos y débito automático opcional (dueño).
+- **Usuarios actuales de CuentaFacil:** siguen igual, reciben un aviso de las novedades y su prueba de 7 días de Hey Pascal (Wallet y Daily).
+- **Precio de Hey Pascal: $19.900/mes**, una sola suscripción que incluye Wallet y Daily; no hay precios por habilidad (dueño). Cobro prepagado para todos y débito automático opcional (dueño).
 - **CuentaFacil y Wallet no se conectan:** cada servicio guarda sus datos aparte, aunque la persona tenga los dos (dueño).
 - **Audios de reuniones:** se borran a los 30 días; la transcripción y el acta siguen con la retención general (dueño).
 - **Legal:** el mismo abogado revisa la política de datos y los términos nuevos antes de abrir al público.
@@ -73,7 +73,7 @@ Revisado en la rama desplegada `claude/fase-1a` y en el proyecto Supabase "Cuent
 
 No se incluye el reenvío de SMS o notificaciones del banco (no fue elegido). Las finanzas abiertas con conexión directa al banco quedan fuera hasta que sean viables en Colombia para un servicio pequeño.
 
-**Mezcla de servicios en un solo mensaje (dueño):** Pascal separa y confirma. «Almorcé con el cliente, pagué 80 mil y quedé en enviarle la propuesta el lunes» da «✅ Gasto $80.000 (Wallet) · ✅ Tarea lunes: enviar propuesta (Daily)», con *Deshacer* en cada una. Si la persona no tiene Daily, le ofrece la prueba.
+**Mezcla de servicios en un solo mensaje (dueño):** Pascal separa y confirma. «Almorcé con el cliente, pagué 80 mil y quedé en enviarle la propuesta el lunes» da «✅ Gasto $80.000 (Wallet) · ✅ Tarea lunes: enviar propuesta (Daily)», con *Deshacer* en cada una. Las dos habilidades vienen en la misma suscripción, así que no hay que ofrecer nada aparte.
 
 ### 3.2 Estructura financiera (dueño: varias cuentas y bolsillos)
 
@@ -160,7 +160,7 @@ WhatsApp → wa-webhook → cola inbound → worker
 - **Regla de precedencia:** si la conversación está en medio de un flujo de CuentaFacil (por ejemplo, esperando la PILA o la firma), el mensaje sigue en CuentaFacil. «Menú» y «cancelar» siguen saliendo de cualquier estado (ADR-047).
 - Los comandos exactos y los botones se resuelven sin IA, como hoy.
 - **Multi-acción:** el enrutador puede devolver varias intenciones; cada motor ejecuta la suya y el worker arma una sola respuesta.
-- **Suscripción:** si la intención es de un servicio que la persona no tiene activo, Pascal ofrece la prueba de 7 días o el plan, sin bloquear la conversación.
+- **Suscripción:** si la persona pide algo de Wallet o Daily y no tiene Hey Pascal activo (ni prueba), Pascal le ofrece la prueba de 7 días o la suscripción, sin bloquear la conversación. CuentaFacil sigue con su cobro por uso.
 - **Menú nuevo:** «¿Qué quieres hacer? 💰 Wallet · 📅 Daily · 📄 CuentaFacil · ⚙️ Mi cuenta».
 
 ### 5.2 Motor de Wallet
@@ -182,7 +182,7 @@ WhatsApp → wa-webhook → cola inbound → worker
 
 **`core` (identidad y planes, compartido):**
 - `public.users` sigue siendo la persona (teléfono, nombre). Los campos de contratista (cédula cifrada, banco, firma) siguen siendo solo de CuentaFacil.
-- `core.products` (cuentafacil, wallet, daily), `core.plans`, `core.subscriptions` (por persona, no por contrato), `core.entitlements` (qué ve cada persona) y `core.usage_counters` (cupo de recordatorios, minutos de audio).
+- `core.plans` (hoy uno solo: Hey Pascal), `core.subscriptions` (por persona, no por contrato; estado prueba, activa, vencida o cancelada), `core.entitlements` (qué habilidades ve cada persona: Wallet y Daily con la suscripción, CuentaFacil con contratos) y `core.usage_counters` (cupo de recordatorios, minutos de audio).
 
 **`wallet`:**
 - `accounts`, `categories`, `category_rules`, `transactions` (monto `bigint`, `direction`, `source`, `source_message_id` idempotente como en ADR-044), `counterparties`, `loans` y `loan_payments`, `budgets`, `goals`, `recurring_bills`.
@@ -202,7 +202,7 @@ WhatsApp → wa-webhook → cola inbound → worker
 - `hey.pascalia.lat` (portal principal), `wallet.pascalia.lat`, `daily.pascalia.lat` y `cuenta.pascalia.lat` (ya existe).
 - **Propuesta: la misma app Next.js** con ruteo por host, como hoy con `PORTAL_HOST`. Un solo despliegue en Railway.
 - **Sesión única:** la cookie de Supabase Auth con dominio `.pascalia.lat`, así que entrar en uno es entrar en todos.
-- El portal principal muestra las tarjetas de las aplicaciones habilitadas (`core.entitlements`) y ofrece las demás.
+- El portal principal muestra las tarjetas de las habilidades habilitadas (`core.entitlements`). Sin suscripción activa, ofrece la prueba de Hey Pascal.
 - Acceso igual que hoy: correo y contraseña vinculados con un código por WhatsApp (ADR-061).
 - DNS en Porkbun: tres registros CNAME nuevos hacia Railway.
 
@@ -268,20 +268,18 @@ WhatsApp → wa-webhook → cola inbound → worker
 
 Fijo adicional estimado: unos US$20–40 al mes (más réplicas del worker en Railway y más almacenamiento en Supabase). Wompi cobra comisión por transacción, en el orden de 2,65 % + COP 700 + IVA (PLAN.md §4).
 
-### 7.3 Precios (combo decidido por el dueño; el resto es propuesta)
+### 7.3 Precio (dueño: una sola suscripción)
 
 | Plan | Incluye | Precio (COP, IVA incluido) | Margen aprox. con uso medio |
 |---|---|--:|--:|
-| **Hey Pascal (combo)** (dueño) | Wallet + Daily, 180 min de grabación al mes, 40 recordatorios exactos | **$19.900/mes** | ≈ 36 % |
-| **Wallet** (propuesta) | Todo Wallet, 20 recordatorios exactos al mes | **$9.900/mes** | ≈ 57 % |
-| **Daily** (propuesta) | Agenda, tareas, 180 min de grabación al mes, 40 recordatorios exactos | **$14.900/mes** | ≈ 35 % |
+| **Hey Pascal** (dueño) | Wallet + Daily. Propuesta de cupos: 180 min de grabación y 40 recordatorios exactos al mes | **$19.900/mes** | ≈ 36 % |
 | Minutos extra de grabación (propuesta) | Paquete de 120 min | **$4.900** | ≈ 40 % |
-| **Equipo** (fase posterior) | Daily con agenda compartida, por persona | por definir | por calcular |
-| Anual (propuesta) | 2 meses gratis | 10 × mensual | — |
-| **CuentaFacil** | Sin cambios | $15.000 / $50.000 | — |
+| Anual (propuesta) | 2 meses gratis | $199.000/año | — |
+| **Equipo** (fase posterior) | Agenda compartida, por persona | por definir | por calcular |
+| **CuentaFacil** | Sin cambios, cobro por uso | $15.000 / $50.000 | — |
 
 - El margen se calcula sobre el precio sin IVA (19 %), después de la comisión de Wompi y del costo variable de §7.2 (con 180 min de grabación en lugar de 240). No incluye los costos fijos ni tu tiempo de soporte.
-- **Con el combo a $19.900, las grabaciones mandan el margen.** Con 300 min incluidos, el combo bajaría a ≈ 25 %; por eso propongo 180 min y paquetes de minutos extra. Palanca principal: transcribir con Groq (ADR-053), que es varias veces más barato que OpenAI; con Groq el margen del combo sube de forma notable. Se confirma con precios vigentes y datos del piloto.
+- **Con $19.900, las grabaciones mandan el margen.** Con 300 min incluidos, el margen bajaría a ≈ 25 %; por eso propongo 180 min y paquetes de minutos extra. Palanca principal: transcribir con Groq (ADR-053), que es varias veces más barato que OpenAI; con Groq el margen sube de forma notable. Se confirma con precios vigentes y datos del piloto.
 - Los minutos de grabación se cuentan en `core.usage_counters` y Pascal avisa antes de agotarlos.
 - **Cobro (dueño: ambos):**
   - **Prepago mensual para todos:** enlace de Wompi, transferencia o código en efectivo, como hoy, con aviso tres días antes del vencimiento. Sin renovación automática.
@@ -318,7 +316,7 @@ Cada fase termina con su cierre (como `FASE0_CIERRE.md`), pruebas automáticas (
   - la cuenta web compartida entre dominios;
   - la retención de audios: el original se borra a los 30 días (dueño).
 - **Mayores de 18 años** (`CUMPLIMIENTO.md`).
-- **Cancelar la suscripción** con un mensaje («cancelar Wallet») o un botón en el portal, sin rodeos.
+- **Cancelar la suscripción** con un mensaje («cancelar Hey Pascal») o un botón en el portal, sin rodeos.
 - **«Borrar mis datos»** se extiende a Wallet y Daily, y se mantiene la retención de 24 meses o la que indique el abogado.
 - Las páginas nuevas cumplen `CUMPLIMIENTO.md`: `legal.js` o equivalente, cookies, `lang="es-CO"`, contraste AA y SDK de terceros listados.
 - **pascalia.lat:** la página teaser `/pascal/` («tu próximo compañero para la cuenta de cobro») se reemplaza por la página de Hey Pascal en el lanzamiento, diseñada con `/pascalia-web:impeccable`, sin cifras ni testimonios inventados (PRODUCT.md).
@@ -327,7 +325,7 @@ Cada fase termina con su cierre (como `FASE0_CIERRE.md`), pruebas automáticas (
 
 ## 10. Preguntas abiertas (siguiente ronda)
 
-1. **Precios individuales:** ¿Wallet a $9.900 y Daily a $14.900, con 180 min de grabación en Daily y en el combo, y paquetes de minutos extra? (§7.3)
+1. **Cupos de la suscripción:** ¿180 min de grabación y 40 recordatorios exactos al mes, con paquetes de minutos extra a $4.900? (§7.3)
 2. **Hablantes separados:** ¿se incluyen en H4 con un proveedor nuevo (Deepgram u otro), o la primera versión va sin separar hablantes?
 3. **Correo de facturas:** ¿qué proveedor de correo entrante? Opciones: Cloudflare Email Routing, o el correo entrante de Resend o Postmark si está disponible. Lo verifico antes de H2.
 4. **Nombre visible en WhatsApp:** ¿«Pascal», «Hey Pascal» o «Pascal de PascalIA»?
