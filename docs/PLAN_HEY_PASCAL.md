@@ -205,16 +205,16 @@ La firma nunca sale del celular, que es la promesa de Pascal Sign. A diferencia 
 
 - **Hoy hay dos identidades.** CuentaFacil y Hey Pascal usan el teléfono (`public.users` y Supabase Auth para el portal). Pascal Sign y PascalPDF usan el correo (`pascalpdf_usuarios`, con su propia sesión en `pascalpdf-firma`).
 - **Propuesta:**
-  - una tabla de vínculo `core.identities` (persona ↔ teléfono ↔ correo ↔ cuenta de PascalPDF);
+  - una tabla de vínculo `hey_identities` (persona ↔ teléfono ↔ correo ↔ cuenta de PascalPDF);
   - en Pascal Sign y PascalPDF, la opción «Vincular con WhatsApp» muestra un código que se envía a Pascal, igual que en ADR-061;
   - las 7 cuentas existentes se vinculan sin perder plan, firmas ni registro;
-  - `pascalpdf-firma` consulta `core.entitlements` para saber si la persona tiene Hey Pascal (cupos del chat y prueba) o su propio plan de Sign o Suite;
+  - `pascalpdf-firma` consulta `hey_state` (y, en H1, la tabla de habilidades habilitadas) para saber si la persona tiene Hey Pascal (cupos del chat y prueba) o su propio plan de Sign o Suite;
   - el portal `hey.pascalia.lat` muestra también las tarjetas de Pascal Sign y PascalPDF.
 - **Sesión entre `pascalia.lat` y los subdominios: probada el 2026-11-28 y funciona.** Ver §6.5.
 
 ### 5.6 Cupos y embudo
 
-- `core.usage_counters` cuenta `firmas_sign` y `conversiones_pdf` por mes calendario. Pascal dice cuántos quedan cuando faltan 2 y cuando se acaban.
+- `hey_usage` cuenta `sign_documents` y `pdf_conversions` por mes calendario. Pascal dice cuántos quedan cuando faltan 2 y cuando se acaban.
 - **Al agotar el cupo, o al pedir algo de la Suite:** «Usaste tus 10 firmas de este mes. Con Pascal Sign Pro firmas sin límite y pides 15 firmas a otras personas por $9.900/mes» y un botón para ver el plan.
   - Solo se dice dentro de la conversación, cuando aplica.
   - Sin mensajes de marketing proactivos y sin urgencia falsa (`CUMPLIMIENTO.md`).
@@ -262,9 +262,9 @@ WhatsApp → wa-webhook → cola inbound → worker
 
 ### 6.4 Datos (mismo proyecto Supabase, esquemas aparte)
 
-**`core` (identidad y planes, compartido):**
+**Identidad y planes (compartido).** Implementado en H0 como tablas `hey_*` en `public`, con el prefijo de `pascalpdf_*` y no en un esquema `core`, para no exponer otro esquema en la API (ADR-072):
 - `public.users` sigue siendo la persona (teléfono, nombre). Los campos de contratista (cédula cifrada, banco, firma) siguen siendo solo de CuentaFacil.
-- `core.plans` (hoy uno solo: Hey Pascal), `core.subscriptions` (por persona, no por contrato; estado prueba, activa, vencida o cancelada), `core.entitlements` (qué habilidades ve cada persona: Wallet y Daily con la suscripción, CuentaFacil con contratos) y `core.usage_counters` (cupo de recordatorios, minutos de audio).
+- `hey_plans` (hoy uno solo: Hey Pascal), `hey_subscriptions` (una por persona, con la prueba y el tiempo pagado), `hey_payments`, `hey_usage` (cupos por mes) y `hey_identities`. El estado (prueba, activa, vencida) lo calcula `hey_state`.
 
 **`wallet`:**
 - `accounts`, `categories`, `category_rules`, `transactions` (monto `bigint`, `direction`, `source`, `source_message_id` idempotente como en ADR-044), `counterparties`, `loans` y `loan_payments`, `budgets`, `goals`, `recurring_bills`.
@@ -293,7 +293,7 @@ WhatsApp → wa-webhook → cola inbound → worker
 
 - Arriba del tablero: el estado de la suscripción Hey Pascal (activa hasta, en prueba, vencida) con *Renovar* o *Suscribirme*, y un acceso a «Escribirle a Pascal» (enlace `wa.me`).
 - Lo que no está activo se muestra como **disponible**, con lo que hace y su precio total, nunca bloqueado ni con urgencia falsa (`CUMPLIMIENTO.md`).
-- El tablero se arma con `core.entitlements` y `core.usage_counters`. Las tarjetas son datos: agregar un servicio nuevo de PascalIA es agregar una fila, no programar una página.
+- El tablero se arma con `hey_state` (y, en H1, la tabla de habilidades habilitadas) y `hey_usage`. Las tarjetas son datos: agregar un servicio nuevo de PascalIA es agregar una fila, no programar una página.
 - Se diseña con **Impeccable** junto con los dashboards de Wallet y Daily, para que los cuatro sitios se sientan del mismo sistema.
 
 **Dominios:**
@@ -403,7 +403,7 @@ Fijo adicional estimado: unos US$20–40 al mes (más réplicas del worker en Ra
 
 - El margen se calcula sobre el precio sin IVA (19 %), después de la comisión de Wompi y del costo variable de §8.2 (con 180 min de grabación en lugar de 240). No incluye los costos fijos ni tu tiempo de soporte.
 - **Con $19.900, las grabaciones mandan el margen.** Con 300 min incluidos, el margen bajaría a ≈ 25 %; por eso propongo 180 min y paquetes de minutos extra. Palanca principal: transcribir con Groq (ADR-053), que es varias veces más barato que OpenAI; con Groq el margen sube de forma notable. Se confirma con precios vigentes y datos del piloto.
-- Los minutos de grabación se cuentan en `core.usage_counters` y Pascal avisa antes de agotarlos.
+- Los minutos de grabación se cuentan en `hey_usage` y Pascal avisa antes de agotarlos.
 - **Cobro (dueño: ambos):**
   - **Prepago mensual para todos:** enlace de Wompi, transferencia o código en efectivo, como hoy, con aviso tres días antes del vencimiento. Sin renovación automática.
   - **Débito automático opcional:** tarjeta guardada en Wompi, solo si la persona lo activa. Se avisa antes de cada cobro, y se cancela con un mensaje o un botón, tan fácil como se activó (`CUMPLIMIENTO.md`). Antes de construirlo hay que verificar que Wompi permite cobros recurrentes con tarjeta guardada y en qué condiciones.
@@ -415,7 +415,7 @@ Fijo adicional estimado: unos US$20–40 al mes (más réplicas del worker en Ra
 
 | Fase | Contenido | Recursos que cuestan dinero (pido autorización antes) |
 |---|---|---|
-| **H0 — Base de Hey Pascal** | Enrutador de servicios y menú nuevo; `core` (planes, suscripciones, entitlements, contadores); prueba de 7 días; respuesta fuera de alcance; audios largos por tramos y medición real de 10, 30 y 60 min; borradores de la política de datos 1.4 y los términos 2.0 para el abogado; solicitud a Meta del nombre visible; instalar Impeccable en este repo. **Cuenta única PascalIA** (vínculo teléfono ↔ correo ↔ cuenta de PascalPDF, §5.5) con la prueba de sesión única en producción (HTTPS, Safari de iPhone, app instalada; §6.5) y **configuración de CuentaFacil en $0 con Hey Pascal pagado**. | Ninguno nuevo |
+| **H0 — Base de Hey Pascal** | Enrutador de servicios y menú nuevo; tablas `hey_*` (planes, suscripciones, pagos, cupos, identidades; ADR-072); prueba de 7 días; respuesta fuera de alcance; audios largos por tramos y medición real de 10, 30 y 60 min; borradores de la política de datos 1.4 y los términos 2.0 para el abogado; solicitud a Meta del nombre visible; instalar Impeccable en este repo. **Cuenta única PascalIA** (vínculo teléfono ↔ correo ↔ cuenta de PascalPDF, §5.5) con la prueba de sesión única en producción (HTTPS, Safari de iPhone, app instalada; §6.5) y **configuración de CuentaFacil en $0 con Hey Pascal pagado**. | Ninguno nuevo |
 | **H1 — Wallet núcleo** | Movimientos por voz y texto con *Deshacer*; cuentas y bolsillos; categorías y reglas; préstamos con mensaje para reenviar; preguntas («¿cuánto gasté…?»); multi-acción dentro de Wallet; `hey.pascalia.lat` y `wallet.pascalia.lat` con dashboard personalizable (Impeccable); cobro de la suscripción. **Piloto interno** con tu número y 3 a 5 personas de confianza. | DNS (sin costo); plantillas de utilidad |
 | **H1b — Firmar y convertir en el chat** | Word y fotos a PDF; unir, dividir, extraer, rotar y comprimir; PDF a texto; firma por enlace en Pascal Sign con *Enviar a Pascal*; pedir firma a otra persona con aviso por WhatsApp; verificar un PDF; registro de firmas; cupos de 10 firmas y 10 conversiones; prueba completa de Sign y PDF; «Abrir en PascalPDF»; medición del paso a Pro o Suite (§5). Reutiliza el convertidor, el worker y `pascalpdf-firma`, así que es la fase más barata y la que más usuarios atrae a Sign y PDF. | — |
 | **H2 — Wallet documentos** | Fotos de recibos y facturas; XML de la DIAN por WhatsApp y por correo; extractos PDF y Excel con conciliación; presupuestos y metas; pagos recurrentes; reportes semanales y mensuales y exportación. Aviso a los usuarios de CuentaFacil con su prueba. **Lanzamiento público de Wallet** cuando el abogado apruebe los textos. | Resend Inbound (§6.7) |
