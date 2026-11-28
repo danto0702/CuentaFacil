@@ -10,6 +10,7 @@ import { docxToPdf, extractPages } from '@cuentasbot/docgen';
 import { formatCOP } from '@cuentasbot/shared';
 import { createClient } from '@supabase/supabase-js';
 import OpenAI from 'openai';
+import { ChunkedSTT } from './ai/chunked-stt.js';
 import { ClaudeAI } from './ai/claude-ai.js';
 import { Llm } from './ai/llm.js';
 import { OpenAISTT } from './ai/openai-stt.js';
@@ -107,7 +108,8 @@ const orchestrator = new Orchestrator({
     { fast: cfg.AI_MODEL_FAST, smart: cfg.AI_MODEL_SMART, setup: cfg.AI_MODEL_SETUP },
     (doc) => docxToPdf(doc),
   ),
-  stt: new OpenAISTT(new OpenAI({ apiKey: stt.apiKey, baseURL: stt.baseURL }), stt.model),
+  // Long recordings are cut into 10-minute pieces before transcription (ADR-071).
+  stt: new ChunkedSTT(new OpenAISTT(new OpenAI({ apiKey: stt.apiKey, baseURL: stt.baseURL }), stt.model)),
   clock,
   generator: new AccountGenerator({ store, clock, templates: new StorageTemplateProvider(sb) }),
   newId: turnId,

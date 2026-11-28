@@ -9,7 +9,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       libreoffice-writer-nogui fonts-liberation fonts-crosextra-carlito fonts-crosextra-caladea \
-      ghostscript qpdf poppler-utils ca-certificates tzdata \
+      ghostscript qpdf poppler-utils ffmpeg ca-certificates tzdata \
  && rm -rf /var/lib/apt/lists/*
 
 RUN corepack enable
