@@ -11,6 +11,8 @@ import type {
   Draft,
   Entity,
   Evidence,
+  HeySettings,
+  HeyState,
   NewContract,
   Note,
   Period,
@@ -61,6 +63,8 @@ export interface MemoryData {
   freeReports?: Record<string, number>;
   delegations?: Delegation[];
   billing?: BillingSettings;
+  hey?: HeySettings;
+  heySubscriptions?: Record<string, { trialEndsAt?: string; paidUntil?: string }>;
   charges?: (Charge & { providerTx?: string })[];
   cashCodes?: {
     code: string;
@@ -414,6 +418,29 @@ export class MemoryStore implements Store {
       freeReports: this.data.freeReports?.[userId] ?? 0,
       newLevels: [...a.newLevels],
     };
+  }
+  async getHeySettings(): Promise<HeySettings> {
+    return clone(this.data.hey ?? { enabled: false });
+  }
+  async getHeyState(userId: string): Promise<HeyState> {
+    const s = this.data.heySubscriptions?.[userId];
+    const now = Date.now();
+    const paid = !!s?.paidUntil && Date.parse(s.paidUntil) > now;
+    const trial = !!s?.trialEndsAt && Date.parse(s.trialEndsAt) > now;
+    return {
+      status: !s ? 'none' : paid ? 'active' : trial ? 'trial' : 'expired',
+      paid,
+      endsAt: paid ? s!.paidUntil! : trial ? s!.trialEndsAt! : null,
+      trialUsed: !!s?.trialEndsAt,
+    };
+  }
+  async startHeyTrial(userId: string): Promise<boolean> {
+    if (this.data.heySubscriptions?.[userId]) return false;
+    this.data.heySubscriptions = {
+      ...this.data.heySubscriptions,
+      [userId]: { trialEndsAt: new Date(Date.now() + 7 * 86_400_000).toISOString() },
+    };
+    return true;
   }
   async getBillingSettings(): Promise<BillingSettings> {
     return clone(this.data.billing ?? { mode: 'pilot', prices: { setup: 15_000, report: 50_000 } });

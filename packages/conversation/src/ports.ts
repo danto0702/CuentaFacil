@@ -14,6 +14,8 @@ import type {
   Draft,
   Entity,
   Evidence,
+  HeySettings,
+  HeyState,
   NewContract,
   Note,
   Obligation,
@@ -232,6 +234,12 @@ export interface Store {
   getSocialSecurity(userId: string, contributionMonth: IsoDate): Promise<SocialSecurity | null>;
   /** Stores the data read from a PILA (confirmed), linked to its support file. */
   saveSocialSecurity(ss: SocialSecurity, supportId: string): Promise<void>;
+
+  // Hey Pascal (ADR-072)
+  getHeySettings(): Promise<HeySettings>;
+  getHeyState(userId: string): Promise<HeyState>;
+  /** Starts the one 7-day trial; false when the person already had it. */
+  startHeyTrial(userId: string): Promise<boolean>;
 
   // Billing (ADR-034)
   getBillingSettings(): Promise<BillingSettings>;

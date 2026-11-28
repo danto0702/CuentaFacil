@@ -13,6 +13,8 @@ import type {
   Entity,
   EntitySettings,
   Evidence,
+  HeySettings,
+  HeyState,
   InstitutionDocuments,
   NewContract,
   Note,
@@ -239,6 +241,34 @@ export class SupabaseStore implements Store {
   // -------------------------------------------------------------------------
   // Billing (ADR-034)
   // -------------------------------------------------------------------------
+  // -------------------------------------------------------------------------
+  // Hey Pascal (ADR-072)
+  // -------------------------------------------------------------------------
+  async getHeySettings(): Promise<HeySettings> {
+    const row = must(
+      await this.sb.from('system_settings').select('value').eq('key', 'hey_pascal').maybeSingle(),
+      'getHeySettings',
+    ) as Row | null;
+    return { enabled: (row?.value as { enabled?: boolean } | undefined)?.enabled === true };
+  }
+  async getHeyState(userId: string): Promise<HeyState> {
+    const rows = must(await this.sb.rpc('hey_state', { p_user: userId }), 'getHeyState') as {
+      status: HeyState['status'];
+      paid: boolean;
+      ends_at: string | null;
+      trial_used: boolean | null;
+    }[];
+    const r = rows[0];
+    return {
+      status: r?.status ?? 'none',
+      paid: r?.paid === true,
+      endsAt: r?.ends_at ?? null,
+      trialUsed: r?.trial_used === true,
+    };
+  }
+  async startHeyTrial(userId: string): Promise<boolean> {
+    return must(await this.sb.rpc('hey_start_trial', { p_user: userId }), 'startHeyTrial') === true;
+  }
   async getBillingSettings(): Promise<BillingSettings> {
     const row = must(
       await this.sb.from('system_settings').select('value').eq('key', 'billing').maybeSingle(),

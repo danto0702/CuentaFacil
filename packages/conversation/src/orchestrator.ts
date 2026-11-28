@@ -32,6 +32,7 @@ import type {
 import { noteSupports, pilaMonthsFor } from './domain.js';
 import { dedupeNotes, sameActivity } from './duplicates.js';
 import { contractSupportTypes, GOAL_ALERT, goalLine, periodGoals } from './goals.js';
+import { HEY_SETUP_FREE, waiveSetupsForHey } from './hey.js';
 import { type Command, forcedNote, isNoteRequest, matchCommand, matchMonthRequest } from './intents.js';
 import { type NoteSuspicion, PHOTO_RECORD_PREFIX, suspectNote } from './note-check.js';
 import type { Deps, Inbound, ListRow, MessageIntent, MessageIntentKind, Outgoing } from './ports.js';
@@ -1027,6 +1028,15 @@ export class Orchestrator {
     }
 
     // Contracts whose configuration is not paid yet are not active (terms, section 5).
+    // Hey Pascal paid after configuring: the pending configuration becomes free (ADR-072).
+    if (turn.state.flow !== SETUP_FLOW) {
+      const waived = await waiveSetupsForHey(this.deps.store, turn.user.id);
+      if (waived.length) {
+        const waiting = (turn.state.context as { chargeId?: string }).chargeId;
+        if (turn.state.flow.startsWith('pay_') && waiting && waived.includes(waiting)) this.reset(turn);
+        turn.out.push(text(HEY_SETUP_FREE));
+      }
+    }
     if (!turn.state.flow.startsWith('pay_') && turn.state.flow !== SETUP_FLOW) {
       const cmd =
         msg.kind === 'text' && msg.text
@@ -4610,6 +4620,11 @@ ${lines.join('\n')}${due.length ? '' : '\n\nNo tienes nada pendiente. 👍'}`,
   private async setupGate(turn: Turn, justConfigured: boolean): Promise<boolean> {
     const all = await this.deps.store.listContracts(turn.user.id);
     if (!all.length) return false;
+    // Hey Pascal paid: the configuration is free (ADR-072).
+    if ((await waiveSetupsForHey(this.deps.store, turn.user.id)).length) {
+      turn.out.push(text(justConfigured ? `${HEY_SETUP_FREE}\n\n${CONTRACT_ACTIVE}` : HEY_SETUP_FREE));
+      return false;
+    }
     const pending: { c: Contract; charge: Charge }[] = [];
     for (const c of all) {
       const charge = await this.deps.store.findCharge(c.id, 'setup', null);

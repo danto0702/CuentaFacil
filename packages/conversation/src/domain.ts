@@ -428,7 +428,25 @@ export interface TransferAccount {
 }
 
 export type ChargeStatus = 'pending' | 'paid' | 'free' | 'pilot' | 'cancelled';
-export type ChargeMethod = 'wompi' | 'cash_code' | 'free_grant' | 'pilot' | 'transfer';
+export type ChargeMethod = 'wompi' | 'cash_code' | 'free_grant' | 'pilot' | 'transfer' | 'hey_pascal';
+
+// ---------------------------------------------------------------------------
+// Hey Pascal (ADR-072): one subscription for the Wallet and Daily skills
+// ---------------------------------------------------------------------------
+export interface HeySettings {
+  /** Off: Pascal behaves exactly as CuentaFacil did before Hey Pascal. */
+  enabled: boolean;
+}
+
+export interface HeyState {
+  status: 'none' | 'trial' | 'active' | 'expired';
+  /** A paid subscription is active now (the trial does not count). */
+  paid: boolean;
+  /** End of the trial or of the paid time; null when neither is running. */
+  endsAt: string | null;
+  /** The person already used their one trial. */
+  trialUsed: boolean;
+}
 
 export interface Charge {
   id: string;
