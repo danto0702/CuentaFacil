@@ -10,7 +10,16 @@ import type {
   SupportSegment,
   WritingStyle,
 } from './domain.js';
-import type { AI, ClassifyResult, Clock, DraftResult, MessageIntent, STT } from './ports.js';
+import type {
+  AI,
+  ClassifyResult,
+  Clock,
+  DraftResult,
+  HeySkill,
+  MessageIntent,
+  RouteResult,
+  STT,
+} from './ports.js';
 import { normalize } from './text.js';
 
 const STOPWORDS = new Set(
@@ -152,6 +161,28 @@ export class FakeAI implements AI {
   }
 
   /** Rough stand-in for the intent model: requests about the report, acknowledgements, else an activity. */
+  /** Keyword router for tests and the simulator; the worker uses Claude (ADR-072). */
+  async routeMessage(text: string): Promise<RouteResult> {
+    const t = text
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    const skills: HeySkill[] = [];
+    if (
+      /\b(gaste|pague|compre|me pagaron|preste|me debe|le debo|ahorr|presupuesto|saldo|nequi|daviplata)/.test(
+        t,
+      )
+    )
+      skills.push('wallet');
+    if (/\b(reunion|agenda|recuerdame|recordatorio|tarea|cita|acta|encargale)/.test(t)) skills.push('daily');
+    if (/\b(pdf|firmar|firma este|convierte|word a|une estos|comprime)/.test(t)) skills.push('documents');
+    if (/\b(suscripcion|mi plan|prueba gratis)/.test(t)) skills.push('account');
+    if (/\b(poema|chiste|futbol|partido|clima|receta)/.test(t)) skills.push('out_of_scope');
+    if (/\b(informe|cuenta de cobro|contrato|planilla|obligacion|supervisor)/.test(t) || !skills.length)
+      skills.push('cuentafacil');
+    return { skills, confidence: 0.9 };
+  }
+
   async interpretMessage(text: string, today: IsoDate): Promise<MessageIntent> {
     const t = text.toLowerCase();
     const months = [

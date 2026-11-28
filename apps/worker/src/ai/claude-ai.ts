@@ -10,6 +10,7 @@ import type {
   Note,
   Obligation,
   PreviousReportReading,
+  RouteResult,
   SocialSecurity,
   SupportSegment,
   WritingStyle,
@@ -54,6 +55,26 @@ const INTENT_KINDS = [
   'menu',
   'unclear',
 ] as const;
+
+// Hey Pascal router (ADR-072): which skills a message is about. Meta forbids general-purpose assistants on
+// the WhatsApp Business API, so anything outside the skills is out_of_scope and gets a fixed answer.
+const HEY_SKILLS = ['cuentafacil', 'wallet', 'daily', 'documents', 'account', 'out_of_scope'] as const;
+const routeSchema = z.object({
+  skills: z
+    .array(z.enum(HEY_SKILLS))
+    .min(1)
+    .max(4)
+    .describe('Every skill the message asks for, in the order it mentions them'),
+  confidence: z.number().min(0).max(1),
+});
+const ROUTE_RULES = `A person writes in Spanish (Colombia) to Pascal, the WhatsApp assistant of PascalIA. Pascal only does these things; say which ones the message is about (several if it mixes them):
+- cuentafacil: monthly reports (cuentas de cobro, informes de actividades) of public-sector service contracts: activities done at work, obligations, contracts, PILA, supports, supervisor, SECOP.
+- wallet: personal money: expenses, income, salary or fees received, loans given or received, debts, savings, budgets, bills, receipts, bank statements, balances.
+- daily: agenda: meetings, appointments, reminders, tasks, lists, notes, meeting minutes (actas), delegating tasks to someone.
+- documents: PDF and Word files: sign a document, ask someone to sign, convert Word or photos to PDF, merge, split, compress.
+- account: the person's Hey Pascal subscription, trial, plan, payment of the subscription.
+- out_of_scope: anything else (general questions, chit-chat, jokes, news, sports, recipes, homework, advice unrelated to the above).
+A work activity of a contractor ("hoy hice el taller con 20 personas") is cuentafacil. Greetings and "menú" are cuentafacil.`;
 
 const messageIntentSchema = z.object({
   intent: z.enum(INTENT_KINDS),
@@ -518,6 +539,20 @@ export class ClaudeAI implements AI {
       schema: extractionSchema,
     });
     return normalizeExtraction(r);
+  }
+
+  async routeMessage(text: string): Promise<RouteResult> {
+    const r = await this.llm.structured({
+      purpose: 'route_message',
+      model: this.models.fast,
+      effort: 'low',
+      maxTokens: 300,
+      system: ROUTE_RULES,
+      content: [{ type: 'text', text }],
+      schema: routeSchema,
+    });
+    const skills = [...new Set(r.skills)];
+    return { skills: skills.length ? skills : ['cuentafacil'], confidence: r.confidence };
   }
 
   async interpretMessage(text: string, today: string): Promise<MessageIntent> {

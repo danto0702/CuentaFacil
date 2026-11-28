@@ -1,4 +1,6 @@
-import type { Store } from './ports.js';
+import { formatCOP } from '@cuentasbot/shared';
+import type { Deps, Outgoing, Store } from './ports.js';
+import { normalize } from './text.js';
 
 /**
  * Hey Pascal paid (ADR-072): CuentaFacil configurations of the person are free (owner, 2026-11-28).
@@ -20,3 +22,213 @@ export async function waiveSetupsForHey(store: Store, userId: string): Promise<s
 
 export const HEY_SETUP_FREE =
   '🎁 Con tu suscripción a Hey Pascal la configuración de tus contratos no tiene costo.';
+
+// ---------------------------------------------------------------------------------------------------------
+// Router (ADR-072): which skill a message is for. CuentaFacil keeps working exactly as before; Hey Pascal
+// only answers what is clearly its own while Pascal waits for nothing (idle), and never for a gestor
+// working someone else's accounts.
+// ---------------------------------------------------------------------------------------------------------
+
+export const HEY_PRICE = 19_900;
+
+export interface HeyInput {
+  userId: string;
+  text: string | null;
+  replyId: string | null;
+  /** Pascal is not in the middle of a CuentaFacil flow. */
+  idle: boolean;
+  /** A gestor working someone else's accounts (ADR-042): Hey Pascal is personal. */
+  forOther: boolean;
+  /** A CuentaFacil command the message matched, if any. */
+  command: string | null;
+}
+
+export interface HeyResult {
+  handled: boolean;
+  out: Outgoing[];
+  /** The person chose CuentaFacil from the Hey Pascal menu: start the contract setup. */
+  startSetup?: boolean;
+}
+
+const NOT_MINE: HeyResult = { handled: false, out: [] };
+
+const SKILL_NAMES: Record<'wallet' | 'daily' | 'documents', string> = {
+  wallet: '💰 *Pascal Wallet* (tus finanzas: gastos, ingresos, préstamos y facturas)',
+  daily: '📅 *Pascal Daily* (tu agenda, tareas, recordatorios y actas de reuniones)',
+  documents: '✍️ *Firmar y convertir PDF* con Pascal Sign y PascalPDF',
+};
+
+const longDate = (iso: string) =>
+  new Intl.DateTimeFormat('es-CO', {
+    timeZone: 'America/Bogota',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(iso));
+
+const heyText = (t: string): Outgoing => ({ type: 'text', text: t });
+const heyButtons = (t: string, items: { id: string; title: string }[]): Outgoing => ({
+  type: 'buttons',
+  text: t,
+  buttons: items.slice(0, 3),
+});
+
+export class HeyPascal {
+  constructor(private readonly deps: Pick<Deps, 'store' | 'ai' | 'warn'>) {}
+
+  async enabled(): Promise<boolean> {
+    return (await this.deps.store.getHeySettings()).enabled;
+  }
+
+  /** First message after accepting the data policy: what Pascal does, to choose. */
+  welcome(): Outgoing[] {
+    return [heyText('✅ ¡Gracias! Soy Pascal, el asistente de PascalIA.'), this.menu()];
+  }
+
+  menu(): Outgoing {
+    return {
+      type: 'list',
+      text: '¿Qué quieres hacer? Puedes escogerlo aquí o escribirme (o mandarme una nota de voz) lo que necesitas.',
+      button: 'Ver opciones',
+      rows: [
+        { id: 'hey:wallet', title: '💰 Wallet', description: 'Tus gastos, ingresos, préstamos y facturas' },
+        { id: 'hey:daily', title: '📅 Daily', description: 'Agenda, tareas, recordatorios y actas' },
+        { id: 'hey:cf', title: '📄 CuentaFacil', description: 'Tu cuenta de cobro de cada mes' },
+        { id: 'hey:docs', title: '✍️ Firmar y PDF', description: 'Firmar, pedir firmas y convertir a PDF' },
+        { id: 'hey:status', title: '⚙️ Mi suscripción', description: 'Hey Pascal: prueba, plan y pagos' },
+      ],
+    };
+  }
+
+  async route(input: HeyInput): Promise<HeyResult> {
+    if (input.forOther || !(await this.enabled())) return NOT_MINE;
+    const reply = input.replyId?.startsWith('hey:') ? input.replyId.slice(4) : null;
+    if (reply) return this.onReply(input.userId, reply);
+    if (!input.idle) return NOT_MINE;
+    const t = input.text ? normalize(input.text).trim() : '';
+    if (!t) return NOT_MINE;
+    if (/^(hey|hola) pascal$|^menu hey( pascal)?$/.test(t)) return { handled: true, out: [this.menu()] };
+    if (/\b(mi suscripcion|suscripcion de hey|mi plan de hey)\b/.test(t)) return this.status(input.userId);
+    if (/\b(probar hey pascal|prueba gratis de hey|activar (la )?prueba)\b/.test(t))
+      return this.startTrial(input.userId);
+
+    const hasContracts = (await this.deps.store.listContracts(input.userId)).length > 0;
+    // Without contracts, "menú" is the Hey Pascal menu (with contracts, CuentaFacil's menu as always).
+    if (input.command === 'menu' || input.command === 'help')
+      return hasContracts ? NOT_MINE : { handled: true, out: [this.menu()] };
+    if (input.command) return NOT_MINE;
+
+    let skills: string[];
+    try {
+      skills = (await this.deps.ai.routeMessage(input.text ?? '')).skills;
+    } catch (e) {
+      this.deps.warn?.('hey.route_failed', { userId: input.userId, error: String(e) });
+      return NOT_MINE;
+    }
+    // A contractor's message that is also about their contract stays in CuentaFacil.
+    if (skills.includes('cuentafacil') && hasContracts) return NOT_MINE;
+    const other = skills.find((s) => s !== 'cuentafacil');
+    if (!other) return NOT_MINE;
+    if (other === 'out_of_scope') return this.outOfScope();
+    if (other === 'account') return this.status(input.userId);
+    return this.skill(input.userId, other as 'wallet' | 'daily' | 'documents');
+  }
+
+  private async onReply(userId: string, reply: string): Promise<HeyResult> {
+    if (reply === 'cf') return { handled: true, out: [], startSetup: true };
+    if (reply === 'menu') return { handled: true, out: [this.menu()] };
+    if (reply === 'status') return this.status(userId);
+    if (reply === 'trial') return this.startTrial(userId);
+    if (reply === 'wallet' || reply === 'daily' || reply === 'docs')
+      return this.skill(userId, reply === 'docs' ? 'documents' : reply);
+    return { handled: true, out: [this.menu()] };
+  }
+
+  /** Wallet, Daily and the PDF tools are built in the next phases (H1, H1b, H3); until then, say so. */
+  private async skill(userId: string, skill: 'wallet' | 'daily' | 'documents'): Promise<HeyResult> {
+    const st = await this.deps.store.getHeyState(userId);
+    const offer = st.trialUsed || st.paid ? [] : [{ id: 'hey:trial', title: 'Probar 7 días gratis' }];
+    return {
+      handled: true,
+      out: [
+        heyButtons(
+          `${SKILL_NAMES[skill]} está en preparación y muy pronto lo podrás usar por aquí. Hace parte de *Hey Pascal*.`,
+          [...offer, { id: 'hey:menu', title: 'Ver opciones' }],
+        ),
+      ],
+    };
+  }
+
+  private outOfScope(): HeyResult {
+    return {
+      handled: true,
+      out: [
+        heyButtons(
+          '🙂 Con eso no te puedo ayudar. Soy Pascal, el asistente de PascalIA, y te acompaño con tus finanzas (Wallet), tu agenda (Daily), tus cuentas de cobro (CuentaFacil) y tus documentos PDF.',
+          [{ id: 'hey:menu', title: 'Ver opciones' }],
+        ),
+      ],
+    };
+  }
+
+  private includes(): string {
+    return `Incluye Wallet y Daily, 10 firmas con Pascal Sign y 10 conversiones con PascalPDF al mes, y la configuración de CuentaFacil sin costo. Vale ${formatCOP(HEY_PRICE)} al mes, IVA incluido.`;
+  }
+
+  async status(userId: string): Promise<HeyResult> {
+    const st = await this.deps.store.getHeyState(userId);
+    const menu = { id: 'hey:menu', title: 'Ver opciones' };
+    if (st.status === 'active')
+      return {
+        handled: true,
+        out: [
+          heyButtons(`✅ Tu suscripción a *Hey Pascal* está activa hasta el ${longDate(st.endsAt!)}.`, [
+            menu,
+          ]),
+        ],
+      };
+    if (st.status === 'trial')
+      return {
+        handled: true,
+        out: [
+          heyButtons(
+            `🎁 Tu prueba gratis de *Hey Pascal* va hasta el ${longDate(st.endsAt!)}. Al terminar no se cobra nada si no te suscribes.\n\n${this.includes()}`,
+            [menu],
+          ),
+        ],
+      };
+    if (st.status === 'expired')
+      return {
+        handled: true,
+        out: [
+          heyButtons(
+            `Tu tiempo de *Hey Pascal* terminó. ${this.includes()}\n\nPara suscribirte escribe *soporte* y te ayudamos con el pago.`,
+            [{ id: 'menu:support', title: 'Hablar con soporte' }, menu],
+          ),
+        ],
+      };
+    return {
+      handled: true,
+      out: [
+        heyButtons(
+          `Aún no tienes *Hey Pascal*. ${this.includes()}\n\nPuedes probarlo gratis 7 días. No se renueva solo.`,
+          [{ id: 'hey:trial', title: 'Probar 7 días gratis' }, menu],
+        ),
+      ],
+    };
+  }
+
+  private async startTrial(userId: string): Promise<HeyResult> {
+    if (!(await this.deps.store.startHeyTrial(userId))) return this.status(userId);
+    const st = await this.deps.store.getHeyState(userId);
+    return {
+      handled: true,
+      out: [
+        heyButtons(
+          `🎉 Activé tu prueba gratis de *Hey Pascal* hasta el ${longDate(st.endsAt!)}. Al terminar no se cobra nada si no te suscribes.`,
+          [{ id: 'hey:menu', title: 'Ver opciones' }],
+        ),
+      ],
+    };
+  }
+}

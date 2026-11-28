@@ -120,6 +120,15 @@ export interface MessageIntent {
   date: IsoDate | null;
 }
 
+/** Hey Pascal skills a message can be about (ADR-072). */
+export type HeySkill = 'cuentafacil' | 'wallet' | 'daily' | 'documents' | 'account' | 'out_of_scope';
+
+/** Which skills a free-text message is about; several when one message mixes them. */
+export interface RouteResult {
+  skills: HeySkill[];
+  confidence: number;
+}
+
 export interface InstitutionDocuments {
   /** `code` matches INSTITUTION_DOCS; null for a document the contractor wrote. */
   required: { code: string | null; label: string }[];
@@ -129,6 +138,8 @@ export interface InstitutionDocuments {
 export interface AI {
   /** Any free-text message: is it a work activity or a request to the assistant (cheapest model)? */
   interpretMessage(text: string, today: IsoDate): Promise<MessageIntent>;
+  /** Hey Pascal (ADR-072): which skills a free-text message is about (cheapest model). */
+  routeMessage(text: string): Promise<RouteResult>;
   classifyNote(text: string, obligations: Obligation[]): Promise<ClassifyResult>;
   /** Must only use facts present in the notes; returns needs_input when there is nothing to say. */
   draftObligation(obligation: Obligation, notes: Note[], style?: WritingStyle | null): Promise<DraftResult>;

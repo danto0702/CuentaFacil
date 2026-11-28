@@ -32,7 +32,7 @@ import type {
 import { noteSupports, pilaMonthsFor } from './domain.js';
 import { dedupeNotes, sameActivity } from './duplicates.js';
 import { contractSupportTypes, GOAL_ALERT, goalLine, periodGoals } from './goals.js';
-import { HEY_SETUP_FREE, waiveSetupsForHey } from './hey.js';
+import { HEY_SETUP_FREE, HeyPascal, waiveSetupsForHey } from './hey.js';
 import { type Command, forcedNote, isNoteRequest, matchCommand, matchMonthRequest } from './intents.js';
 import { type NoteSuspicion, PHOTO_RECORD_PREFIX, suspectNote } from './note-check.js';
 import type { Deps, Inbound, ListRow, MessageIntent, MessageIntentKind, Outgoing } from './ports.js';
@@ -270,9 +270,11 @@ function obligationRow(o: Obligation): { id: string; title: string; description:
 
 export class Orchestrator {
   private readonly setup: SetupFlow;
+  private readonly hey: HeyPascal;
 
   constructor(private readonly deps: Deps) {
     this.setup = new SetupFlow(deps);
+    this.hey = new HeyPascal(deps);
   }
 
   /** Handles one inbound WhatsApp message and returns the replies to send, in order. */
@@ -327,7 +329,9 @@ export class Orchestrator {
           ? msg.replyId.slice('consent:yes:'.length)
           : null;
         if (allyCode) turn.out.push(referralText(await store.applyReferral(created.id, allyCode), allyCode));
-        await this.setup.start(turn);
+        // Hey Pascal (ADR-072): the person chooses what to do; otherwise CuentaFacil's setup as always.
+        if (await this.hey.enabled()) turn.out.push(...this.hey.welcome());
+        else await this.setup.start(turn);
         turn.state.updatedAt = this.deps.clock.now().toISOString();
         await store.saveConversation(turn.state);
         return turn.out;
@@ -1103,6 +1107,26 @@ export class Orchestrator {
               { id: 'setup:leave', title: 'Salir y ver menú' },
             ]),
           );
+        return;
+      }
+    }
+
+    // Hey Pascal (ADR-072): its own menu, subscription and skills; everything else stays in CuentaFacil.
+    if (msg.kind === 'text' || msg.replyId?.startsWith('hey:')) {
+      const hey = await this.hey.route({
+        userId: turn.user.id,
+        text: msg.kind === 'text' ? (msg.text ?? null) : null,
+        replyId: msg.replyId ?? null,
+        idle: turn.state.flow === 'idle',
+        forOther: this.forOther(turn),
+        command: msg.kind === 'text' && msg.text ? matchCommand(msg.text) : null,
+      });
+      if (hey.startSetup) {
+        this.reset(turn);
+        return this.setup.start(turn, 'first');
+      }
+      if (hey.handled) {
+        turn.out.push(...hey.out);
         return;
       }
     }
