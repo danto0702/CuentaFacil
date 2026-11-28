@@ -2,8 +2,8 @@
 
 28 de noviembre de 2026 · Rama `claude/confident-heisenberg-5y4i14`, sobre `claude/fase-1a` · Plan: `docs/PLAN_HEY_PASCAL.md`
 
-**Nada de esto cambia producción.**
-- La migración no está aplicada.
+**Nada de esto cambia cómo se comporta Pascal en producción.**
+- La migración se aplicó en producción el 2026-11-28 con autorización del dueño (`apply_migration` la registró con su propia versión; el contenido es el de `20261128000001_hey_pascal_core.sql`).
 - Todo depende de `system_settings.hey_pascal.enabled`, que queda en `false`.
 - La rama que despliega Railway sigue siendo `claude/fase-1a`.
 
@@ -24,9 +24,9 @@
 
 ## Lo que necesito de ti
 
-1. **Subir la rama.** El filtro de permisos bloqueó el push a `danto0702/CuentaFacil`. Autorízalo y la subo.
-2. **Aplicar la migración** `20261128000001_hey_pascal_core.sql` en el Supabase de producción. Cambia el esquema, así que espero tu autorización. Es segura: solo agrega tablas, funciones y un método de cobro, y deja Hey Pascal apagado.
-3. **Abogado:** revisar `docs/legal/CAMBIOS_v2.0_HEY_PASCAL.md`.
+1. ~~Subir la rama~~ Hecho el 2026-11-28.
+2. ~~Aplicar la migración~~ Hecho el 2026-11-28.
+3. ~~Abogado~~ Revisó los borradores (el dueño, 2026-11-28).
 4. **Meta:** pedir el nombre visible «Hey Pascal de PascalIA» en el administrador de WhatsApp. Solo tú puedes hacerlo.
 5. **Prueba de audio:** enviarle a Pascal notas de voz de 10, 30 y 60 minutos para medir su tamaño real.
 
