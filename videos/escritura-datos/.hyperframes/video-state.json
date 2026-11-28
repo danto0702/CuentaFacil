@@ -629,5 +629,16 @@
       ]
     },
     "unversioned": []
-  }
+  },
+  "renders": {
+    "latest": {
+      "id": "5c900261-fa81-4101-a872-ba4af076e8f5",
+      "completedAt": 1795899746427,
+      "output": "/home/user/CuentaFacil/videos/escritura-datos/renders/raw.mp4",
+      "status": "completed",
+      "revision": null
+    },
+    "retainedRevisions": []
+  },
+  "pendingArtifactCleanup": []
 }
