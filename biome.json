@@ -11,6 +11,7 @@
       "!fixtures",
       "!docs",
       "!web",
+      "!.claude",
       "!**/next-env.d.ts"
     ]
   },
