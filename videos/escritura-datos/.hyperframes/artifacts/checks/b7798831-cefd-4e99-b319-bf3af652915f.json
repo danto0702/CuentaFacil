@@ -1,0 +1,202 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "filesScanned": 10
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 3,
+    "findings": [
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 83.942,
+        "selector": "#fk09-qr > small:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 439.5,
+          "top": 1215.19,
+          "right": 640.48,
+          "bottom": 1246.19,
+          "width": 200.98,
+          "height": 31
+        },
+        "containerSelector": "#fk09-ak > span:nth-of-type(1)",
+        "text": "desde tu celular",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 0.67,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fk09.html",
+        "bbox": {
+          "x": 439.5,
+          "y": 1215.19,
+          "width": 200.98,
+          "height": 31
+        },
+        "firstSeen": 83.942,
+        "lastSeen": 83.942,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          83.942
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 83.942,
+        "selector": "#fk09-rs",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -864.93,
+          "top": -664.93,
+          "right": 1944.93,
+          "bottom": 2144.93,
+          "width": 2809.85,
+          "height": 2809.85
+        },
+        "containerSelector": "#fk09 > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "left": 864.93,
+          "right": 864.93,
+          "top": 664.93,
+          "bottom": 224.93
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fk09.html",
+        "bbox": {
+          "x": -864.93,
+          "y": -664.93,
+          "width": 2809.85,
+          "height": 2809.85
+        },
+        "firstSeen": 83.942,
+        "lastSeen": 83.942,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          83.942
+        ]
+      },
+      {
+        "code": "escaped_container",
+        "severity": "info",
+        "time": 83.942,
+        "selector": "#fk09-rs",
+        "message": "Positioned element renders far outside its offset parent — its coordinates were likely computed in a different frame (canvas/viewport pixels).",
+        "rect": {
+          "left": -864.93,
+          "top": -664.93,
+          "right": 1944.93,
+          "bottom": 2144.93,
+          "width": 2809.85,
+          "height": 2809.85
+        },
+        "containerSelector": "#fk09 > div:nth-of-type(1)",
+        "text": "",
+        "fixHint": "Compute left/top in the offset parent's frame (subtract its rect), or mark intentional placement with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fk09.html",
+        "bbox": {
+          "x": -864.93,
+          "y": -664.93,
+          "width": 2809.85,
+          "height": 2809.85
+        },
+        "firstSeen": 83.942,
+        "lastSeen": 83.942,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          83.942
+        ]
+      }
+    ],
+    "duration": 88.88,
+    "samples": [
+      4.938,
+      14.813,
+      24.689,
+      34.564,
+      44.44,
+      54.316,
+      64.191,
+      74.067,
+      83.942
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 3,
+    "truncated": false
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      4.938,
+      24.689,
+      44.44,
+      64.191,
+      83.942
+    ],
+    "checked": 61,
+    "passed": 61
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}
