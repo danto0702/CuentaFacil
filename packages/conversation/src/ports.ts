@@ -14,6 +14,7 @@ import type {
   Draft,
   Entity,
   Evidence,
+  HeyPayment,
   HeySettings,
   HeyState,
   NewContract,
@@ -308,6 +309,15 @@ export interface Store {
   getHeyState(userId: string): Promise<HeyState>;
   /** Starts the one 7-day trial; false when the person already had it. */
   startHeyTrial(userId: string): Promise<boolean>;
+  /** A pending subscription payment with a unique reference (HP-…) for the payment link. */
+  openHeyPayment(userId: string, product: HeyPayment['product']): Promise<HeyPayment>;
+  heyPaymentByReference(reference: string): Promise<HeyPayment | null>;
+  /** Marks it paid and adds the time (or the minutes); false if it was not pending. */
+  settleHeyPayment(
+    reference: string,
+    method: 'wompi' | 'cash_code' | 'transfer',
+    providerTx?: string,
+  ): Promise<boolean>;
 
   // Billing (ADR-034)
   getBillingSettings(): Promise<BillingSettings>;
@@ -422,7 +432,7 @@ export interface Deps {
   /** Problems Pascal works around (a voice note it could not transcribe): for the logs and alerts. */
   warn?: (event: string, data: Record<string, unknown>) => void;
   /** Online payment links (Wompi). Without it only cash codes and free reports are offered. */
-  payments?: { checkoutUrl(charge: Charge, phone: string): string };
+  payments?: { checkoutUrl(charge: Pick<Charge, 'amount' | 'reference'>, phone: string): string };
   /** Splits a PDF (pages from..to, 1-based). Without it, each support keeps the whole file. */
   extractPages?: (data: Buffer, from: number, to: number) => Promise<Buffer>;
   /**

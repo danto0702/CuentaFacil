@@ -505,6 +505,18 @@ export interface WalletTotals {
   }[];
 }
 
+/** Prices of the Hey Pascal subscription (COP, VAT included): same as hey_plans and the terms 2.0. */
+export const HEY_PRICES = { month: 19_900, year: 199_000, recording_pack: 4_900 } as const;
+
+export interface HeyPayment {
+  id: string;
+  userId: string;
+  product: 'month' | 'year' | 'recording_pack';
+  amount: number;
+  status: 'pending' | 'paid' | 'cancelled';
+  reference: string;
+}
+
 export interface HeyState {
   status: 'none' | 'trial' | 'active' | 'expired';
   /** A paid subscription is active now (the trial does not count). */

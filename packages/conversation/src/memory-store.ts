@@ -11,6 +11,7 @@ import type {
   Draft,
   Entity,
   Evidence,
+  HeyPayment,
   HeySettings,
   HeyState,
   NewContract,
@@ -31,6 +32,7 @@ import type {
   WalletTx,
   WritingStyle,
 } from './domain.js';
+import { HEY_PRICES } from './domain.js';
 import type { InstitutionDocuments, Store } from './ports.js';
 import { contractFromSetup, institutionKey } from './setup.js';
 import { WALLET_DEFAULT_CATEGORIES } from './wallet.js';
@@ -79,6 +81,7 @@ export interface MemoryData {
     txs: WalletTx[];
   };
   heySubscriptions?: Record<string, { trialEndsAt?: string; paidUntil?: string }>;
+  heyPayments?: HeyPayment[];
   charges?: (Charge & { providerTx?: string })[];
   cashCodes?: {
     code: string;
@@ -588,6 +591,48 @@ export class MemoryStore implements Store {
       ...this.data.heySubscriptions,
       [userId]: { trialEndsAt: new Date(Date.now() + 7 * 86_400_000).toISOString() },
     };
+    return true;
+  }
+  async openHeyPayment(userId: string, product: HeyPayment['product']): Promise<HeyPayment> {
+    const p: HeyPayment = {
+      id: randomUUID(),
+      userId,
+      product,
+      amount: HEY_PRICES[product],
+      status: 'pending',
+      reference: `HP-${randomUUID().slice(0, 8).toUpperCase()}`,
+    };
+    this.data.heyPayments = [...(this.data.heyPayments ?? []), p];
+    return clone(p);
+  }
+  async heyPaymentByReference(reference: string): Promise<HeyPayment | null> {
+    const p = (this.data.heyPayments ?? []).find((x) => x.reference === reference);
+    return p ? clone(p) : null;
+  }
+  async settleHeyPayment(
+    reference: string,
+    _method?: 'wompi' | 'cash_code' | 'transfer',
+    _providerTx?: string,
+  ): Promise<boolean> {
+    const p = (this.data.heyPayments ?? []).find((x) => x.reference === reference && x.status === 'pending');
+    if (!p) return false;
+    p.status = 'paid';
+    if (p.product === 'recording_pack') return true;
+    const s = { ...this.data.heySubscriptions?.[p.userId] };
+    const from = Math.max(Date.now(), s.paidUntil ? Date.parse(s.paidUntil) : 0);
+    const until = new Date(from);
+    if (p.product === 'year') until.setUTCFullYear(until.getUTCFullYear() + 1);
+    else until.setUTCMonth(until.getUTCMonth() + 1);
+    this.data.heySubscriptions = {
+      ...this.data.heySubscriptions,
+      [p.userId]: { ...s, paidUntil: until.toISOString() },
+    };
+    // Same as hey_settle_payment: pending CuentaFacil configurations become free.
+    this.data.charges = (this.data.charges ?? []).map((c) =>
+      c.userId === p.userId && c.product === 'setup' && c.status === 'pending'
+        ? { ...c, status: 'free' as const, method: 'hey_pascal' as const }
+        : c,
+    );
     return true;
   }
   async getBillingSettings(): Promise<BillingSettings> {

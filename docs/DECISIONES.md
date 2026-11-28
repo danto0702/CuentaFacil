@@ -559,3 +559,15 @@
 - **Consecuencias:**
   - La migración de Wallet **no está aplicada en producción**; requiere la autorización del dueño.
   - El tablero `wallet.pascalia.lat` y las facturas y extractos llegan después (H1 tableros y H2).
+
+## ADR-075 — Cobro de la suscripción Hey Pascal (2026-11-28)
+
+- **Contexto:** «mi suscripción» mandaba a *soporte* para pagar. El dueño decidió prepago para todos y débito automático opcional.
+- **Decisión:**
+  - **En el chat:** «mi suscripción» ofrece *Pagar 1 mes* ($19.900) y *Pagar 1 año* ($199.000), con IVA incluido y sin renovación automática.
+  - **Pago:** cada botón crea un `hey_payments` pendiente con referencia `HP-…` y envía el enlace de Wompi (mismo `checkoutUrl` y firma de integridad que los cobros de CuentaFacil). Sin Wompi configurado, Pascal manda a *soporte* para pagar en efectivo o por transferencia.
+  - **Confirmación:** el webhook de Wompi es el mismo. El worker reconoce `HP-`, comprueba el monto y llama a `hey_settle_payment`. Esa función suma el tiempo y libera las configuraciones de CuentaFacil pendientes; Pascal avisa por el chat respetando la ventana de 24 horas. Un evento repetido no hace nada, y uno rechazado se avisa sin activar nada (`apps/worker/src/runtime/hey-payments.ts`).
+  - Los precios están en `HEY_PRICES` (`domain.ts`) y coinciden con `hey_plans` y los términos 2.0.
+- **Consecuencias:**
+  - El débito automático con tarjeta guardada (*payment source* de Wompi) queda pendiente: hay que confirmar las condiciones de Wompi.
+  - El paquete de minutos se puede cobrar con la misma función, pero aún no tiene botón (llega con Daily).

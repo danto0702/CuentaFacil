@@ -143,3 +143,38 @@ describe('Hey Pascal router and menu (ADR-072)', () => {
     expect(show(await h.say('gasté 2000 en un helado')).join('\n')).not.toContain('Pascal Wallet');
   });
 });
+
+describe('Hey Pascal subscription payment (ADR-075)', () => {
+  it('«Pagar 1 mes» opens a payment and sends the Wompi link with the full price', async () => {
+    const h = harness({ phone: NEW_PHONE, today: '2026-11-28' });
+    h.store.data.hey = { enabled: true };
+    await h.press('consent:yes');
+    const status = show(await h.say('mi suscripción'))[0]!;
+    expect(status).toContain('[Pagar 1 mes]');
+    const out = await h.press('hey:pay:month');
+    expect(show(out)[0]).toMatch(
+      /^💳 \*Hey Pascal\* por 1 mes: \*\$ 19\.900\*, IVA incluido\. No se renueva solo\./,
+    );
+    // The harness has no Wompi: Pascal sends the person to support for cash or transfer.
+    expect(show(out)[0]).toContain('[Hablar con soporte]');
+    const user = (await h.store.getUserByPhone(NEW_PHONE))!;
+    expect(h.store.data.heyPayments).toEqual([
+      expect.objectContaining({ userId: user.id, product: 'month', amount: 19_900, status: 'pending' }),
+    ]);
+  });
+
+  it('paying the year after the trial adds a year and shows it active', async () => {
+    const h = harness({ phone: NEW_PHONE, today: '2026-11-28' });
+    h.store.data.hey = { enabled: true };
+    await h.press('consent:yes');
+    await h.press('hey:trial');
+    expect(show(await h.say('mi suscripción'))[0]).toContain('[Pagar 1 año]');
+    await h.press('hey:pay:year');
+    const p = h.store.data.heyPayments![0]!;
+    expect(p.amount).toBe(199_000);
+    expect(await h.store.settleHeyPayment(p.reference, 'wompi')).toBe(true);
+    expect(show(await h.say('mi suscripción'))[0]).toMatch(
+      /^✅ Tu suscripción a \*Hey Pascal\* está activa hasta el \d+ de \w+ de 2027/,
+    );
+  });
+});

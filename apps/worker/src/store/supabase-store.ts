@@ -13,6 +13,7 @@ import type {
   Entity,
   EntitySettings,
   Evidence,
+  HeyPayment,
   HeySettings,
   HeyState,
   InstitutionDocuments,
@@ -39,7 +40,7 @@ import type {
   WalletTx,
   WritingStyle,
 } from '@cuentasbot/conversation';
-import { institutionKey } from '@cuentasbot/conversation';
+import { HEY_PRICES, institutionKey } from '@cuentasbot/conversation';
 import type { IsoDate, ScheduledPayment } from '@cuentasbot/shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { type FieldCipher, last4 } from '../crypto.js';
@@ -475,6 +476,45 @@ export class SupabaseStore implements Store {
   }
   async startHeyTrial(userId: string): Promise<boolean> {
     return must(await this.sb.rpc('hey_start_trial', { p_user: userId }), 'startHeyTrial') === true;
+  }
+  async openHeyPayment(userId: string, product: HeyPayment['product']): Promise<HeyPayment> {
+    const reference = `HP-${randomBytes(4).toString('hex').toUpperCase()}`;
+    const r = must(
+      await this.sb
+        .from('hey_payments')
+        .insert({ user_id: userId, product, amount: HEY_PRICES[product], reference })
+        .select('id')
+        .single(),
+      'openHeyPayment',
+    ) as { id: string };
+    return { id: r.id, userId, product, amount: HEY_PRICES[product], status: 'pending', reference };
+  }
+  async heyPaymentByReference(reference: string): Promise<HeyPayment | null> {
+    const r = must(
+      await this.sb.from('hey_payments').select('*').eq('reference', reference).maybeSingle(),
+      'heyPaymentByReference',
+    ) as Row | null;
+    if (!r) return null;
+    return {
+      id: r.id as string,
+      userId: r.user_id as string,
+      product: r.product as HeyPayment['product'],
+      amount: Number(r.amount),
+      status: r.status as HeyPayment['status'],
+      reference: r.reference as string,
+    };
+  }
+  async settleHeyPayment(reference: string, method: 'wompi' | 'cash_code' | 'transfer', providerTx?: string) {
+    return (
+      must(
+        await this.sb.rpc('hey_settle_payment', {
+          p_reference: reference,
+          p_method: method,
+          p_provider_tx: providerTx ?? null,
+        }),
+        'settleHeyPayment',
+      ) === true
+    );
   }
   async getBillingSettings(): Promise<BillingSettings> {
     const row = must(

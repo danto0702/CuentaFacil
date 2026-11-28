@@ -21,6 +21,7 @@ import { SupabaseAlertDb, sendDailyAlert } from './runtime/alerts.js';
 import { loadConfig, sttSettings } from './runtime/config.js';
 import { DELEGATION_TEMPLATE_TAG, onDelegationTemplateFailed } from './runtime/delegation-failed.js';
 import { type DeliverDeps, deliver, flushHeld, SHOW_HELD, SupabaseHeldStore } from './runtime/held.js';
+import { isHeyReference, processHeyPayment } from './runtime/hey-payments.js';
 import { jsonLogger as log } from './runtime/log.js';
 import { InboundPipeline, type Logger, type Messenger } from './runtime/pipeline.js';
 import {
@@ -345,6 +346,17 @@ async function processWompi(inboxId: number): Promise<void> {
   if (!tx) {
     log.error('wompi.bad_event', { inboxId });
     await pipelineDb.markInbox(inboxId, 'rejected', 'invalid or unverified event');
+    return;
+  }
+  // Hey Pascal subscription (ADR-075).
+  if (isHeyReference(tx.reference)) {
+    const r = await processHeyPayment(
+      { store, send: (u, out, what) => deliver(deliverDeps, recipient(u), out, what) },
+      tx,
+    );
+    if (r.status === 'failed')
+      log.error('wompi.hey_failed', { inboxId, reference: tx.reference, detail: r.detail });
+    await pipelineDb.markInbox(inboxId, r.status, r.detail);
     return;
   }
   const charge = await store.chargeByReference(tx.reference);

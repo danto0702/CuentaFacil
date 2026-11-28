@@ -1124,6 +1124,7 @@ export class Orchestrator {
         forOther: this.forOther(turn),
         command: msg.kind === 'text' && msg.text ? matchCommand(msg.text) : null,
         fromVoice: msg.fromVoice === true,
+        phone: actorOf(turn).phone,
       });
       if (hey.startSetup) {
         this.reset(turn);

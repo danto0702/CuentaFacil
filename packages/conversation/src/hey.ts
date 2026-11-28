@@ -32,6 +32,15 @@ export const HEY_SETUP_FREE =
 
 export const HEY_PRICE = 19_900;
 
+const PAY_MONTH = { id: 'hey:pay:month', title: 'Pagar 1 mes' };
+const PAY_YEAR = { id: 'hey:pay:year', title: 'Pagar 1 año' };
+
+/** After an approved subscription payment (worker, Wompi event). */
+export function heyPaidText(product: 'month' | 'year' | 'recording_pack', endsAt: string | null): string {
+  if (product === 'recording_pack') return '✅ Recibí tu pago: sumé 120 minutos de grabación a este mes.';
+  return `✅ Recibí tu pago. Tu suscripción a *Hey Pascal* está activa hasta el ${endsAt ? longDate(endsAt) : 'final del periodo'}.`;
+}
+
 export interface HeyInput {
   userId: string;
   text: string | null;
@@ -44,6 +53,8 @@ export interface HeyInput {
   command: string | null;
   /** The text came from a voice note. */
   fromVoice?: boolean;
+  /** WhatsApp number writing (for the payment link). */
+  phone?: string;
 }
 
 export interface HeyResult {
@@ -79,7 +90,7 @@ const heyButtons = (t: string, items: { id: string; title: string }[]): Outgoing
 export class HeyPascal {
   private readonly wallet: WalletSkill;
 
-  constructor(private readonly deps: Pick<Deps, 'store' | 'ai' | 'clock' | 'newId' | 'warn'>) {
+  constructor(private readonly deps: Pick<Deps, 'store' | 'ai' | 'clock' | 'newId' | 'warn' | 'payments'>) {
     this.wallet = new WalletSkill(deps);
   }
 
@@ -120,6 +131,7 @@ export class HeyPascal {
       return { handled: true, out: await this.wallet.onReply(input.userId, input.replyId) };
     }
     const reply = input.replyId?.startsWith('hey:') ? input.replyId.slice(4) : null;
+    if (reply?.startsWith('pay:')) return this.pay(input.userId, reply.slice(4), input.phone ?? '');
     if (reply) return this.onReply(input.userId, reply);
     if (!input.idle) return NOT_MINE;
     const t = input.text ? normalize(input.text).trim() : '';
@@ -224,6 +236,7 @@ export class HeyPascal {
         handled: true,
         out: [
           heyButtons(`✅ Tu suscripción a *Hey Pascal* está activa hasta el ${longDate(st.endsAt!)}.`, [
+            PAY_MONTH,
             menu,
           ]),
         ],
@@ -234,7 +247,7 @@ export class HeyPascal {
         out: [
           heyButtons(
             `🎁 Tu prueba gratis de *Hey Pascal* va hasta el ${longDate(st.endsAt!)}. Al terminar no se cobra nada si no te suscribes.\n\n${this.includes()}`,
-            [menu],
+            [PAY_MONTH, PAY_YEAR, menu],
           ),
         ],
       };
@@ -243,8 +256,8 @@ export class HeyPascal {
         handled: true,
         out: [
           heyButtons(
-            `Tu tiempo de *Hey Pascal* terminó. ${this.includes()}\n\nPara suscribirte escribe *soporte* y te ayudamos con el pago.`,
-            [{ id: 'menu:support', title: 'Hablar con soporte' }, menu],
+            `Tu tiempo de *Hey Pascal* terminó. ${this.includes()}\n\nPara seguir, paga un mes o un año. No se renueva solo.`,
+            [PAY_MONTH, PAY_YEAR, menu],
           ),
         ],
       };
@@ -253,8 +266,38 @@ export class HeyPascal {
       out: [
         heyButtons(
           `Aún no tienes *Hey Pascal*. ${this.includes()}\n\nPuedes probarlo gratis 7 días. No se renueva solo.`,
-          [{ id: 'hey:trial', title: 'Probar 7 días gratis' }, menu],
+          [{ id: 'hey:trial', title: 'Probar 7 días gratis' }, PAY_MONTH, menu],
         ),
+      ],
+    };
+  }
+
+  /** «Pagar 1 mes» / «Pagar 1 año»: a pending payment and its Wompi link; the worker confirms it. */
+  private async pay(userId: string, product: string, phone: string): Promise<HeyResult> {
+    if (product !== 'month' && product !== 'year') return this.status(userId);
+    const p = await this.deps.store.openHeyPayment(userId, product);
+    const what = product === 'year' ? '1 año' : '1 mes';
+    const intro = `💳 *Hey Pascal* por ${what}: *${formatCOP(p.amount)}*, IVA incluido. No se renueva solo.`;
+    const url = this.deps.payments?.checkoutUrl(p, phone);
+    if (!url)
+      return {
+        handled: true,
+        out: [
+          heyButtons(
+            `${intro}\n\nPara pagar en efectivo o por transferencia escribe *soporte* y te ayudamos.`,
+            [{ id: 'menu:support', title: 'Hablar con soporte' }],
+          ),
+        ],
+      };
+    return {
+      handled: true,
+      out: [
+        {
+          type: 'cta_url',
+          text: `${intro}\n\nApenas Wompi confirme el pago te aviso por aquí. Para pagar en efectivo o por transferencia escribe *soporte*.`,
+          button: 'Pagar en línea',
+          url,
+        },
       ],
     };
   }
