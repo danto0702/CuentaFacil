@@ -1,4 +1,4 @@
-# Hey Pascal — Plan de producto y arquitectura (borrador v2, 2026-11-27)
+# Hey Pascal — Plan de producto y arquitectura (borrador v2, 2026-11-28)
 
 > **Estado:** borrador para revisión del dueño. Nada de este plan se construye hasta que lo apruebes (regla de `CLAUDE.md`: no adelantar fases, preguntar antes de crear recursos que cuesten dinero, cambiar esquema en producción o escribir a números reales).
 > Las respuestas que recibí en la entrevista del 2026-11-27 están marcadas **(dueño)**. Lo que propongo yo está marcado **(propuesta)** y se puede cambiar.
@@ -28,6 +28,9 @@
 - **Usuarios actuales de CuentaFacil:** siguen igual, reciben un aviso de las novedades y su prueba de 7 días de Hey Pascal (Wallet y Daily).
 - **Precio de Hey Pascal: $19.900/mes**, una sola suscripción que incluye Wallet y Daily; no hay precios por habilidad (dueño). Cobro prepagado para todos y débito automático opcional (dueño).
 - **CuentaFacil y Wallet no se conectan:** cada servicio guarda sus datos aparte, aunque la persona tenga los dos (dueño).
+- **Cupos de la suscripción:** 180 min de grabación y 40 recordatorios exactos al mes, con paquetes de 120 min extra a $4.900 (dueño).
+- **Actas sin separar hablantes en la primera versión** (dueño): se usa Whisper/Groq, como hoy, y Pascal pregunta quién asumió los compromisos clave. Se reevalúa con el piloto.
+- **Nombre visible en WhatsApp: «Hey Pascal de PascalIA»** (dueño). Se solicita a Meta en H0.
 - **Audios de reuniones:** se borran a los 30 días; la transcripción y el acta siguen con la retención general (dueño).
 - **Legal:** el mismo abogado revisa la política de datos y los términos nuevos antes de abrir al público.
 
@@ -68,7 +71,7 @@ Revisado en la rama desplegada `claude/fase-1a` y en el proyecto Supabase "Cuent
 |---|---|---|
 | **Voz o texto** | «Gasté 2000 pesos en un helado», «Me pagaron de mi trabajo cuatro millones», «Le presté cincuenta mil a Pedro» | Extrae tipo, monto, cuenta, categoría, contraparte y fecha. **Guarda y permite deshacer** (dueño): «✅ Gasto $2.000 · Comida · Efectivo» con los botones *Cambiar* y *Deshacer*. |
 | **Fotos de facturas y recibos** | Foto de un tiquete o de una factura electrónica con QR | Lee el valor, el comercio y la fecha. Si hay QR de la DIAN, toma el CUFE. Crea el movimiento o lo relaciona con uno ya anotado, y adjunta la imagen. |
-| **XML de la factura electrónica** | ZIP del correo de la factura | Por WhatsApp (adjunto) **y** por un correo propio de reenvío (dueño), p. ej. `facturas+<código>@pascalia.lat`. Es el dato más exacto: NIT, CUFE, IVA y valores. |
+| **XML de la factura electrónica** | ZIP del correo de la factura | Por WhatsApp (adjunto) **y** por un correo propio de reenvío (dueño), p. ej. `<código>@facturas.pascalia.lat` (§5.7). Es el dato más exacto: NIT, CUFE, IVA y valores. |
 | **Extractos PDF o Excel** | Extracto mensual del banco o la tarjeta | Importa, propone categorías y **concilia** con lo ya anotado: marca coincidencias y pregunta por lo que sobra o falta. |
 
 No se incluye el reenvío de SMS o notificaciones del banco (no fue elegido). Las finanzas abiertas con conexión directa al banco quedan fuera hasta que sean viables en Colombia para un servicio pequeño.
@@ -215,6 +218,16 @@ WhatsApp → wa-webhook → cola inbound → worker
 
 ---
 
+### 5.7 Correo entrante para facturas (evaluación)
+
+| Opción | A favor | En contra |
+|---|---|---|
+| **Resend Inbound** (recomendada) | Ya se usa para enviar correos desde pascalia.lat, así que no suma otra empresa. Recibe en un subdominio con su propio MX, sin tocar el correo actual del dominio. Avisa por webhook y entrega los adjuntos por API, lo que sirve para ZIP grandes. | No encontré su precio específico para recibir; hay que confirmarlo en su página de precios antes de H2. |
+| Cloudflare Email Routing + Email Worker | Gratis; hasta 25 MiB por mensaje con adjuntos. | Exige que el DNS del dominio pase de Porkbun a Cloudflare, y el plan gratuito tiene límites de CPU estrechos para procesar adjuntos. |
+| Postmark Inbound | Producto maduro y estable. | Otro proveedor y otro encargado; costo mensual adicional. |
+
+**Propuesta:** Resend Inbound en el subdominio `facturas.pascalia.lat`, con una dirección por persona (`<código>@facturas.pascalia.lat`). Así el código identifica a la persona y nadie más puede cargarle facturas. Fuentes: [Resend: recibir correos](https://www.resend.com/docs/dashboard/receiving/introduction), [Cloudflare: límites de Email Routing](https://developers.cloudflare.com/email-routing/limits/).
+
 ## 6. Límites técnicos verificados
 
 ### 6.1 Audio de WhatsApp
@@ -228,7 +241,7 @@ WhatsApp → wa-webhook → cola inbound → worker
 ### 6.3 Transcripción de audios largos (cambio necesario)
 - Hoy `openai-stt.ts` envía el archivo completo. Los proveedores tienen un tope por llamada (del orden de 25 MB en OpenAI y Groq), así que una reunión larga fallaría.
 - **Cambio:** el worker divide el audio con `ffmpeg` en tramos de unos 10 minutos con un pequeño solape, transcribe cada tramo y los une. La duración deja de estar limitada por el proveedor.
-- **Hablantes separados:** Whisper no los separa. Opciones: Deepgram Nova-3 (ya está previsto en ADR-006) u otro proveedor con diarización. Sería un encargado nuevo en la política de datos. Decisión pendiente (§10).
+- **Hablantes separados:** Whisper no los separa. La primera versión va sin separarlos (dueño). Si el piloto lo pide, la opción es Deepgram Nova-3 (ya prevista en ADR-006), que sería un encargado nuevo en la política de datos.
 - La IA redacta el acta a partir de la transcripción; para reuniones muy largas se resume por tramos y luego en conjunto.
 
 ---
@@ -272,8 +285,8 @@ Fijo adicional estimado: unos US$20–40 al mes (más réplicas del worker en Ra
 
 | Plan | Incluye | Precio (COP, IVA incluido) | Margen aprox. con uso medio |
 |---|---|--:|--:|
-| **Hey Pascal** (dueño) | Wallet + Daily. Propuesta de cupos: 180 min de grabación y 40 recordatorios exactos al mes | **$19.900/mes** | ≈ 36 % |
-| Minutos extra de grabación (propuesta) | Paquete de 120 min | **$4.900** | ≈ 40 % |
+| **Hey Pascal** (dueño) | Wallet + Daily, 180 min de grabación y 40 recordatorios exactos al mes | **$19.900/mes** | ≈ 36 % |
+| Minutos extra de grabación (dueño) | Paquete de 120 min | **$4.900** | ≈ 40 % |
 | Anual (propuesta) | 2 meses gratis | $199.000/año | — |
 | **Equipo** (fase posterior) | Agenda compartida, por persona | por definir | por calcular |
 | **CuentaFacil** | Sin cambios, cobro por uso | $15.000 / $50.000 | — |
@@ -294,9 +307,9 @@ Fijo adicional estimado: unos US$20–40 al mes (más réplicas del worker en Ra
 |---|---|---|
 | **H0 — Base de Hey Pascal** | Enrutador de servicios y menú nuevo; `core` (planes, suscripciones, entitlements, contadores); prueba de 7 días; respuesta fuera de alcance; audios largos por tramos y medición real de 10, 30 y 60 min; borradores de la política de datos 1.4 y los términos 2.0 para el abogado; solicitud a Meta del nombre visible; instalar Impeccable en este repo. | Ninguno nuevo |
 | **H1 — Wallet núcleo** | Movimientos por voz y texto con *Deshacer*; cuentas y bolsillos; categorías y reglas; préstamos con mensaje para reenviar; preguntas («¿cuánto gasté…?»); multi-acción dentro de Wallet; `hey.pascalia.lat` y `wallet.pascalia.lat` con dashboard personalizable (Impeccable); cobro de la suscripción. **Piloto interno** con tu número y 3 a 5 personas de confianza. | DNS (sin costo); plantillas de utilidad |
-| **H2 — Wallet documentos** | Fotos de recibos y facturas; XML de la DIAN por WhatsApp y por correo; extractos PDF y Excel con conciliación; presupuestos y metas; pagos recurrentes; reportes semanales y mensuales y exportación. Aviso a los usuarios de CuentaFacil con su prueba. **Lanzamiento público de Wallet** cuando el abogado apruebe los textos. | Proveedor de correo entrante (§10) |
+| **H2 — Wallet documentos** | Fotos de recibos y facturas; XML de la DIAN por WhatsApp y por correo; extractos PDF y Excel con conciliación; presupuestos y metas; pagos recurrentes; reportes semanales y mensuales y exportación. Aviso a los usuarios de CuentaFacil con su prueba. **Lanzamiento público de Wallet** cuando el abogado apruebe los textos. | Resend Inbound (§5.7) |
 | **H3 — Daily núcleo** | Agenda propia; tareas y listas; recurrencias; recordatorios con cupo y resumen diario; notas y búsqueda; invitaciones por correo `.ics` y WhatsApp; delegación con consentimiento; `daily.pascalia.lat`; multi-acción entre Wallet y Daily. | — |
-| **H4 — Actas** | Grabación con declaración de consentimiento; transcripción por tramos (y hablantes, si se aprueba); acta Word y PDF con `docgen` y plantilla de la organización; resumen; transcripción; compromisos a tareas. | Proveedor con diarización (si se elige) |
+| **H4 — Actas** | Grabación con declaración de consentimiento; transcripción por tramos (sin separar hablantes en la primera versión); acta Word y PDF con `docgen` y plantilla de la organización; resumen; transcripción; compromisos a tareas. | — |
 | **H5 — Impuestos** | Pre-cálculo de renta (formulario 210), deducibles, tope para declarar y fecha por cédula, con revisión de un contador cada año gravable. | Honorarios del contador (revisión anual) |
 | **H6 — Equipos** | Agenda compartida y plan Equipo. | — |
 
@@ -311,7 +324,7 @@ Cada fase termina con su cierre (como `FASE0_CIERRE.md`), pruebas automáticas (
   - grabaciones con datos de terceros y la declaración de aviso del usuario;
   - invitados y delegados que reciben mensajes;
   - el correo de reenvío de facturas;
-  - nuevos encargados (proveedor de correo entrante, proveedor de diarización si se usa);
+  - el uso de Resend también para recibir correos (si ya figura como encargado, solo se amplía la finalidad);
   - suscripciones: precio total, renovación y cancelación tan fácil como la compra;
   - la cuenta web compartida entre dominios;
   - la retención de audios: el original se borra a los 30 días (dueño).
@@ -323,10 +336,8 @@ Cada fase termina con su cierre (como `FASE0_CIERRE.md`), pruebas automáticas (
 
 ---
 
-## 10. Preguntas abiertas (siguiente ronda)
+## 10. Pendientes
 
-1. **Cupos de la suscripción:** ¿180 min de grabación y 40 recordatorios exactos al mes, con paquetes de minutos extra a $4.900? (§7.3)
-2. **Hablantes separados:** ¿se incluyen en H4 con un proveedor nuevo (Deepgram u otro), o la primera versión va sin separar hablantes?
-3. **Correo de facturas:** ¿qué proveedor de correo entrante? Opciones: Cloudflare Email Routing, o el correo entrante de Resend o Postmark si está disponible. Lo verifico antes de H2.
-4. **Nombre visible en WhatsApp:** ¿«Pascal», «Hey Pascal» o «Pascal de PascalIA»?
-5. **Prueba real de audio:** envíale a Pascal notas de voz de 10, 30 y 60 minutos para medir el tamaño real (§6.1).
+1. **Prueba real de audio:** envíale a Pascal notas de voz de 10, 30 y 60 minutos para medir el tamaño real (§6.1).
+2. **Precio de Resend Inbound:** confirmarlo antes de H2 (§5.7).
+3. **Aprobación del plan:** con tu visto bueno empieza la fase H0. Antes de crear cualquier recurso pago, te pido autorización.
