@@ -1,4 +1,4 @@
-# Hey Pascal — Plan de producto y arquitectura (borrador v2, 2026-11-28)
+# Hey Pascal — Plan de producto y arquitectura (borrador v3, 2026-11-28)
 
 > **Estado:** borrador para revisión del dueño. Nada de este plan se construye hasta que lo apruebes (regla de `CLAUDE.md`: no adelantar fases, preguntar antes de crear recursos que cuesten dinero, cambiar esquema en producción o escribir a números reales).
 > Las respuestas que recibí en la entrevista del 2026-11-27 están marcadas **(dueño)**. Lo que propongo yo está marcado **(propuesta)** y se puede cambiar.
@@ -28,6 +28,8 @@
 - **Usuarios actuales de CuentaFacil:** siguen igual, reciben un aviso de las novedades y su prueba de 7 días de Hey Pascal (Wallet y Daily).
 - **Precio de Hey Pascal: $19.900/mes**, una sola suscripción que incluye Wallet y Daily; no hay precios por habilidad (dueño). Cobro prepagado para todos y débito automático opcional (dueño).
 - **CuentaFacil y Wallet no se conectan:** cada servicio guarda sus datos aparte, aunque la persona tenga los dos (dueño).
+- **Configuración de CuentaFacil gratis para suscriptores de Hey Pascal** (dueño): quien tiene la suscripción **pagada** activa no paga los $15.000 de configuración. Durante la prueba de 7 días la configuración sí se cobra (o queda en espera hasta que se suscriba). Los $50.000 por informe no cambian.
+- **Pascal Sign y PascalPDF en el chat** (dueño): 10 documentos firmados y 10 conversiones al mes incluidos, y los servicios completos durante la prueba (§5).
 - **Cupos de la suscripción:** 180 min de grabación y 40 recordatorios exactos al mes, con paquetes de 120 min extra a $4.900 (dueño).
 - **Actas sin separar hablantes en la primera versión** (dueño): se usa Whisper/Groq, como hoy, y Pascal pregunta quién asumió los compromisos clave. Se reevalúa con el piloto.
 - **Nombre visible en WhatsApp: «Hey Pascal de PascalIA»** (dueño). Se solicita a Meta en H0.
@@ -50,15 +52,15 @@ Revisado en la rama desplegada `claude/fase-1a` y en el proyecto Supabase "Cuent
 | Pagos: Wompi, transferencia y QR, códigos en efectivo (ADR-055) | Cobro de suscripciones. |
 | `docgen` (DOCX → PDF con LibreOffice) | Actas formales en Word y PDF, incluso con la plantilla de la organización. |
 | `packages/shared/money.ts` (montos en letras) | Base del parser inverso: «cuatro millones», «cincuenta mil», «2 lucas». |
-| STT con adaptador (Groq Whisper / OpenAI) (ADR-053) | Notas de voz. Hay que agregar audios largos (§6.3). |
+| STT con adaptador (Groq Whisper / OpenAI) (ADR-053) | Notas de voz. Hay que agregar audios largos (§7.3). |
 | `ai_usage` (costo real por llamada) | Medir el costo de cada función nueva desde el primer día. |
 | pg_cron + `reminder_rules` | Recordatorios programados. |
-| Tablas `plans` y `subscriptions` (vacías, atadas a `contract_id`) | Se reemplazan por suscripciones por persona (§5.4). |
+| Tablas `plans` y `subscriptions` (vacías, atadas a `contract_id`) | Se reemplazan por suscripciones por persona (§6.4). |
 
 **Lo que hay que cambiar para Hey Pascal:**
-1. La conversación hoy es una sola máquina de estados de CuentaFacil (`orchestrator.ts`, unas 4.900 líneas). Falta **un enrutador de servicios** antes de ella (§5.1).
+1. La conversación hoy es una sola máquina de estados de CuentaFacil (`orchestrator.ts`, unas 4.900 líneas). Falta **un enrutador de servicios** antes de ella (§6.1).
 2. La bienvenida y los términos hablan solo de cuentas de cobro. Una persona que no es contratista hoy no tiene salida.
-3. El STT envía el audio completo en una sola llamada, así que no sirve para reuniones largas (§6.3).
+3. El STT envía el audio completo en una sola llamada, así que no sirve para reuniones largas (§7.3).
 4. **Impeccable no está instalado en este repo** (sí en `pascalia-web` y `si-aps-ccfp`). Hay que instalarlo antes de diseñar los dashboards.
 
 ---
@@ -71,7 +73,7 @@ Revisado en la rama desplegada `claude/fase-1a` y en el proyecto Supabase "Cuent
 |---|---|---|
 | **Voz o texto** | «Gasté 2000 pesos en un helado», «Me pagaron de mi trabajo cuatro millones», «Le presté cincuenta mil a Pedro» | Extrae tipo, monto, cuenta, categoría, contraparte y fecha. **Guarda y permite deshacer** (dueño): «✅ Gasto $2.000 · Comida · Efectivo» con los botones *Cambiar* y *Deshacer*. |
 | **Fotos de facturas y recibos** | Foto de un tiquete o de una factura electrónica con QR | Lee el valor, el comercio y la fecha. Si hay QR de la DIAN, toma el CUFE. Crea el movimiento o lo relaciona con uno ya anotado, y adjunta la imagen. |
-| **XML de la factura electrónica** | ZIP del correo de la factura | Por WhatsApp (adjunto) **y** por un correo propio de reenvío (dueño), p. ej. `<código>@facturas.pascalia.lat` (§5.7). Es el dato más exacto: NIT, CUFE, IVA y valores. |
+| **XML de la factura electrónica** | ZIP del correo de la factura | Por WhatsApp (adjunto) **y** por un correo propio de reenvío (dueño), p. ej. `<código>@facturas.pascalia.lat` (§6.7). Es el dato más exacto: NIT, CUFE, IVA y valores. |
 | **Extractos PDF o Excel** | Extracto mensual del banco o la tarjeta | Importa, propone categorías y **concilia** con lo ya anotado: marca coincidencias y pregunta por lo que sobra o falta. |
 
 No se incluye el reenvío de SMS o notificaciones del banco (no fue elegido). Las finanzas abiertas con conexión directa al banco quedan fuera hasta que sean viables en Colombia para un servicio pequeño.
@@ -81,7 +83,7 @@ No se incluye el reenvío de SMS o notificaciones del banco (no fue elegido). La
 ### 3.2 Estructura financiera (dueño: varias cuentas y bolsillos)
 
 - **Cuentas:** efectivo, bancos, Nequi y Daviplata, tarjetas de crédito (con cupo y fecha de corte y de pago) y bolsillos. Transferencias entre cuentas. El pago de la tarjeta es una transferencia, no un gasto.
-- **Categorías propias:** con íconos y color, subcategorías, y reglas («Rappi → Domicilios»). Pascal aprende de las correcciones (§5.2).
+- **Categorías propias:** con íconos y color, subcategorías, y reglas («Rappi → Domicilios»). Pascal aprende de las correcciones (§6.2).
 - **Préstamos y deudas (dueño: mensaje listo para reenviar):** registra quién, cuánto, la fecha y los abonos («Pedro me abonó 20 mil»). Le recuerda al usuario que cobre y le arma un mensaje amable de cobro para que **él** lo reenvíe. Pascal nunca le escribe a Pedro.
 - **Presupuestos y metas:** topes por categoría con alertas («llevas el 80 % de Comida») y metas de ahorro con avance.
 - **Pagos recurrentes:** arriendo, servicios, cuotas y suscripciones. Los recuerda antes de que venzan y los marca como pagados cuando llegan por voz o factura.
@@ -93,7 +95,7 @@ No se incluye el reenvío de SMS o notificaciones del banco (no fue elegido). La
 - Clasifica ingresos (laborales, honorarios, rentas), retenciones en la fuente y deducibles: dependientes, medicina prepagada, intereses de vivienda, AFC/FPV, aportes a seguridad social y el 1 % de compras con factura electrónica.
 - Estima **si debe declarar** (topes en UVT del año, parametrizados) y la **fecha según los dos últimos dígitos de la cédula**.
 - Entrega un **cálculo aproximado del formulario 210** con el aviso visible: «Es una estimación y no reemplaza a un contador».
-- **Riesgo:** las reglas cambian cada año (reformas tributarias, UVT). Propuesta: las tablas viven en la base de datos con versión por año gravable y se revisan cada enero con un contador antes de activarlas. Es la última función de Wallet en construirse (§8).
+- **Riesgo:** las reglas cambian cada año (reformas tributarias, UVT). Propuesta: las tablas viven en la base de datos con versión por año gravable y se revisan cada enero con un contador antes de activarlas. Es la última función de Wallet en construirse (§9).
 
 ### 3.4 Dashboard `wallet.pascalia.lat` (dueño: personalizable)
 
@@ -116,7 +118,7 @@ No se incluye el reenvío de SMS o notificaciones del banco (no fue elegido). La
 - **Tareas y listas:** con fecha, prioridad y listas («mercado», «trabajo»). Se crean y se marcan por voz.
 - **Recurrencias:** «cada lunes a las 8», «el último viernes de cada mes», cumpleaños.
 - **Notas y búsqueda:** guardar ideas o notas de voz y luego preguntar «¿qué quedó de la reunión con Ana?». Usa búsqueda semántica con pgvector en el mismo Supabase.
-- **Agenda compartida** para equipos pequeños, como un consultorio o una oficina (fase posterior, §8).
+- **Agenda compartida** para equipos pequeños, como un consultorio o una oficina (fase posterior, §9).
 - **Delegar (dueño: Luis usa Pascal):** «Encárgale a Luis el informe para el viernes». Si Luis ya habló con Pascal o acepta la invitación con la plantilla de autorización, como el gestor de ADR-042, recibe la tarea por WhatsApp. Puede responder «listo» o «necesito más tiempo», y el usuario ve el avance. Si Luis no acepta, la tarea queda a su nombre y Pascal le recuerda al usuario hacer seguimiento.
 
 ### 4.2 Recordatorios y costo (dueño: cupo según el plan)
@@ -134,7 +136,7 @@ No se incluye el reenvío de SMS o notificaciones del banco (no fue elegido). La
 4. **Entrega (dueño: las cuatro):**
    - **Acta formal en Word y PDF:** asistentes, orden del día, desarrollo, decisiones y compromisos con responsable y fecha. Usa `docgen`, y la organización puede subir su plantilla, como en CuentaFacil.
    - **Resumen por WhatsApp** con decisiones y compromisos.
-   - **Transcripción completa**, con hablantes separados si el proveedor lo permite (§6.3).
+   - **Transcripción completa**, con hablantes separados si el proveedor lo permite (§7.3).
    - **Compromisos convertidos en tareas** con recordatorio, delegables al responsable.
 5. Igual que en CuentaFacil, **el acta es un borrador hasta que la persona la aprueba**. Pascal no inventa decisiones; si algo no se entiende, lo marca como «[inaudible]» o pregunta.
 
@@ -144,9 +146,86 @@ Vista de día, semana y mes; tareas y listas; actas con su audio, transcripción
 
 ---
 
-## 5. Arquitectura
+## 5. Pascal Sign y PascalPDF desde Hey Pascal
 
-### 5.1 Enrutador de servicios (pieza nueva más importante)
+### 5.1 Lo que existe hoy (revisado el 2026-11-28)
+
+- **Pascal Sign** (`pascalia.lat/PascalSign/`) es una app instalable para firmar PDF desde el celular.
+  - Recibe el PDF compartido desde WhatsApp (`share_target` del manifiesto).
+  - Las firmas viven **solo en el dispositivo**, cifradas en IndexedDB.
+  - Permite pedir firma a otra persona con un enlace cifrado de extremo a extremo.
+- **PascalPDF Studio** (`pascalia.lat/PascalPDF_Studio/`) es un editor de PDF en el navegador.
+  - Edita texto, firma, sellos y firma por lotes.
+  - Convierte Word a PDF de forma exacta con el convertidor de LibreOffice en Railway (`servicios/convertidor`, hasta 100 MB).
+- **Cuentas y planes** (función `pascalpdf-firma`, tablas `pascalpdf_*` en el mismo Supabase):
+  - entrada con código al correo o con Google, y prueba de 7 días;
+  - **Pascal Sign Pro a $9.900/mes** y **PascalPDF Suite a $24.900/mes**, sin renovación automática;
+  - cupo de solicitudes de firma: 3 en la prueba, 15 en Pro y 50 en Suite;
+  - la tabla de usuarios ya tiene un campo `origen`, que sirve para medir cuántos llegan desde Hey Pascal.
+- **Uso actual:** 7 cuentas (6 con plan activo), 541 firmas registradas en los últimos 30 días y 3 solicitudes de firma a terceros.
+
+### 5.2 Decisiones (dueño)
+
+- **Hey Pascal incluye 10 documentos firmados al mes con Pascal Sign y 10 conversiones al mes con PascalPDF**, directamente en el chat.
+- **Durante la prueba de 7 días de Hey Pascal, la persona tiene los servicios completos** de Pascal Sign y PascalPDF (se activa su prueba).
+- **Firma por enlace:** la firma nunca sale del celular. Pascal responde con un enlace que abre el PDF en Pascal Sign.
+- **Una sola cuenta PascalIA:** teléfono y correo de la misma persona, vinculados con un código por WhatsApp, y una sola sesión para Hey Pascal, CuentaFacil, Pascal Sign y PascalPDF.
+- **El objetivo es atraer usuarios** hacia Pascal Sign Pro y PascalPDF Suite: el chat resuelve lo frecuente, y lo avanzado o el uso por encima del cupo llevan a los planes de cada producto.
+
+### 5.3 Qué se puede hacer desde el chat
+
+| Función | Cómo funciona en WhatsApp | Dónde corre | Cupo | Viabilidad |
+|---|---|---|---|---|
+| **Word a PDF** | Envías el `.docx` y Pascal te devuelve el PDF. | Convertidor de Railway (ya existe) | Conversión | Alta |
+| **Fotos a PDF** («escáner») | Envías varias fotos y recibes un solo PDF, con recorte y mejora de contraste. | Worker (libvips, ya instalado) | Conversión | Alta |
+| **Unir, dividir, extraer páginas, rotar, comprimir** | «Une estos tres PDF», «sácame la página 4», «compríme este PDF para SECOP». | Worker (qpdf y Ghostscript, ya instalados) | Conversión | Alta |
+| **PDF a texto o imágenes** | «Pásame el texto de este PDF». | Worker (`pdftotext`) | Conversión | Alta |
+| **Firmar un documento propio** | Envías el PDF y Pascal responde «✍️ Firmar en Pascal Sign» con un enlace. Firmas con tu firma del celular y el firmado vuelve al chat con *Enviar a Pascal*. | Pascal Sign (en el celular) | Firma | Alta |
+| **Pedir firma a otra persona** | «Que Ana firme este contrato». Pascal crea la solicitud y te da el enlace para que **tú** se lo reenvíes, igual que con los préstamos de Wallet. Te avisa por WhatsApp cuando Ana firma y te envía el PDF firmado. | `pascalpdf-firma` (ya existe) | Firma (cada solicitud cuenta como uno) | Media-alta |
+| **Verificar un PDF firmado** | Envías un PDF con hoja de evidencia y Pascal te dice si coincide con el registro (huella SHA-256). | Worker | Gratis | Alta |
+| **Mi registro de firmas** | «¿Qué firmé este mes?» Pascal responde con la lista o un CSV. | `pascalpdf_eventos` | Gratis | Alta |
+| **Editar texto, formularios, sellos, firma por lotes** | No se hace por chat. Pascal envía «Abrir en PascalPDF» con el documento cargado. | PascalPDF Studio | Suite | Alta (es solo un enlace) |
+
+**Con las otras habilidades:**
+- **CuentaFacil:** al entregar el informe, Pascal ofrece «✍️ Firmar con Pascal Sign» además de la firma que CuentaFacil ya estampa. Propuesta: las firmas de los informes de CuentaFacil no consumen el cupo.
+- **Daily:** un acta aprobada se puede enviar a firma de los asistentes con solicitudes de firma, que sí consumen el cupo.
+- **Wallet:** «Firmé el contrato de arriendo» puede crear el pago recurrente a partir del documento (fase posterior).
+
+### 5.4 Cómo funciona la firma por enlace
+
+1. El PDF llega a Pascal por WhatsApp, así que el servidor ya lo tiene; la política de datos debe decirlo con claridad.
+2. El worker lo cifra (AES-256-GCM) con una clave nueva y lo sube al bucket `pascalpdf-sobres`, que ya existe.
+3. Pascal envía un enlace como `pascalia.lat/PascalSign/?abrir=<id>#k=<clave>`. La clave va después de `#`, así que el navegador no la envía al servidor al abrirlo.
+4. Pascal Sign descarga el sobre, lo descifra en el celular, firma con la firma guardada en el dispositivo y registra el evento en `pascalpdf_eventos`. El sobre se borra al abrirse, o a las 24 horas si nadie lo abre.
+5. Con *Enviar a Pascal*, el firmado vuelve cifrado y Pascal lo entrega en el chat. Se borra del servidor apenas se entrega.
+
+La firma nunca sale del celular, que es la promesa de Pascal Sign. A diferencia del flujo web, aquí la clave la genera el servidor; los términos y la política lo explican.
+
+### 5.5 Cuenta única
+
+- **Hoy hay dos identidades.** CuentaFacil y Hey Pascal usan el teléfono (`public.users` y Supabase Auth para el portal). Pascal Sign y PascalPDF usan el correo (`pascalpdf_usuarios`, con su propia sesión en `pascalpdf-firma`).
+- **Propuesta:**
+  - una tabla de vínculo `core.identities` (persona ↔ teléfono ↔ correo ↔ cuenta de PascalPDF);
+  - en Pascal Sign y PascalPDF, la opción «Vincular con WhatsApp» muestra un código que se envía a Pascal, igual que en ADR-061;
+  - las 7 cuentas existentes se vinculan sin perder plan, firmas ni registro;
+  - `pascalpdf-firma` consulta `core.entitlements` para saber si la persona tiene Hey Pascal (cupos del chat y prueba) o su propio plan de Sign o Suite;
+  - el portal `hey.pascalia.lat` muestra también las tarjetas de Pascal Sign y PascalPDF.
+- **Sesión:** Pascal Sign y PascalPDF siguen en `pascalia.lat` (GitHub Pages). La sesión única entre `pascalia.lat` y los subdominios necesita una cookie de dominio `.pascalia.lat` o un paso de «entrar con tu cuenta PascalIA». Se define en H0 con una prueba técnica.
+
+### 5.6 Cupos y embudo
+
+- `core.usage_counters` cuenta `firmas_sign` y `conversiones_pdf` por mes calendario. Pascal dice cuántos quedan cuando faltan 2 y cuando se acaban.
+- **Al agotar el cupo, o al pedir algo de la Suite:** «Usaste tus 10 firmas de este mes. Con Pascal Sign Pro firmas sin límite y pides 15 firmas a otras personas por $9.900/mes» y un botón para ver el plan.
+  - Solo se dice dentro de la conversación, cuando aplica.
+  - Sin mensajes de marketing proactivos y sin urgencia falsa (`CUMPLIMIENTO.md`).
+- **Medición:** `origen = 'hey'` en las cuentas de PascalPDF creadas desde el chat, para medir cuántos pasan de Hey Pascal a Pro o Suite.
+- **Costo:** las conversiones usan el convertidor y el worker existentes. Cuestan poco CPU y casi nada de almacenamiento, porque los archivos se borran al entregarse. No cambian el margen de §8.3 de forma apreciable.
+
+---
+
+## 6. Arquitectura
+
+### 6.1 Enrutador de servicios (pieza nueva más importante)
 
 ```
 WhatsApp → wa-webhook → cola inbound → worker
@@ -166,7 +245,7 @@ WhatsApp → wa-webhook → cola inbound → worker
 - **Suscripción:** si la persona pide algo de Wallet o Daily y no tiene Hey Pascal activo (ni prueba), Pascal le ofrece la prueba de 7 días o la suscripción, sin bloquear la conversación. CuentaFacil sigue con su cobro por uso.
 - **Menú nuevo:** «¿Qué quieres hacer? 💰 Wallet · 📅 Daily · 📄 CuentaFacil · ⚙️ Mi cuenta».
 
-### 5.2 Motor de Wallet
+### 6.2 Motor de Wallet
 
 - **Extracción estructurada** (Zod): `kind` (gasto, ingreso, transferencia, préstamo dado o recibido, abono, consulta), `amount` (entero en COP), `account`, `category`, `counterparty`, `date` y `confidence`.
 - **Montos colombianos deterministas** antes de la IA: «2000», «2.000», «dos mil», «cuatro millones», «50 lucas», «un palo». Con pruebas de unidad como las de `packages/shared`.
@@ -175,13 +254,13 @@ WhatsApp → wa-webhook → cola inbound → worker
 - **Recibos:** Sonnet con visión, más la lectura del QR de la DIAN cuando exista. Para XML, un parser determinista (UBL 2.1 de la DIAN) sin IA.
 - **Extractos:** conversión de PDF a texto (`pdftotext`, ya está en la imagen) y Excel con `xlsx` (ya se usa en `registry-xlsx.ts`). La IA mapea columnas por banco una sola vez y la plantilla de cada banco se reutiliza. Luego concilia por monto, fecha (±3 días) y comercio.
 
-### 5.3 Motor de Daily
+### 6.3 Motor de Daily
 
 - Eventos, tareas y recordatorios con zona horaria America/Bogota y recurrencias en formato RRULE (estándar `.ics`).
 - Recordatorios con pg_cron, que encola en `outbound` y sale por `deliver`, respetando la ventana y el cupo.
 - Invitaciones `.ics` por correo con Resend (ya se usa en pascalia.lat) y la plantilla de correo de PascalIA (`CUMPLIMIENTO.md`).
 
-### 5.4 Datos (mismo proyecto Supabase, esquemas aparte)
+### 6.4 Datos (mismo proyecto Supabase, esquemas aparte)
 
 **`core` (identidad y planes, compartido):**
 - `public.users` sigue siendo la persona (teléfono, nombre). Los campos de contratista (cédula cifrada, banco, firma) siguen siendo solo de CuentaFacil.
@@ -200,7 +279,7 @@ WhatsApp → wa-webhook → cola inbound → worker
 - Nada personal en los registros.
 - Storage privado por carpeta de usuario (facturas, extractos, audios).
 
-### 5.5 Dominios y sesión única (dueño: subdominios de pascalia.lat)
+### 6.5 Dominios y sesión única (dueño: subdominios de pascalia.lat)
 
 - `hey.pascalia.lat` (portal principal), `wallet.pascalia.lat`, `daily.pascalia.lat` y `cuenta.pascalia.lat` (ya existe).
 - **Propuesta: la misma app Next.js** con ruteo por host, como hoy con `PORTAL_HOST`. Un solo despliegue en Railway.
@@ -209,7 +288,7 @@ WhatsApp → wa-webhook → cola inbound → worker
 - Acceso igual que hoy: correo y contraseña vinculados con un código por WhatsApp (ADR-061).
 - DNS en Porkbun: tres registros CNAME nuevos hacia Railway.
 
-### 5.6 Política de Meta (riesgo principal)
+### 6.6 Política de Meta (riesgo principal)
 
 - Pascal se presenta como el asistente de **servicios concretos** de PascalIA, no como un asistente general.
 - **Lista cerrada de intenciones.** Lo que está fuera de alcance («escríbeme un poema», «quién ganó el partido») recibe una respuesta fija y amable que muestra el menú.
@@ -218,7 +297,7 @@ WhatsApp → wa-webhook → cola inbound → worker
 
 ---
 
-### 5.7 Correo entrante para facturas (evaluación)
+### 6.7 Correo entrante para facturas (evaluación)
 
 | Opción | A favor | En contra |
 |---|---|---|
@@ -228,17 +307,17 @@ WhatsApp → wa-webhook → cola inbound → worker
 
 **Propuesta:** Resend Inbound en el subdominio `facturas.pascalia.lat`, con una dirección por persona (`<código>@facturas.pascalia.lat`). Así el código identifica a la persona y nadie más puede cargarle facturas. Fuentes: [Resend: recibir correos](https://www.resend.com/docs/dashboard/receiving/introduction), [Cloudflare: límites de Email Routing](https://developers.cloudflare.com/email-routing/limits/).
 
-## 6. Límites técnicos verificados
+## 7. Límites técnicos verificados
 
-### 6.1 Audio de WhatsApp
+### 7.1 Audio de WhatsApp
 - Meta acepta audios de hasta **16 MB** por archivo (AAC, AMR, MP3, M4A, OGG con Opus mono). Los documentos llegan hasta 100 MB. Fuente: [Meta: tipos de medios admitidos](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/media).
 - **10 minutos: sí.** Una nota de voz de WhatsApp es Opus a baja tasa, así que 16 MB deberían alcanzar para mucho más (estimo del orden de una hora). **No está medido.** Prueba propuesta: envíale a Pascal notas de voz de 10, 30 y 60 minutos para registrar el tamaño real.
 - **Reuniones de más de una hora:** se graban con la grabadora del celular (M4A) y se envían como documento, hasta 100 MB, que alcanzan para varias horas.
 
-### 6.2 Política de Meta sobre IA
+### 7.2 Política de Meta sobre IA
 - Desde el 15-ene-2026 quedan prohibidos en la API de WhatsApp Business los proveedores cuya función principal es un asistente de IA de propósito general. Siguen permitidos los bots de servicio de una empresa. Fuentes: [TechCrunch](https://techcrunch.com/2025/10/18/whatssapp-changes-its-terms-to-bar-general-purpose-chatbots-from-its-platform/) y [respond.io](https://respond.io/blog/whatsapp-general-purpose-chatbots-ban). Hay que releer los términos vigentes de Meta antes del lanzamiento.
 
-### 6.3 Transcripción de audios largos (cambio necesario)
+### 7.3 Transcripción de audios largos (cambio necesario)
 - Hoy `openai-stt.ts` envía el archivo completo. Los proveedores tienen un tope por llamada (del orden de 25 MB en OpenAI y Groq), así que una reunión larga fallaría.
 - **Cambio:** el worker divide el audio con `ffmpeg` en tramos de unos 10 minutos con un pequeño solape, transcribe cada tramo y los une. La duración deja de estar limitada por el proveedor.
 - **Hablantes separados:** Whisper no los separa. La primera versión va sin separarlos (dueño). Si el piloto lo pide, la opción es Deepgram Nova-3 (ya prevista en ADR-006), que sería un encargado nuevo en la política de datos.
@@ -246,9 +325,9 @@ WhatsApp → wa-webhook → cola inbound → worker
 
 ---
 
-## 7. Costos y precios (propuesta)
+## 8. Costos y precios (propuesta)
 
-### 7.1 Base de cálculo
+### 8.1 Base de cálculo
 - **Costos reales medidos** en `ai_usage` (CuentaFacil, octubre y noviembre de 2026), por llamada:
 
   | Uso | Costo medido |
@@ -263,7 +342,7 @@ WhatsApp → wa-webhook → cola inbound → worker
 - **Transcripción:** del orden de US$0,006 por minuto (OpenAI) o menos con Groq.
 - TRM de referencia: COP 4.000.
 
-### 7.2 Costo variable estimado por usuario activo al mes
+### 8.2 Costo variable estimado por usuario activo al mes
 
 | | Wallet (uso medio) | Daily (4 reuniones de 1 h) |
 |---|--:|--:|
@@ -281,7 +360,7 @@ WhatsApp → wa-webhook → cola inbound → worker
 
 Fijo adicional estimado: unos US$20–40 al mes (más réplicas del worker en Railway y más almacenamiento en Supabase). Wompi cobra comisión por transacción, en el orden de 2,65 % + COP 700 + IVA (PLAN.md §4).
 
-### 7.3 Precio (dueño: una sola suscripción)
+### 8.3 Precio (dueño: una sola suscripción)
 
 | Plan | Incluye | Precio (COP, IVA incluido) | Margen aprox. con uso medio |
 |---|---|--:|--:|
@@ -289,9 +368,10 @@ Fijo adicional estimado: unos US$20–40 al mes (más réplicas del worker en Ra
 | Minutos extra de grabación (dueño) | Paquete de 120 min | **$4.900** | ≈ 40 % |
 | Anual (propuesta) | 2 meses gratis | $199.000/año | — |
 | **Equipo** (fase posterior) | Agenda compartida, por persona | por definir | por calcular |
-| **CuentaFacil** | Sin cambios, cobro por uso | $15.000 / $50.000 | — |
+| **CuentaFacil** | Cobro por uso. Con Hey Pascal pagado, la configuración es gratis | $15.000 ($0 con Hey Pascal) / $50.000 | — |
+| **Incluido en Hey Pascal** | 10 firmas con Pascal Sign y 10 conversiones con PascalPDF al mes (§5) | — | — |
 
-- El margen se calcula sobre el precio sin IVA (19 %), después de la comisión de Wompi y del costo variable de §7.2 (con 180 min de grabación en lugar de 240). No incluye los costos fijos ni tu tiempo de soporte.
+- El margen se calcula sobre el precio sin IVA (19 %), después de la comisión de Wompi y del costo variable de §8.2 (con 180 min de grabación en lugar de 240). No incluye los costos fijos ni tu tiempo de soporte.
 - **Con $19.900, las grabaciones mandan el margen.** Con 300 min incluidos, el margen bajaría a ≈ 25 %; por eso propongo 180 min y paquetes de minutos extra. Palanca principal: transcribir con Groq (ADR-053), que es varias veces más barato que OpenAI; con Groq el margen sube de forma notable. Se confirma con precios vigentes y datos del piloto.
 - Los minutos de grabación se cuentan en `core.usage_counters` y Pascal avisa antes de agotarlos.
 - **Cobro (dueño: ambos):**
@@ -301,13 +381,14 @@ Fijo adicional estimado: unos US$20–40 al mes (más réplicas del worker en Ra
 
 ---
 
-## 8. Fases (propuesta)
+## 9. Fases (propuesta)
 
 | Fase | Contenido | Recursos que cuestan dinero (pido autorización antes) |
 |---|---|---|
-| **H0 — Base de Hey Pascal** | Enrutador de servicios y menú nuevo; `core` (planes, suscripciones, entitlements, contadores); prueba de 7 días; respuesta fuera de alcance; audios largos por tramos y medición real de 10, 30 y 60 min; borradores de la política de datos 1.4 y los términos 2.0 para el abogado; solicitud a Meta del nombre visible; instalar Impeccable en este repo. | Ninguno nuevo |
+| **H0 — Base de Hey Pascal** | Enrutador de servicios y menú nuevo; `core` (planes, suscripciones, entitlements, contadores); prueba de 7 días; respuesta fuera de alcance; audios largos por tramos y medición real de 10, 30 y 60 min; borradores de la política de datos 1.4 y los términos 2.0 para el abogado; solicitud a Meta del nombre visible; instalar Impeccable en este repo. **Cuenta única PascalIA** (vínculo teléfono ↔ correo ↔ cuenta de PascalPDF, §5.5) y **configuración de CuentaFacil en $0 con Hey Pascal pagado**. | Ninguno nuevo |
 | **H1 — Wallet núcleo** | Movimientos por voz y texto con *Deshacer*; cuentas y bolsillos; categorías y reglas; préstamos con mensaje para reenviar; preguntas («¿cuánto gasté…?»); multi-acción dentro de Wallet; `hey.pascalia.lat` y `wallet.pascalia.lat` con dashboard personalizable (Impeccable); cobro de la suscripción. **Piloto interno** con tu número y 3 a 5 personas de confianza. | DNS (sin costo); plantillas de utilidad |
-| **H2 — Wallet documentos** | Fotos de recibos y facturas; XML de la DIAN por WhatsApp y por correo; extractos PDF y Excel con conciliación; presupuestos y metas; pagos recurrentes; reportes semanales y mensuales y exportación. Aviso a los usuarios de CuentaFacil con su prueba. **Lanzamiento público de Wallet** cuando el abogado apruebe los textos. | Resend Inbound (§5.7) |
+| **H1b — Firmar y convertir en el chat** | Word y fotos a PDF; unir, dividir, extraer, rotar y comprimir; PDF a texto; firma por enlace en Pascal Sign con *Enviar a Pascal*; pedir firma a otra persona con aviso por WhatsApp; verificar un PDF; registro de firmas; cupos de 10 firmas y 10 conversiones; prueba completa de Sign y PDF; «Abrir en PascalPDF»; medición del paso a Pro o Suite (§5). Reutiliza el convertidor, el worker y `pascalpdf-firma`, así que es la fase más barata y la que más usuarios atrae a Sign y PDF. | — |
+| **H2 — Wallet documentos** | Fotos de recibos y facturas; XML de la DIAN por WhatsApp y por correo; extractos PDF y Excel con conciliación; presupuestos y metas; pagos recurrentes; reportes semanales y mensuales y exportación. Aviso a los usuarios de CuentaFacil con su prueba. **Lanzamiento público de Wallet** cuando el abogado apruebe los textos. | Resend Inbound (§6.7) |
 | **H3 — Daily núcleo** | Agenda propia; tareas y listas; recurrencias; recordatorios con cupo y resumen diario; notas y búsqueda; invitaciones por correo `.ics` y WhatsApp; delegación con consentimiento; `daily.pascalia.lat`; multi-acción entre Wallet y Daily. | — |
 | **H4 — Actas** | Grabación con declaración de consentimiento; transcripción por tramos (sin separar hablantes en la primera versión); acta Word y PDF con `docgen` y plantilla de la organización; resumen; transcripción; compromisos a tareas. | — |
 | **H5 — Impuestos** | Pre-cálculo de renta (formulario 210), deducibles, tope para declarar y fecha por cédula, con revisión de un contador cada año gravable. | Honorarios del contador (revisión anual) |
@@ -317,7 +398,7 @@ Cada fase termina con su cierre (como `FASE0_CIERRE.md`), pruebas automáticas (
 
 ---
 
-## 9. Legal y cumplimiento
+## 10. Legal y cumplimiento
 
 - **Política de datos 1.4 y términos 2.0 (borradores para el abogado):**
   - datos financieros y facturas;
@@ -327,7 +408,11 @@ Cada fase termina con su cierre (como `FASE0_CIERRE.md`), pruebas automáticas (
   - el uso de Resend también para recibir correos (si ya figura como encargado, solo se amplía la finalidad);
   - suscripciones: precio total, renovación y cancelación tan fácil como la compra;
   - la cuenta web compartida entre dominios;
-  - la retención de audios: el original se borra a los 30 días (dueño).
+  - la retención de audios: el original se borra a los 30 días (dueño);
+  - los documentos que llegan por WhatsApp para firmar o convertir: se procesan en el servidor y se borran apenas se entregan (máximo 24 horas si nadie abre el enlace); para la firma por enlace, la clave la genera el servidor (§5.4);
+  - la cuenta única PascalIA, que une los datos de Hey Pascal, CuentaFacil, Pascal Sign y PascalPDF.
+- **Términos de CuentaFacil (hoy versión 1.3):** agregar que la configuración no tiene costo para quien tenga Hey Pascal pagado y activo.
+- **Términos de Pascal Sign y PascalPDF:** agregar el cupo incluido en Hey Pascal y cómo se combina con sus planes propios.
 - **Mayores de 18 años** (`CUMPLIMIENTO.md`).
 - **Cancelar la suscripción** con un mensaje («cancelar Hey Pascal») o un botón en el portal, sin rodeos.
 - **«Borrar mis datos»** se extiende a Wallet y Daily, y se mantiene la retención de 24 meses o la que indique el abogado.
@@ -336,8 +421,11 @@ Cada fase termina con su cierre (como `FASE0_CIERRE.md`), pruebas automáticas (
 
 ---
 
-## 10. Pendientes
+## 11. Pendientes
 
-1. **Prueba real de audio:** envíale a Pascal notas de voz de 10, 30 y 60 minutos para medir el tamaño real (§6.1).
-2. **Precio de Resend Inbound:** confirmarlo antes de H2 (§5.7).
-3. **Aprobación del plan:** con tu visto bueno empieza la fase H0. Antes de crear cualquier recurso pago, te pido autorización.
+1. **Prueba real de audio:** envíale a Pascal notas de voz de 10, 30 y 60 minutos para medir el tamaño real (§7.1).
+2. **Precio de Resend Inbound:** confirmarlo antes de H2 (§6.7).
+3. **Cupo de firmas (propuestas):** las firmas de los informes de CuentaFacil **no** consumen el cupo de 10; cada solicitud de firma a otra persona **sí** cuenta como un documento (§5.3).
+4. **Prueba repetida:** si alguien ya usó la prueba de PascalPDF o Pascal Sign, ¿la prueba de Hey Pascal le vuelve a dar los servicios completos 7 días? Propuesta: sí, una sola vez por persona.
+5. **Sesión entre `pascalia.lat` y los subdominios:** se resuelve con una prueba técnica en H0 (§5.5).
+6. **Aprobación del plan:** con tu visto bueno empieza la fase H0. Antes de crear cualquier recurso pago, te pido autorización.
