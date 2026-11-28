@@ -1,4 +1,4 @@
-# Hey Pascal — Plan de producto y arquitectura (borrador v3, 2026-11-28)
+# Hey Pascal — Plan de producto y arquitectura (borrador v4, 2026-11-28)
 
 > **Estado:** borrador para revisión del dueño. Nada de este plan se construye hasta que lo apruebes (regla de `CLAUDE.md`: no adelantar fases, preguntar antes de crear recursos que cuesten dinero, cambiar esquema en producción o escribir a números reales).
 > Las respuestas que recibí en la entrevista del 2026-11-27 están marcadas **(dueño)**. Lo que propongo yo está marcado **(propuesta)** y se puede cambiar.
@@ -167,7 +167,7 @@ Vista de día, semana y mes; tareas y listas; actas con su audio, transcripción
 ### 5.2 Decisiones (dueño)
 
 - **Hey Pascal incluye 10 documentos firmados al mes con Pascal Sign y 10 conversiones al mes con PascalPDF**, directamente en el chat.
-- **Durante la prueba de 7 días de Hey Pascal, la persona tiene los servicios completos** de Pascal Sign y PascalPDF (se activa su prueba).
+- **Durante la prueba de 7 días de Hey Pascal, la persona tiene los servicios completos** de Pascal Sign y PascalPDF (se activa su prueba). **Aplica aunque ya haya usado antes la prueba de Sign o PDF** (dueño).
 - **Firma por enlace:** la firma nunca sale del celular. Pascal responde con un enlace que abre el PDF en Pascal Sign.
 - **Una sola cuenta PascalIA:** teléfono y correo de la misma persona, vinculados con un código por WhatsApp, y una sola sesión para Hey Pascal, CuentaFacil, Pascal Sign y PascalPDF.
 - **El objetivo es atraer usuarios** hacia Pascal Sign Pro y PascalPDF Suite: el chat resuelve lo frecuente, y lo avanzado o el uso por encima del cupo llevan a los planes de cada producto.
@@ -187,7 +187,7 @@ Vista de día, semana y mes; tareas y listas; actas con su audio, transcripción
 | **Editar texto, formularios, sellos, firma por lotes** | No se hace por chat. Pascal envía «Abrir en PascalPDF» con el documento cargado. | PascalPDF Studio | Suite | Alta (es solo un enlace) |
 
 **Con las otras habilidades:**
-- **CuentaFacil:** al entregar el informe, Pascal ofrece «✍️ Firmar con Pascal Sign» además de la firma que CuentaFacil ya estampa. Propuesta: las firmas de los informes de CuentaFacil no consumen el cupo.
+- **CuentaFacil:** al entregar el informe, Pascal ofrece «✍️ Firmar con Pascal Sign» además de la firma que CuentaFacil ya estampa. Las firmas de los informes de CuentaFacil **no consumen el cupo** (dueño).
 - **Daily:** un acta aprobada se puede enviar a firma de los asistentes con solicitudes de firma, que sí consumen el cupo.
 - **Wallet:** «Firmé el contrato de arriendo» puede crear el pago recurrente a partir del documento (fase posterior).
 
@@ -210,7 +210,7 @@ La firma nunca sale del celular, que es la promesa de Pascal Sign. A diferencia 
   - las 7 cuentas existentes se vinculan sin perder plan, firmas ni registro;
   - `pascalpdf-firma` consulta `core.entitlements` para saber si la persona tiene Hey Pascal (cupos del chat y prueba) o su propio plan de Sign o Suite;
   - el portal `hey.pascalia.lat` muestra también las tarjetas de Pascal Sign y PascalPDF.
-- **Sesión:** Pascal Sign y PascalPDF siguen en `pascalia.lat` (GitHub Pages). La sesión única entre `pascalia.lat` y los subdominios necesita una cookie de dominio `.pascalia.lat` o un paso de «entrar con tu cuenta PascalIA». Se define en H0 con una prueba técnica.
+- **Sesión entre `pascalia.lat` y los subdominios: probada el 2026-11-28 y funciona.** Ver §6.5.
 
 ### 5.6 Cupos y embudo
 
@@ -279,14 +279,44 @@ WhatsApp → wa-webhook → cola inbound → worker
 - Nada personal en los registros.
 - Storage privado por carpeta de usuario (facturas, extractos, audios).
 
-### 6.5 Dominios y sesión única (dueño: subdominios de pascalia.lat)
+### 6.5 Portal principal, dominios y sesión única (dueño)
 
-- `hey.pascalia.lat` (portal principal), `wallet.pascalia.lat`, `daily.pascalia.lat` y `cuenta.pascalia.lat` (ya existe).
-- **Propuesta: la misma app Next.js** con ruteo por host, como hoy con `PORTAL_HOST`. Un solo despliegue en Railway.
-- **Sesión única:** la cookie de Supabase Auth con dominio `.pascalia.lat`, así que entrar en uno es entrar en todos.
-- El portal principal muestra las tarjetas de las habilidades habilitadas (`core.entitlements`). Sin suscripción activa, ofrece la prueba de Hey Pascal.
-- Acceso igual que hoy: correo y contraseña vinculados con un código por WhatsApp (ADR-061).
+**`hey.pascalia.lat`, el «centro comercial» de Pascal (dueño).** Es una página con un tablero de **todos los servicios de Pascal que se pueden activar**. La persona entra al que le interese.
+
+| Tarjeta | Estados que muestra | Acción |
+|---|---|---|
+| **Wallet** (Hey Pascal) | Activo · En prueba (días que quedan) · Vencido · Disponible | Entrar a `wallet.` · Activar prueba · Suscribirme |
+| **Daily** (Hey Pascal) | Igual que Wallet (misma suscripción) | Entrar a `daily.` |
+| **CuentaFacil** | Contratos activos e informe en curso · Disponible | Entrar a `cuenta.` · Empezar (configuración $0 con Hey Pascal pagado) |
+| **Pascal Sign** | Cupo del mes en el chat (p. ej. 7 de 10 firmas) · Plan Pro · Disponible | Abrir Pascal Sign · Ver Pro |
+| **PascalPDF** | Conversiones del mes (p. ej. 3 de 10) · Plan Suite · Disponible | Abrir PascalPDF · Ver Suite |
+
+- Arriba del tablero: el estado de la suscripción Hey Pascal (activa hasta, en prueba, vencida) con *Renovar* o *Suscribirme*, y un acceso a «Escribirle a Pascal» (enlace `wa.me`).
+- Lo que no está activo se muestra como **disponible**, con lo que hace y su precio total, nunca bloqueado ni con urgencia falsa (`CUMPLIMIENTO.md`).
+- El tablero se arma con `core.entitlements` y `core.usage_counters`. Las tarjetas son datos: agregar un servicio nuevo de PascalIA es agregar una fila, no programar una página.
+- Se diseña con **Impeccable** junto con los dashboards de Wallet y Daily, para que los cuatro sitios se sientan del mismo sistema.
+
+**Dominios:**
+- `hey.pascalia.lat` (portal), `wallet.pascalia.lat`, `daily.pascalia.lat` y `cuenta.pascalia.lat` (ya existe), en **la misma app Next.js** con ruteo por host, como hoy con `PORTAL_HOST`. Un solo despliegue en Railway.
+- Pascal Sign y PascalPDF siguen en `pascalia.lat` (GitHub Pages).
 - DNS en Porkbun: tres registros CNAME nuevos hacia Railway.
+- Acceso igual que hoy: correo y contraseña, o código al correo, vinculados con un código por WhatsApp (ADR-061).
+
+**Sesión única: prueba técnica (2026-11-28, Chromium, en local).** Se simularon `pascalia.lat` (sitio estático), `hey.`, `wallet.`, `daily.` y `cuenta.` (una app con ruteo por host) y un sitio ajeno.
+
+| Prueba | Resultado |
+|---|---|
+| Entrar en `hey.` deja una cookie `HttpOnly`, `SameSite=Lax`, con dominio `.pascalia.lat` | ✅ `wallet.`, `daily.` y `cuenta.` la reciben sin volver a entrar |
+| JavaScript de la página (`document.cookie`) puede leer la sesión | ✅ No puede (`HttpOnly`): un script inyectado no la roba |
+| Pascal Sign o PascalPDF, en `pascalia.lat`, piden un token corto a `hey.pascalia.lat/api/token` con `credentials: 'include'` | ✅ Lo reciben: es el mismo sitio, así que la cookie viaja |
+| Un sitio ajeno pide el mismo token | ✅ Bloqueado (CORS solo permite `https://pascalia.lat`) |
+| `localStorage` de `pascalia.lat` (donde hoy PascalPDF guarda su token) se ve desde `hey.` | No se comparte. Por eso hace falta el intercambio de token |
+
+**Diseño resultante:**
+1. Un solo inicio de sesión en `hey.pascalia.lat`, con Supabase Auth (`@supabase/ssr` con `cookieOptions.domain = '.pascalia.lat'`, `Secure` en producción).
+2. Pascal Sign y PascalPDF, al abrir, llaman a `hey.pascalia.lat/api/token`. Si hay sesión, reciben un **token corto** (15 minutos) que `pascalpdf-firma` acepta en lugar de su sesión por correo. Si no hay sesión, siguen funcionando como hoy, con su entrada por código al correo.
+3. «Salir» en cualquiera de los sitios borra la cookie del dominio y el token local de PascalPDF.
+4. Falta probar en producción con HTTPS, en Safari de iPhone y en la app instalada de Pascal Sign. Por ser el mismo dominio registrable, no deberían aplicar los bloqueos de cookies de terceros, pero se comprueba en H0 antes de construir el resto.
 
 ### 6.6 Política de Meta (riesgo principal)
 
@@ -385,7 +415,7 @@ Fijo adicional estimado: unos US$20–40 al mes (más réplicas del worker en Ra
 
 | Fase | Contenido | Recursos que cuestan dinero (pido autorización antes) |
 |---|---|---|
-| **H0 — Base de Hey Pascal** | Enrutador de servicios y menú nuevo; `core` (planes, suscripciones, entitlements, contadores); prueba de 7 días; respuesta fuera de alcance; audios largos por tramos y medición real de 10, 30 y 60 min; borradores de la política de datos 1.4 y los términos 2.0 para el abogado; solicitud a Meta del nombre visible; instalar Impeccable en este repo. **Cuenta única PascalIA** (vínculo teléfono ↔ correo ↔ cuenta de PascalPDF, §5.5) y **configuración de CuentaFacil en $0 con Hey Pascal pagado**. | Ninguno nuevo |
+| **H0 — Base de Hey Pascal** | Enrutador de servicios y menú nuevo; `core` (planes, suscripciones, entitlements, contadores); prueba de 7 días; respuesta fuera de alcance; audios largos por tramos y medición real de 10, 30 y 60 min; borradores de la política de datos 1.4 y los términos 2.0 para el abogado; solicitud a Meta del nombre visible; instalar Impeccable en este repo. **Cuenta única PascalIA** (vínculo teléfono ↔ correo ↔ cuenta de PascalPDF, §5.5) con la prueba de sesión única en producción (HTTPS, Safari de iPhone, app instalada; §6.5) y **configuración de CuentaFacil en $0 con Hey Pascal pagado**. | Ninguno nuevo |
 | **H1 — Wallet núcleo** | Movimientos por voz y texto con *Deshacer*; cuentas y bolsillos; categorías y reglas; préstamos con mensaje para reenviar; preguntas («¿cuánto gasté…?»); multi-acción dentro de Wallet; `hey.pascalia.lat` y `wallet.pascalia.lat` con dashboard personalizable (Impeccable); cobro de la suscripción. **Piloto interno** con tu número y 3 a 5 personas de confianza. | DNS (sin costo); plantillas de utilidad |
 | **H1b — Firmar y convertir en el chat** | Word y fotos a PDF; unir, dividir, extraer, rotar y comprimir; PDF a texto; firma por enlace en Pascal Sign con *Enviar a Pascal*; pedir firma a otra persona con aviso por WhatsApp; verificar un PDF; registro de firmas; cupos de 10 firmas y 10 conversiones; prueba completa de Sign y PDF; «Abrir en PascalPDF»; medición del paso a Pro o Suite (§5). Reutiliza el convertidor, el worker y `pascalpdf-firma`, así que es la fase más barata y la que más usuarios atrae a Sign y PDF. | — |
 | **H2 — Wallet documentos** | Fotos de recibos y facturas; XML de la DIAN por WhatsApp y por correo; extractos PDF y Excel con conciliación; presupuestos y metas; pagos recurrentes; reportes semanales y mensuales y exportación. Aviso a los usuarios de CuentaFacil con su prueba. **Lanzamiento público de Wallet** cuando el abogado apruebe los textos. | Resend Inbound (§6.7) |
@@ -425,7 +455,4 @@ Cada fase termina con su cierre (como `FASE0_CIERRE.md`), pruebas automáticas (
 
 1. **Prueba real de audio:** envíale a Pascal notas de voz de 10, 30 y 60 minutos para medir el tamaño real (§7.1).
 2. **Precio de Resend Inbound:** confirmarlo antes de H2 (§6.7).
-3. **Cupo de firmas (propuestas):** las firmas de los informes de CuentaFacil **no** consumen el cupo de 10; cada solicitud de firma a otra persona **sí** cuenta como un documento (§5.3).
-4. **Prueba repetida:** si alguien ya usó la prueba de PascalPDF o Pascal Sign, ¿la prueba de Hey Pascal le vuelve a dar los servicios completos 7 días? Propuesta: sí, una sola vez por persona.
-5. **Sesión entre `pascalia.lat` y los subdominios:** se resuelve con una prueba técnica en H0 (§5.5).
-6. **Aprobación del plan:** con tu visto bueno empieza la fase H0. Antes de crear cualquier recurso pago, te pido autorización.
+3. **Aprobación del plan:** con tu visto bueno empieza la fase H0. Antes de crear cualquier recurso pago, te pido autorización.
