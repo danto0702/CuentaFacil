@@ -530,3 +530,32 @@
 - **Consecuencias:**
   - Una llamada barata más por mensaje libre cuando Hey Pascal está encendido.
   - **No se debe encender en producción antes de H1**, ni antes de que el abogado apruebe la política 1.4 y los términos 2.0 (`docs/legal/CAMBIOS_v2.0_HEY_PASCAL.md`).
+
+## ADR-074 — Pascal Wallet en el chat (2026-11-28)
+
+- **Contexto:** primera habilidad de Hey Pascal (fase H1). El dueño pidió:
+  - registrar por voz o texto («gasté 2000 en un helado», «me pagaron cuatro millones», «le presté 50 mil a Pedro»);
+  - guardar sin preguntar, con opción de deshacer;
+  - varias cuentas y bolsillos;
+  - préstamos con un mensaje listo para que la persona lo reenvíe.
+- **Decisión:**
+  - **Tablas `wallet_*`** (`20261128000002_wallet.sql`):
+    - cuentas, categorías propias y sus reglas, personas y movimientos;
+    - el id de cada movimiento se deriva del mensaje (ADR-044), y «deshacer» lo oculta con `deleted_at`;
+    - `wallet_bootstrap` crea «Efectivo» y las categorías de siempre;
+    - `wallet_balances` y `wallet_loans` calculan saldos y préstamos;
+    - la RLS usa `portal_self_id()`: Wallet es personal y un gestor no la ve.
+  - **`AI.extractMoney`** (Haiku, `extract_money`) devuelve los movimientos o la pregunta del mensaje. Los montos son enteros en COP; sin monto, Pascal lo pide y no inventa.
+  - **`parseCopAmount`** (`packages/shared`) lee montos sin IA («50 lucas», «un palo», «cuatro millones quinientos mil»). El simulador y las pruebas lo usan.
+  - **`WalletSkill`** (`packages/conversation/src/wallet.ts`):
+    - guarda y responde con *Cambiar* y *Deshacer*;
+    - una cuenta que se nombra por primera vez se crea («Nequi»);
+    - al cambiar la categoría aprende una regla por la descripción;
+    - en un préstamo dice quién debe y cuánto, y ofrece *Mensaje para cobrar*; Pascal nunca escribe a la otra persona;
+    - responde saldos, préstamos y gastos o ingresos por categoría y periodo.
+  - **Acceso:** solo con la prueba o la suscripción activa; sin ellas, Pascal ofrece la prueba.
+  - **Mensajes mixtos:** si un mensaje trae dinero y agenda, se registra el dinero y se avisa que Daily viene pronto.
+  - **Bienvenida:** con Hey Pascal encendido, el primer mensaje presenta todas las habilidades.
+- **Consecuencias:**
+  - La migración de Wallet **no está aplicada en producción**; requiere la autorización del dueño.
+  - El tablero `wallet.pascalia.lat` y las facturas y extractos llegan después (H1 tableros y H2).

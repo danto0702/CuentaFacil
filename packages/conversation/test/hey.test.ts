@@ -86,11 +86,12 @@ describe('Hey Pascal router and menu (ADR-072)', () => {
     expect(show(await h.press('consent:yes'))[0]).toBe('✅ ¡Gracias! Ahora configuremos tu contrato.');
   });
 
-  it('a money message from someone without contracts goes to Wallet (in preparation) and offers the trial', async () => {
+  it('a money message from someone without contracts goes to Wallet and offers the trial', async () => {
     const h = on();
     await h.press('consent:yes');
     const out = show(await h.say('Hey Pascal, gasté 2000 pesos en un helado'));
-    expect(out[0]).toMatch(/^💰 \*Pascal Wallet\*.* está en preparación/);
+    // Owner-approved change (2026-11-28): Wallet exists since H1, so it no longer says «en preparación».
+    expect(out[0]).toMatch(/^💰 \*Pascal Wallet\*.* hace parte de \*Hey Pascal\*\. Pruébalo gratis 7 días/);
     expect(out[0]).toContain('[Probar 7 días gratis]');
   });
 

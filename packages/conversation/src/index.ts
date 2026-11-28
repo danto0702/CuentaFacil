@@ -14,3 +14,4 @@ export * from './ports.js';
 export * from './setup.js';
 export * from './style.js';
 export * from './text.js';
+export * from './wallet.js';

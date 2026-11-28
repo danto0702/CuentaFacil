@@ -25,6 +25,8 @@ export interface SessionOptions {
   today: IsoDate;
   phone: string;
   reset: boolean;
+  /** Turns Hey Pascal on (ADR-072), as system_settings.hey_pascal.enabled does in production. */
+  hey?: boolean;
   baseActivity?: string;
   baseSupervision?: string;
 }
@@ -47,6 +49,7 @@ export class Session {
         ? deserialize(await readFile(opts.stateFile, 'utf8'))
         : demoData({ supportsIssuedOn: addDays(opts.today, -5) });
     const store = new MemoryStore(data);
+    if (opts.hey) store.data.hey = { enabled: true };
     const clock = new FixedClock(opts.today);
     const templates = new CodeTemplateProvider({
       ...(opts.baseActivity ? { activity_report: await readFile(opts.baseActivity) } : {}),

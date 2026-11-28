@@ -31,6 +31,12 @@ import type {
   SupportType,
   TransferAccount,
   User,
+  WalletAccount,
+  WalletBalance,
+  WalletCategory,
+  WalletLoan,
+  WalletTotals,
+  WalletTx,
   WritingStyle,
 } from '@cuentasbot/conversation';
 import { institutionKey } from '@cuentasbot/conversation';
@@ -139,6 +145,9 @@ function entityFromRow(r: Row): Entity {
 }
 
 /** Store port on Supabase (service_role). Files live in private Storage buckets. */
+/** ILIKE without wildcards: a name with % or _ matches only itself. */
+const likeExact = (v: string) => v.replace(/[\\%_]/g, (c) => `\\${c}`);
+
 export class SupabaseStore implements Store {
   constructor(
     private readonly sb: SupabaseClient,
@@ -241,6 +250,204 @@ export class SupabaseStore implements Store {
   // -------------------------------------------------------------------------
   // Billing (ADR-034)
   // -------------------------------------------------------------------------
+  // -------------------------------------------------------------------------
+  // Pascal Wallet (ADR-074)
+  // -------------------------------------------------------------------------
+  async walletBootstrap(userId: string): Promise<void> {
+    must(await this.sb.rpc('wallet_bootstrap', { p_user: userId }), 'walletBootstrap');
+  }
+  async listWalletAccounts(userId: string): Promise<WalletAccount[]> {
+    const rows = must(
+      await this.sb
+        .from('wallet_accounts')
+        .select('id, name, kind, is_default')
+        .eq('user_id', userId)
+        .eq('archived', false)
+        .order('is_default', { ascending: false })
+        .order('created_at'),
+      'listWalletAccounts',
+    ) as { id: string; name: string; kind: WalletAccount['kind']; is_default: boolean }[];
+    return rows.map((r) => ({ id: r.id, name: r.name, kind: r.kind, isDefault: r.is_default }));
+  }
+  async createWalletAccount(
+    userId: string,
+    name: string,
+    kind: WalletAccount['kind'],
+  ): Promise<WalletAccount> {
+    const r = must(
+      await this.sb.from('wallet_accounts').insert({ user_id: userId, name, kind }).select('id').single(),
+      'createWalletAccount',
+    ) as { id: string };
+    return { id: r.id, name, kind, isDefault: false };
+  }
+  async listWalletCategories(userId: string): Promise<WalletCategory[]> {
+    const rows = must(
+      await this.sb
+        .from('wallet_categories')
+        .select('id, kind, name, icon')
+        .eq('user_id', userId)
+        .eq('archived', false),
+      'listWalletCategories',
+    ) as WalletCategory[];
+    return rows;
+  }
+  async matchCategoryRule(userId: string, text: string): Promise<string | null> {
+    const rows = must(
+      await this.sb.from('wallet_category_rules').select('pattern, category_id').eq('user_id', userId),
+      'matchCategoryRule',
+    ) as { pattern: string; category_id: string }[];
+    const t = text.toLowerCase();
+    // The longest pattern wins («domicilio rappi» over «rappi»).
+    const hit = rows
+      .filter((r) => t.includes(r.pattern.toLowerCase()))
+      .sort((a, b) => b.pattern.length - a.pattern.length)[0];
+    return hit?.category_id ?? null;
+  }
+  async saveCategoryRule(userId: string, pattern: string, categoryId: string): Promise<void> {
+    must(
+      await this.sb
+        .from('wallet_category_rules')
+        .delete()
+        .eq('user_id', userId)
+        .ilike('pattern', likeExact(pattern)),
+      'saveCategoryRule.delete',
+    );
+    must(
+      await this.sb
+        .from('wallet_category_rules')
+        .insert({ user_id: userId, pattern, category_id: categoryId }),
+      'saveCategoryRule',
+    );
+  }
+  async counterpartyId(userId: string, name: string): Promise<string> {
+    const found = must(
+      await this.sb
+        .from('wallet_counterparties')
+        .select('id')
+        .eq('user_id', userId)
+        .ilike('name', likeExact(name))
+        .maybeSingle(),
+      'counterpartyId',
+    ) as { id: string } | null;
+    if (found) return found.id;
+    const r = must(
+      await this.sb.from('wallet_counterparties').insert({ user_id: userId, name }).select('id').single(),
+      'counterpartyId.insert',
+    ) as { id: string };
+    return r.id;
+  }
+  async saveWalletTx(tx: WalletTx): Promise<void> {
+    must(
+      await this.sb.from('wallet_transactions').upsert({
+        id: tx.id,
+        user_id: tx.userId,
+        kind: tx.kind,
+        amount: tx.amount,
+        account_id: tx.accountId,
+        to_account_id: tx.toAccountId,
+        category_id: tx.categoryId,
+        counterparty_id: tx.counterpartyId,
+        description: tx.description,
+        occurred_on: tx.occurredOn,
+        source: tx.source,
+        updated_at: new Date().toISOString(),
+      }),
+      'saveWalletTx',
+    );
+  }
+  async getWalletTx(id: string): Promise<WalletTx | null> {
+    const r = must(
+      await this.sb.from('wallet_transactions').select('*').eq('id', id).maybeSingle(),
+      'getWalletTx',
+    ) as Row | null;
+    if (!r) return null;
+    return {
+      id: r.id as string,
+      userId: r.user_id as string,
+      kind: r.kind as WalletTx['kind'],
+      amount: Number(r.amount),
+      accountId: r.account_id as string,
+      toAccountId: (r.to_account_id as string | null) ?? null,
+      categoryId: (r.category_id as string | null) ?? null,
+      counterpartyId: (r.counterparty_id as string | null) ?? null,
+      description: (r.description as string) ?? '',
+      occurredOn: r.occurred_on as string,
+      source: r.source === 'voice' ? 'voice' : 'text',
+      deletedAt: (r.deleted_at as string | null) ?? null,
+    };
+  }
+  async deleteWalletTx(id: string): Promise<void> {
+    must(
+      await this.sb.from('wallet_transactions').update({ deleted_at: new Date().toISOString() }).eq('id', id),
+      'deleteWalletTx',
+    );
+  }
+  async walletBalances(userId: string): Promise<WalletBalance[]> {
+    const rows = must(await this.sb.rpc('wallet_balances', { p_user: userId }), 'walletBalances') as {
+      account_id: string;
+      name: string;
+      kind: WalletAccount['kind'];
+      balance: number | string;
+    }[];
+    return rows.map((r) => ({
+      accountId: r.account_id,
+      name: r.name,
+      kind: r.kind,
+      balance: Number(r.balance),
+    }));
+  }
+  async walletLoans(userId: string): Promise<WalletLoan[]> {
+    const rows = must(await this.sb.rpc('wallet_loans', { p_user: userId }), 'walletLoans') as {
+      counterparty_id: string;
+      name: string;
+      owed_to_me: number | string;
+      i_owe: number | string;
+    }[];
+    return rows
+      .map((r) => ({
+        counterpartyId: r.counterparty_id,
+        name: r.name,
+        owedToMe: Number(r.owed_to_me),
+        iOwe: Number(r.i_owe),
+      }))
+      .filter((l) => l.owedToMe !== 0 || l.iOwe !== 0);
+  }
+  async walletTotals(userId: string, from: IsoDate, to: IsoDate): Promise<WalletTotals> {
+    const [rows, cats] = await Promise.all([
+      this.sb
+        .from('wallet_transactions')
+        .select('kind, amount, category_id')
+        .eq('user_id', userId)
+        .is('deleted_at', null)
+        .in('kind', ['expense', 'income'])
+        .gte('occurred_on', from)
+        .lte('occurred_on', to),
+      this.listWalletCategories(userId),
+    ]);
+    const txs = must(rows, 'walletTotals') as {
+      kind: 'expense' | 'income';
+      amount: number | string;
+      category_id: string | null;
+    }[];
+    const byCategory: WalletTotals['byCategory'] = [];
+    for (const t of txs) {
+      const c = cats.find((x) => x.id === t.category_id);
+      const row = byCategory.find((r) => r.categoryId === (c?.id ?? null) && r.kind === t.kind);
+      if (row) row.amount += Number(t.amount);
+      else
+        byCategory.push({
+          categoryId: c?.id ?? null,
+          name: c?.name ?? 'Sin categoría',
+          icon: c?.icon ?? '•',
+          kind: t.kind,
+          amount: Number(t.amount),
+        });
+    }
+    byCategory.sort((a, b) => b.amount - a.amount);
+    const sum = (k: string) => txs.filter((t) => t.kind === k).reduce((n, t) => n + Number(t.amount), 0);
+    return { income: sum('income'), expense: sum('expense'), byCategory };
+  }
+
   // -------------------------------------------------------------------------
   // Hey Pascal (ADR-072)
   // -------------------------------------------------------------------------

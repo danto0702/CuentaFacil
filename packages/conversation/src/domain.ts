@@ -438,6 +438,73 @@ export interface HeySettings {
   enabled: boolean;
 }
 
+// ---------------------------------------------------------------------------
+// Pascal Wallet (ADR-074)
+// ---------------------------------------------------------------------------
+export type WalletKind =
+  | 'expense'
+  | 'income'
+  | 'transfer'
+  | 'loan_given'
+  | 'loan_received'
+  | 'repayment_in'
+  | 'repayment_out';
+
+export interface WalletAccount {
+  id: string;
+  name: string;
+  kind: 'cash' | 'bank' | 'wallet' | 'credit_card' | 'pocket';
+  isDefault: boolean;
+}
+
+export interface WalletCategory {
+  id: string;
+  kind: 'expense' | 'income';
+  name: string;
+  icon: string;
+}
+
+export interface WalletTx {
+  id: string;
+  userId: string;
+  kind: WalletKind;
+  amount: number;
+  accountId: string;
+  toAccountId: string | null;
+  categoryId: string | null;
+  counterpartyId: string | null;
+  description: string;
+  occurredOn: IsoDate;
+  source: 'voice' | 'text';
+  deletedAt?: string | null;
+}
+
+export interface WalletBalance {
+  accountId: string;
+  name: string;
+  kind: WalletAccount['kind'];
+  balance: number;
+}
+
+export interface WalletLoan {
+  counterpartyId: string;
+  name: string;
+  owedToMe: number;
+  iOwe: number;
+}
+
+export interface WalletTotals {
+  income: number;
+  expense: number;
+  byCategory: {
+    categoryId: string | null;
+    name: string;
+    icon: string;
+    kind: 'expense' | 'income';
+    amount: number;
+  }[];
+}
+
 export interface HeyState {
   status: 'none' | 'trial' | 'active' | 'expired';
   /** A paid subscription is active now (the trial does not count). */

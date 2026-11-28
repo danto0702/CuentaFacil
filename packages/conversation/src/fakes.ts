@@ -1,4 +1,4 @@
-import { addDays, type IsoDate } from '@cuentasbot/shared';
+import { addDays, type IsoDate, parseCopAmount } from '@cuentasbot/shared';
 import type {
   BankReading,
   ContractExtraction,
@@ -8,6 +8,7 @@ import type {
   PreviousReportReading,
   SocialSecurity,
   SupportSegment,
+  WalletKind,
   WritingStyle,
 } from './domain.js';
 import type {
@@ -17,6 +18,7 @@ import type {
   DraftResult,
   HeySkill,
   MessageIntent,
+  MoneyExtraction,
   RouteResult,
   STT,
 } from './ports.js';
@@ -161,6 +163,85 @@ export class FakeAI implements AI {
   }
 
   /** Rough stand-in for the intent model: requests about the report, acknowledgements, else an activity. */
+  /** Keyword reading of money messages for tests and the simulator; the worker uses Claude (ADR-074). */
+  async extractMoney(
+    text: string,
+    ctx: { today: IsoDate; accounts: string[]; categories: { kind: 'expense' | 'income'; name: string }[] },
+  ): Promise<MoneyExtraction> {
+    const t = text
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    if (/^[\s¿¡]*(hey pascal,?[\s¿¡]*)?(cuanto|que saldo|mis saldos)/.test(t)) {
+      const period = /hoy/.test(t)
+        ? 'today'
+        : /semana/.test(t)
+          ? 'week'
+          : /mes pasado/.test(t)
+            ? 'last_month'
+            : 'month';
+      if (/me debe|debo|prest/.test(t))
+        return { items: [], question: { kind: 'loans', category: null, period } };
+      if (/tengo|saldo/.test(t)) return { items: [], question: { kind: 'balance', category: null, period } };
+      const cat = ctx.categories.find((c) =>
+        t.includes(
+          c.name
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, ''),
+        ),
+      );
+      const kind = /recibi|me pagaron|ingres/.test(t) ? 'income' : 'spending';
+      return { items: [], question: { kind, category: cat?.name ?? null, period } };
+    }
+    const name =
+      /\b(?:a|de)\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)/.exec(text)?.[1] ??
+      /([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)\s+me\s+(?:pago|pagó|devolvio|devolvió|abono|abonó|presto|prestó)/.exec(
+        text,
+      )?.[1] ??
+      null;
+    let kind: WalletKind | null = null;
+    if (/le preste|preste/.test(t)) kind = 'loan_given';
+    else if (/me presto|me prestaron/.test(t)) kind = 'loan_received';
+    else if (/me (pago|devolvio|abono)\b/.test(t) && name) kind = 'repayment_in';
+    else if (/le pague a .* (lo que le debia|la deuda)/.test(t)) kind = 'repayment_out';
+    else if (/pase .* de .* a /.test(t)) kind = 'transfer';
+    else if (/me pagaron|recibi|me consignaron|gane|vendi|me llego/.test(t)) kind = 'income';
+    else if (/gaste|pague|compre|me costo/.test(t)) kind = 'expense';
+    if (!kind) return { items: [], question: null };
+    const account =
+      ctx.accounts.find((a) => t.includes(a.toLowerCase())) ?? (/\bnequi\b/.test(t) ? 'Nequi' : null);
+    const cats: [RegExp, string][] = [
+      [/helado|almuerzo|comida|cena|desayuno|tinto|empanada|domicilio/, 'Comida'],
+      [/mercado|supermercado/, 'Mercado'],
+      [/taxi|bus|gasolina|transporte|uber|pasaje/, 'Transporte'],
+      [/arriendo|alquiler/, 'Vivienda'],
+      [/luz|agua|internet|celular|gas\b/, 'Servicios'],
+      [/trabajo|salario|sueldo|nomina/, 'Salario'],
+      [/honorarios|cuenta de cobro/, 'Honorarios'],
+    ];
+    const category = cats.find(([re]) => re.test(t))?.[1] ?? null;
+    const desc = /\ben (?:un |una |el |la )?([a-záéíóúñ ]{3,40})$/i.exec(text.trim())?.[1]?.trim() ?? '';
+    const transfer = kind === 'transfer' ? /de (\w+) a (\w+)/i.exec(text) : null;
+    return {
+      items: [
+        {
+          kind,
+          amount: parseCopAmount(text),
+          account: transfer ? transfer[1]! : account,
+          toAccount: transfer ? transfer[2]! : null,
+          category,
+          counterparty: ['loan_given', 'loan_received', 'repayment_in', 'repayment_out'].includes(kind)
+            ? name
+            : null,
+          description: desc || (kind === 'income' && /trabajo/.test(t) ? 'pago del trabajo' : ''),
+          date: /\bayer\b/.test(t) ? addDays(ctx.today, -1) : null,
+        },
+      ],
+      question: null,
+    };
+  }
+
   /** Keyword router for tests and the simulator; the worker uses Claude (ADR-072). */
   async routeMessage(text: string): Promise<RouteResult> {
     const t = text
@@ -169,7 +250,7 @@ export class FakeAI implements AI {
       .replace(/[\u0300-\u036f]/g, '');
     const skills: HeySkill[] = [];
     if (
-      /\b(gaste|pague|compre|me pagaron|preste|me debe|le debo|ahorr|presupuesto|saldo|nequi|daviplata)/.test(
+      /\b(gaste|pague|compre|me pagaron|me pago|me devolvio|me abono|me presto|preste|me debe|le debo|ahorr|presupuesto|saldo|nequi|daviplata|cuanto tengo|cuanto gaste|cuanto recibi)/.test(
         t,
       )
     )

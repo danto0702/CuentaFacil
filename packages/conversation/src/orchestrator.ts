@@ -337,7 +337,10 @@ export class Orchestrator {
         return turn.out;
       }
       if (msg.kind === 'text' && msg.text && matchCommand(msg.text) === 'about') return this.about();
-      return this.setup.welcome(msg.kind === 'text' && msg.text ? findAllyCode(msg.text) : null);
+      return this.setup.welcome(
+        msg.kind === 'text' && msg.text ? findAllyCode(msg.text) : null,
+        await this.hey.enabled(),
+      );
     }
     const state = (await store.getConversation(user.id)) ?? this.idle(user.id);
     const turn: Turn = { user, state, out: [] };
@@ -980,7 +983,7 @@ export class Orchestrator {
         return;
       }
       turn.out.push(text(`🎙️ Te entendí: «${clip(transcript, 300)}»`));
-      return this.dispatch(turn, { ...msg, kind: 'text', text: transcript });
+      return this.dispatch(turn, { ...msg, kind: 'text', text: transcript, fromVoice: true });
     }
 
     // «VINCULAR K7M4Q2»: the code the portal shows to link the web account (ADR-061), from any flow.
@@ -1112,7 +1115,7 @@ export class Orchestrator {
     }
 
     // Hey Pascal (ADR-072): its own menu, subscription and skills; everything else stays in CuentaFacil.
-    if (msg.kind === 'text' || msg.replyId?.startsWith('hey:')) {
+    if (msg.kind === 'text' || msg.replyId?.startsWith('hey:') || msg.replyId?.startsWith('wal:')) {
       const hey = await this.hey.route({
         userId: turn.user.id,
         text: msg.kind === 'text' ? (msg.text ?? null) : null,
@@ -1120,6 +1123,7 @@ export class Orchestrator {
         idle: turn.state.flow === 'idle',
         forOther: this.forOther(turn),
         command: msg.kind === 'text' && msg.text ? matchCommand(msg.text) : null,
+        fromVoice: msg.fromVoice === true,
       });
       if (hey.startSetup) {
         this.reset(turn);

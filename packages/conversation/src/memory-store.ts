@@ -23,10 +23,17 @@ import type {
   SupportFile,
   SupportType,
   User,
+  WalletAccount,
+  WalletBalance,
+  WalletCategory,
+  WalletLoan,
+  WalletTotals,
+  WalletTx,
   WritingStyle,
 } from './domain.js';
 import type { InstitutionDocuments, Store } from './ports.js';
 import { contractFromSetup, institutionKey } from './setup.js';
+import { WALLET_DEFAULT_CATEGORIES } from './wallet.js';
 
 export interface MemoryData {
   users: User[];
@@ -64,6 +71,13 @@ export interface MemoryData {
   delegations?: Delegation[];
   billing?: BillingSettings;
   hey?: HeySettings;
+  wallet?: {
+    accounts: (WalletAccount & { userId: string })[];
+    categories: (WalletCategory & { userId: string })[];
+    rules: { userId: string; pattern: string; categoryId: string }[];
+    counterparties: { id: string; userId: string; name: string }[];
+    txs: WalletTx[];
+  };
   heySubscriptions?: Record<string, { trialEndsAt?: string; paidUntil?: string }>;
   charges?: (Charge & { providerTx?: string })[];
   cashCodes?: {
@@ -100,6 +114,13 @@ export function emptyData(): MemoryData {
 }
 
 const clone = <T>(x: T): T => structuredClone(x);
+
+/** How a movement changes an account's balance (same as wallet_balances in SQL). */
+function walletEffect(t: WalletTx, accountId: string): number {
+  if (t.kind === 'transfer' && t.toAccountId === accountId) return t.amount;
+  if (t.accountId !== accountId) return 0;
+  return ['income', 'loan_received', 'repayment_in'].includes(t.kind) ? t.amount : -t.amount;
+}
 
 /** In-memory Store for tests and the local simulator. The Supabase-backed Store arrives in Phase 1. */
 export class MemoryStore implements Store {
@@ -419,6 +440,133 @@ export class MemoryStore implements Store {
       newLevels: [...a.newLevels],
     };
   }
+  // Pascal Wallet (ADR-074): same rules as supabase/migrations/20261128000002_wallet.sql.
+  private w() {
+    this.data.wallet ??= { accounts: [], categories: [], rules: [], counterparties: [], txs: [] };
+    return this.data.wallet;
+  }
+  async walletBootstrap(userId: string): Promise<void> {
+    const w = this.w();
+    if (!w.accounts.some((a) => a.userId === userId))
+      w.accounts.push({ id: randomUUID(), userId, name: 'Efectivo', kind: 'cash', isDefault: true });
+    if (!w.categories.some((c) => c.userId === userId))
+      for (const [kind, name, icon] of WALLET_DEFAULT_CATEGORIES)
+        w.categories.push({ id: randomUUID(), userId, kind, name, icon });
+  }
+  async listWalletAccounts(userId: string): Promise<WalletAccount[]> {
+    return this.w()
+      .accounts.filter((a) => a.userId === userId)
+      .map(({ userId: _, ...a }) => clone(a));
+  }
+  async createWalletAccount(
+    userId: string,
+    name: string,
+    kind: WalletAccount['kind'],
+  ): Promise<WalletAccount> {
+    const a = { id: randomUUID(), name, kind, isDefault: false };
+    this.w().accounts.push({ ...a, userId });
+    return a;
+  }
+  async listWalletCategories(userId: string): Promise<WalletCategory[]> {
+    return this.w()
+      .categories.filter((c) => c.userId === userId)
+      .map(({ userId: _, ...c }) => clone(c));
+  }
+  async matchCategoryRule(userId: string, text: string): Promise<string | null> {
+    const t = text.toLowerCase();
+    return (
+      this.w().rules.find((r) => r.userId === userId && t.includes(r.pattern.toLowerCase()))?.categoryId ??
+      null
+    );
+  }
+  async saveCategoryRule(userId: string, pattern: string, categoryId: string): Promise<void> {
+    const w = this.w();
+    w.rules = w.rules.filter(
+      (r) => !(r.userId === userId && r.pattern.toLowerCase() === pattern.toLowerCase()),
+    );
+    w.rules.push({ userId, pattern, categoryId });
+  }
+  async counterpartyId(userId: string, name: string): Promise<string> {
+    const w = this.w();
+    const found = w.counterparties.find(
+      (c) => c.userId === userId && c.name.toLowerCase() === name.toLowerCase(),
+    );
+    if (found) return found.id;
+    const id = randomUUID();
+    w.counterparties.push({ id, userId, name });
+    return id;
+  }
+  async saveWalletTx(tx: WalletTx): Promise<void> {
+    const w = this.w();
+    w.txs = [...w.txs.filter((t) => t.id !== tx.id), clone(tx)];
+  }
+  async getWalletTx(id: string): Promise<WalletTx | null> {
+    const t = this.w().txs.find((x) => x.id === id);
+    return t ? clone(t) : null;
+  }
+  async deleteWalletTx(id: string): Promise<void> {
+    const t = this.w().txs.find((x) => x.id === id);
+    if (t) t.deletedAt = new Date().toISOString();
+  }
+  async walletBalances(userId: string): Promise<WalletBalance[]> {
+    const w = this.w();
+    const live = w.txs.filter((t) => t.userId === userId && !t.deletedAt);
+    return w.accounts
+      .filter((a) => a.userId === userId)
+      .sort((a, b) => Number(b.isDefault) - Number(a.isDefault))
+      .map((a) => ({
+        accountId: a.id,
+        name: a.name,
+        kind: a.kind,
+        balance: live.reduce((sum, t) => sum + walletEffect(t, a.id), 0),
+      }));
+  }
+  async walletLoans(userId: string): Promise<WalletLoan[]> {
+    const w = this.w();
+    return w.counterparties
+      .filter((c) => c.userId === userId)
+      .map((c) => {
+        const ts = w.txs.filter((t) => t.counterpartyId === c.id && !t.deletedAt);
+        const sum = (k: string) => ts.filter((t) => t.kind === k).reduce((n, t) => n + t.amount, 0);
+        return {
+          counterpartyId: c.id,
+          name: c.name,
+          owedToMe: sum('loan_given') - sum('repayment_in'),
+          iOwe: sum('loan_received') - sum('repayment_out'),
+        };
+      })
+      .filter((l) => l.owedToMe !== 0 || l.iOwe !== 0);
+  }
+  async walletTotals(userId: string, from: IsoDate, to: IsoDate): Promise<WalletTotals> {
+    const w = this.w();
+    const ts = w.txs.filter(
+      (t) =>
+        t.userId === userId &&
+        !t.deletedAt &&
+        t.occurredOn >= from &&
+        t.occurredOn <= to &&
+        (t.kind === 'expense' || t.kind === 'income'),
+    );
+    const byCategory: WalletTotals['byCategory'] = [];
+    for (const t of ts) {
+      const c = w.categories.find((x) => x.id === t.categoryId);
+      const kind = t.kind as 'expense' | 'income';
+      const row = byCategory.find((r) => r.categoryId === (c?.id ?? null) && r.kind === kind);
+      if (row) row.amount += t.amount;
+      else
+        byCategory.push({
+          categoryId: c?.id ?? null,
+          name: c?.name ?? 'Sin categoría',
+          icon: c?.icon ?? '•',
+          kind,
+          amount: t.amount,
+        });
+    }
+    byCategory.sort((a, b) => b.amount - a.amount);
+    const total = (k: string) => ts.filter((t) => t.kind === k).reduce((n, t) => n + t.amount, 0);
+    return { income: total('income'), expense: total('expense'), byCategory };
+  }
+
   async getHeySettings(): Promise<HeySettings> {
     return clone(this.data.hey ?? { enabled: false });
   }

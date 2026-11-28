@@ -1,0 +1,18 @@
+# Hey Pascal Wallet (ADR-074) — una persona nueva, sin contratos. Fecha simulada: 2026-11-28.
+hola
+1
+/boton hey:trial
+Hey Pascal, gasté 2000 pesos en un helado
+/audio Me pagaron de mi trabajo cuatro millones de pesos
+Hey Pascal, le presté cincuenta mil pesos a Pedro
+1
+Pedro me pagó 20 mil
+gasté 30 mil en la peluquería
+1
+6
+gasté 15 mil en almuerzo con Nequi
+¿cuánto tengo?
+¿cuánto gasté en comida este mes?
+¿cuánto me debe Pedro?
+cuéntame un chiste
+mi suscripción

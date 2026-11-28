@@ -1,6 +1,7 @@
 import { formatCOP } from '@cuentasbot/shared';
 import type { Deps, Outgoing, Store } from './ports.js';
 import { normalize } from './text.js';
+import { WalletSkill } from './wallet.js';
 
 /**
  * Hey Pascal paid (ADR-072): CuentaFacil configurations of the person are free (owner, 2026-11-28).
@@ -41,6 +42,8 @@ export interface HeyInput {
   forOther: boolean;
   /** A CuentaFacil command the message matched, if any. */
   command: string | null;
+  /** The text came from a voice note. */
+  fromVoice?: boolean;
 }
 
 export interface HeyResult {
@@ -74,7 +77,17 @@ const heyButtons = (t: string, items: { id: string; title: string }[]): Outgoing
 });
 
 export class HeyPascal {
-  constructor(private readonly deps: Pick<Deps, 'store' | 'ai' | 'warn'>) {}
+  private readonly wallet: WalletSkill;
+
+  constructor(private readonly deps: Pick<Deps, 'store' | 'ai' | 'clock' | 'newId' | 'warn'>) {
+    this.wallet = new WalletSkill(deps);
+  }
+
+  /** Wallet and Daily need the trial or a paid subscription. */
+  private async hasAccess(userId: string): Promise<boolean> {
+    const st = await this.deps.store.getHeyState(userId);
+    return st.status === 'trial' || st.status === 'active';
+  }
 
   async enabled(): Promise<boolean> {
     return (await this.deps.store.getHeySettings()).enabled;
@@ -102,6 +115,10 @@ export class HeyPascal {
 
   async route(input: HeyInput): Promise<HeyResult> {
     if (input.forOther || !(await this.enabled())) return NOT_MINE;
+    if (input.replyId?.startsWith('wal:')) {
+      if (!(await this.hasAccess(input.userId))) return this.skill(input.userId, 'wallet');
+      return { handled: true, out: await this.wallet.onReply(input.userId, input.replyId) };
+    }
     const reply = input.replyId?.startsWith('hey:') ? input.replyId.slice(4) : null;
     if (reply) return this.onReply(input.userId, reply);
     if (!input.idle) return NOT_MINE;
@@ -111,6 +128,7 @@ export class HeyPascal {
     if (/\b(mi suscripcion|suscripcion de hey|mi plan de hey)\b/.test(t)) return this.status(input.userId);
     if (/\b(probar hey pascal|prueba gratis de hey|activar (la )?prueba)\b/.test(t))
       return this.startTrial(input.userId);
+    if (/^(hey pascal )?wallet$/.test(t)) return this.skill(input.userId, 'wallet');
 
     const hasContracts = (await this.deps.store.listContracts(input.userId)).length > 0;
     // Without contracts, "menú" is the Hey Pascal menu (with contracts, CuentaFacil's menu as always).
@@ -131,6 +149,13 @@ export class HeyPascal {
     if (!other) return NOT_MINE;
     if (other === 'out_of_scope') return this.outOfScope();
     if (other === 'account') return this.status(input.userId);
+    if (skills.includes('wallet') && (await this.hasAccess(input.userId))) {
+      const out = await this.wallet.handle(input.userId, input.text ?? '', input.fromVoice === true);
+      // One message can mix skills: what is not built yet says so after the money part.
+      if (skills.includes('daily'))
+        out.push(heyText('📅 Lo de la agenda lo podrás hacer muy pronto con *Pascal Daily*.'));
+      return { handled: true, out };
+    }
     return this.skill(input.userId, other as 'wallet' | 'daily' | 'documents');
   }
 
@@ -144,9 +169,25 @@ export class HeyPascal {
     return { handled: true, out: [this.menu()] };
   }
 
-  /** Wallet, Daily and the PDF tools are built in the next phases (H1, H1b, H3); until then, say so. */
+  /** Wallet needs access; Daily and the PDF tools come in the next phases (H1b, H3) and say so. */
   private async skill(userId: string, skill: 'wallet' | 'daily' | 'documents'): Promise<HeyResult> {
     const st = await this.deps.store.getHeyState(userId);
+    if (skill === 'wallet' && (st.status === 'trial' || st.status === 'active'))
+      return { handled: true, out: [this.wallet.intro()] };
+    if (skill === 'wallet' && st.status === 'expired') return this.status(userId);
+    if (skill === 'wallet')
+      return {
+        handled: true,
+        out: [
+          heyButtons(
+            `${SKILL_NAMES.wallet} hace parte de *Hey Pascal*. Pruébalo gratis 7 días: no se renueva solo.`,
+            [
+              { id: 'hey:trial', title: 'Probar 7 días gratis' },
+              { id: 'hey:menu', title: 'Ver opciones' },
+            ],
+          ),
+        ],
+      };
     const offer = st.trialUsed || st.paid ? [] : [{ id: 'hey:trial', title: 'Probar 7 días gratis' }];
     return {
       handled: true,

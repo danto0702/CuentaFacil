@@ -6,6 +6,7 @@
  *   pnpm sim -- --fecha 2026-08-31   simulate another date
  *   pnpm sim -- --script file.txt    run a scripted conversation
  *   pnpm sim -- --reset              start again from the demo data
+ *   pnpm sim -- --hey                with Hey Pascal on (Wallet, ADR-072/074)
  */
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -29,6 +30,7 @@ const session = await Session.open({
   today,
   phone: arg('--telefono') ?? DEMO_PHONES.maria,
   reset: args.includes('--reset'),
+  hey: args.includes('--hey'),
   ...(arg('--base-activity') ? { baseActivity: arg('--base-activity')! } : {}),
   ...(arg('--base-supervision') ? { baseSupervision: arg('--base-supervision')! } : {}),
 });

@@ -395,10 +395,13 @@ export class SetupFlow {
 
   /** First contact from an unregistered number: nothing is stored until the person accepts. */
   /** `allyCode`: referral code in the first message (wa.me link of an Aliado), kept in the consent button. */
-  welcome(allyCode: string | null = null): Outgoing[] {
+  /** `hey`: Hey Pascal is on (ADR-072), so Pascal presents all its skills, not only CuentaFacil. */
+  welcome(allyCode: string | null = null, hey = false): Outgoing[] {
     return [
       text(
-        `👋 ¡Hola! Soy ${SIGNATURE}.\n\nTe acompaño a preparar tus cuentas de cobro de contratos de prestación de servicios con entidades públicas:\n📝 Me cuentas lo que haces cada día (texto, audio o fotos).\n📎 Te recuerdo la planilla, los antecedentes y las afiliaciones.\n📄 Al cierre te entrego tu informe de actividades y el borrador del informe de supervisión, listos para firmar.`,
+        hey
+          ? '👋 ¡Hola! Soy Pascal, el asistente de PascalIA. Aquí mismo por WhatsApp, por texto o nota de voz, te ayudo con:\n💰 Tus finanzas: gastos, ingresos y préstamos (Wallet).\n📅 Tu agenda, tareas y reuniones (Daily).\n📄 Tu cuenta de cobro de cada mes (CuentaFacil).\n✍️ Firmar y convertir documentos PDF.'
+          : `👋 ¡Hola! Soy ${SIGNATURE}.\n\nTe acompaño a preparar tus cuentas de cobro de contratos de prestación de servicios con entidades públicas:\n📝 Me cuentas lo que haces cada día (texto, audio o fotos).\n📎 Te recuerdo la planilla, los antecedentes y las afiliaciones.\n📄 Al cierre te entrego tu informe de actividades y el borrador del informe de supervisión, listos para firmar.`,
       ),
       {
         type: 'cta_url',

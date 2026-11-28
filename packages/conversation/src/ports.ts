@@ -30,6 +30,13 @@ import type {
   SupportSegment,
   SupportType,
   User,
+  WalletAccount,
+  WalletBalance,
+  WalletCategory,
+  WalletKind,
+  WalletLoan,
+  WalletTotals,
+  WalletTx,
   WritingStyle,
 } from './domain.js';
 
@@ -66,6 +73,8 @@ export interface Inbound {
   /** id of the pressed button or list row. */
   replyId?: string;
   media?: { data: Buffer; mime: string; filename?: string };
+  /** The text came from a voice note Pascal transcribed. */
+  fromVoice?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -120,6 +129,30 @@ export interface MessageIntent {
   date: IsoDate | null;
 }
 
+/** One money movement read from a message (Pascal Wallet, ADR-074). Names are as the person said them. */
+export interface MoneyItem {
+  kind: WalletKind;
+  /** Whole COP; null when the message gives no amount. */
+  amount: number | null;
+  account: string | null;
+  toAccount: string | null;
+  category: string | null;
+  counterparty: string | null;
+  /** Short description in the person's words («helado», «pago del trabajo»). */
+  description: string;
+  date: IsoDate | null;
+}
+
+/** What a Wallet message asks: movements to record, or a question about the money. */
+export interface MoneyExtraction {
+  items: MoneyItem[];
+  question: {
+    kind: 'balance' | 'loans' | 'spending' | 'income';
+    category: string | null;
+    period: 'today' | 'week' | 'month' | 'last_month';
+  } | null;
+}
+
 /** Hey Pascal skills a message can be about (ADR-072). */
 export type HeySkill = 'cuentafacil' | 'wallet' | 'daily' | 'documents' | 'account' | 'out_of_scope';
 
@@ -138,6 +171,11 @@ export interface InstitutionDocuments {
 export interface AI {
   /** Any free-text message: is it a work activity or a request to the assistant (cheapest model)? */
   interpretMessage(text: string, today: IsoDate): Promise<MessageIntent>;
+  /** Pascal Wallet (ADR-074): the movements or the question in a message (cheapest model). */
+  extractMoney(
+    text: string,
+    ctx: { today: IsoDate; accounts: string[]; categories: { kind: 'expense' | 'income'; name: string }[] },
+  ): Promise<MoneyExtraction>;
   /** Hey Pascal (ADR-072): which skills a free-text message is about (cheapest model). */
   routeMessage(text: string): Promise<RouteResult>;
   classifyNote(text: string, obligations: Obligation[]): Promise<ClassifyResult>;
@@ -245,6 +283,25 @@ export interface Store {
   getSocialSecurity(userId: string, contributionMonth: IsoDate): Promise<SocialSecurity | null>;
   /** Stores the data read from a PILA (confirmed), linked to its support file. */
   saveSocialSecurity(ss: SocialSecurity, supportId: string): Promise<void>;
+
+  // Pascal Wallet (ADR-074)
+  /** Creates the cash account and the usual categories the first time (idempotent). */
+  walletBootstrap(userId: string): Promise<void>;
+  listWalletAccounts(userId: string): Promise<WalletAccount[]>;
+  createWalletAccount(userId: string, name: string, kind: WalletAccount['kind']): Promise<WalletAccount>;
+  listWalletCategories(userId: string): Promise<WalletCategory[]>;
+  /** The person's own rule whose pattern appears in the text («Rappi → Domicilios»), if any. */
+  matchCategoryRule(userId: string, text: string): Promise<string | null>;
+  saveCategoryRule(userId: string, pattern: string, categoryId: string): Promise<void>;
+  counterpartyId(userId: string, name: string): Promise<string>;
+  /** Saves (or overwrites, same id) a movement. */
+  saveWalletTx(tx: WalletTx): Promise<void>;
+  getWalletTx(id: string): Promise<WalletTx | null>;
+  /** «Deshacer»: hides the movement. */
+  deleteWalletTx(id: string): Promise<void>;
+  walletBalances(userId: string): Promise<WalletBalance[]>;
+  walletLoans(userId: string): Promise<WalletLoan[]>;
+  walletTotals(userId: string, from: IsoDate, to: IsoDate): Promise<WalletTotals>;
 
   // Hey Pascal (ADR-072)
   getHeySettings(): Promise<HeySettings>;
