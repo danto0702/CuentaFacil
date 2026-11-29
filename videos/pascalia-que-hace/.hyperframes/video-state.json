@@ -462,5 +462,16 @@
         "attribution": "unversioned"
       }
     ]
-  }
+  },
+  "renders": {
+    "latest": {
+      "id": "6041ea07-706d-4eff-af59-18bfd4d1671f",
+      "completedAt": 1795953885541,
+      "output": "/home/user/CuentaFacil/videos/pascalia-que-hace/renders/raw.mp4",
+      "status": "completed",
+      "revision": null
+    },
+    "retainedRevisions": []
+  },
+  "pendingArtifactCleanup": []
 }
