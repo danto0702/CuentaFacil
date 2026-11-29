@@ -13,7 +13,7 @@ Recortes listos (WebP con fondo transparente) para los reels. Las hojas original
 | **Camila** | Clienta, 24 años | noche, molesta, feliz, compras, duda |
 | **Julián** | Vida laboral y personal (ropa distinta en cada pose) | noche, familia, reloj, comedor, comedor-2, sale, trofeo |
 | **Bot rígido** | El bot viejo de "marque 1" | error, marque, dormido, confundido |
-| **Pascal** (nuevas, baja resolución: úsalas pequeñas) | Asistente de PascalIA | pensando, portatil, tablet, explica, seguro, secreto |
+| **Pascal** (nuevas, baja resolución: úsalas pequeñas) | Asistente de PascalIA | pensando, portatil, tablet, explica, seguro, secreto, risa (sticker recortado de la hoja de stickers del dueño) |
 
 Las poses de Pascal en alta resolución siguen en cada proyecto (`assets/chars/pascal-*.webp`).
 
