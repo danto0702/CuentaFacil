@@ -1,0 +1,168 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "filesScanned": 10
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 2,
+    "findings": [
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 80.863,
+        "selector": "#fd09-rs",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -864.39,
+          "top": -664.39,
+          "right": 1944.39,
+          "bottom": 2144.39,
+          "width": 2808.78,
+          "height": 2808.78
+        },
+        "containerSelector": "#fd09 > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "left": 864.39,
+          "right": 864.39,
+          "top": 664.39,
+          "bottom": 224.39
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd09.html",
+        "bbox": {
+          "x": -864.39,
+          "y": -664.39,
+          "width": 2808.78,
+          "height": 2808.78
+        },
+        "firstSeen": 80.863,
+        "lastSeen": 80.863,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          80.863
+        ]
+      },
+      {
+        "code": "escaped_container",
+        "severity": "info",
+        "time": 80.863,
+        "selector": "#fd09-rs",
+        "message": "Positioned element renders far outside its offset parent — its coordinates were likely computed in a different frame (canvas/viewport pixels).",
+        "rect": {
+          "left": -864.39,
+          "top": -664.39,
+          "right": 1944.39,
+          "bottom": 2144.39,
+          "width": 2808.78,
+          "height": 2808.78
+        },
+        "containerSelector": "#fd09 > div:nth-of-type(1)",
+        "text": "",
+        "fixHint": "Compute left/top in the offset parent's frame (subtract its rect), or mark intentional placement with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd09.html",
+        "bbox": {
+          "x": -864.39,
+          "y": -664.39,
+          "width": 2808.78,
+          "height": 2808.78
+        },
+        "firstSeen": 80.863,
+        "lastSeen": 80.863,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          80.863
+        ]
+      }
+    ],
+    "duration": 85.62,
+    "samples": [
+      4.757,
+      14.27,
+      23.783,
+      33.297,
+      42.81,
+      52.323,
+      61.837,
+      71.35,
+      80.863
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 2,
+    "truncated": false
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      4.757,
+      23.783,
+      42.81,
+      61.837,
+      80.863
+    ],
+    "checked": 28,
+    "passed": 28
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

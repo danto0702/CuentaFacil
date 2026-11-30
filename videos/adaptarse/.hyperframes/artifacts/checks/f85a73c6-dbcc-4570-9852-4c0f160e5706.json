@@ -1,0 +1,514 @@
+{
+  "ok": false,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "filesScanned": 10
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": false,
+    "errorCount": 2,
+    "warningCount": 0,
+    "infoCount": 8,
+    "findings": [
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 33.297,
+        "selector": "#fd04-n > b:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 178.08,
+          "top": 407,
+          "right": 361.91,
+          "bottom": 470,
+          "width": 183.83,
+          "height": 63
+        },
+        "containerSelector": "#fd04-b > b:nth-of-type(1)",
+        "text": "Netflix",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd04.html",
+        "bbox": {
+          "x": 178.08,
+          "y": 407,
+          "width": 183.83,
+          "height": 63
+        },
+        "firstSeen": 28.699,
+        "lastSeen": 36.831,
+        "occurrences": 19,
+        "heldMs": 8132.000000000002,
+        "times": [
+          28.699,
+          29.178,
+          29.656,
+          30.134,
+          30.613,
+          31.091,
+          31.569,
+          32.048,
+          32.526,
+          33.004,
+          33.297,
+          33.483,
+          33.961,
+          34.439,
+          34.918,
+          35.396,
+          35.874,
+          36.353,
+          36.831
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 33.297,
+        "selector": "#fd04-n > small:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 158.38,
+          "top": 481,
+          "right": 381.61,
+          "bottom": 517,
+          "width": 223.23,
+          "height": 36
+        },
+        "containerSelector": "#fd04-b > small:nth-of-type(1)",
+        "text": "DVD por correo",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd04.html",
+        "bbox": {
+          "x": 158.38,
+          "y": 481,
+          "width": 223.23,
+          "height": 36
+        },
+        "firstSeen": 28.699,
+        "lastSeen": 36.831,
+        "occurrences": 19,
+        "heldMs": 8132.000000000002,
+        "times": [
+          28.699,
+          29.178,
+          29.656,
+          30.134,
+          30.613,
+          31.091,
+          31.569,
+          32.048,
+          32.526,
+          33.004,
+          33.297,
+          33.483,
+          33.961,
+          34.439,
+          34.918,
+          35.396,
+          35.874,
+          36.353,
+          36.831
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 33.297,
+        "selector": "#fd04-t > em:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 126.28,
+          "top": 283.72,
+          "right": 450.11,
+          "bottom": 366.72,
+          "width": 323.83,
+          "height": 83
+        },
+        "containerSelector": "#fd04-b",
+        "text": "venderse",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd04.html",
+        "bbox": {
+          "x": 126.28,
+          "y": 283.72,
+          "width": 323.83,
+          "height": 83
+        },
+        "firstSeen": 33.297,
+        "lastSeen": 33.297,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          33.297
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 33.297,
+        "selector": "#fd04-n > b:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 178.08,
+          "top": 407,
+          "right": 361.91,
+          "bottom": 470,
+          "width": 183.83,
+          "height": 63
+        },
+        "containerSelector": "#fd04-b",
+        "text": "Netflix",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd04.html",
+        "bbox": {
+          "x": 178.08,
+          "y": 407,
+          "width": 183.83,
+          "height": 63
+        },
+        "firstSeen": 33.297,
+        "lastSeen": 33.297,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          33.297
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 33.297,
+        "selector": "#fd04-n > small:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 158.38,
+          "top": 481,
+          "right": 381.61,
+          "bottom": 517,
+          "width": 223.23,
+          "height": 36
+        },
+        "containerSelector": "#fd04-b",
+        "text": "DVD por correo",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd04.html",
+        "bbox": {
+          "x": 158.38,
+          "y": 481,
+          "width": 223.23,
+          "height": 36
+        },
+        "firstSeen": 33.297,
+        "lastSeen": 33.297,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          33.297
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 33.297,
+        "selector": "span.vsx",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 70,
+          "top": 422,
+          "right": 140,
+          "bottom": 508,
+          "width": 70,
+          "height": 86
+        },
+        "containerSelector": "#fd04-b",
+        "text": "→",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd04.html",
+        "bbox": {
+          "x": 70,
+          "y": 422,
+          "width": 70,
+          "height": 86
+        },
+        "firstSeen": 33.297,
+        "lastSeen": 33.297,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          33.297
+        ]
+      },
+      {
+        "code": "escaped_container",
+        "severity": "info",
+        "time": 33.297,
+        "selector": "#fd04-n",
+        "message": "Positioned element renders far outside its offset parent — its coordinates were likely computed in a different frame (canvas/viewport pixels).",
+        "rect": {
+          "left": 70,
+          "top": 300,
+          "right": 470,
+          "bottom": 630,
+          "width": 400,
+          "height": 330
+        },
+        "containerSelector": "div.vs2",
+        "text": "Netflix DVD por correo",
+        "fixHint": "Compute left/top in the offset parent's frame (subtract its rect), or mark intentional placement with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 70,
+          "top": 430,
+          "right": 1010,
+          "bottom": 500,
+          "width": 940,
+          "height": 70
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd04.html",
+        "bbox": {
+          "x": 70,
+          "y": 300,
+          "width": 400,
+          "height": 330
+        },
+        "firstSeen": 33.297,
+        "lastSeen": 33.297,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          33.297
+        ]
+      },
+      {
+        "code": "escaped_container",
+        "severity": "info",
+        "time": 33.297,
+        "selector": "#fd04-b",
+        "message": "Positioned element renders far outside its offset parent — its coordinates were likely computed in a different frame (canvas/viewport pixels).",
+        "rect": {
+          "left": 70,
+          "top": 300,
+          "right": 470,
+          "bottom": 630,
+          "width": 400,
+          "height": 330
+        },
+        "containerSelector": "div.vs2",
+        "text": "Blockbuster tiendas de video",
+        "fixHint": "Compute left/top in the offset parent's frame (subtract its rect), or mark intentional placement with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 70,
+          "top": 430,
+          "right": 1010,
+          "bottom": 500,
+          "width": 940,
+          "height": 70
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd04.html",
+        "bbox": {
+          "x": 70,
+          "y": 300,
+          "width": 400,
+          "height": 330
+        },
+        "firstSeen": 33.297,
+        "lastSeen": 33.297,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          33.297
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 80.863,
+        "selector": "#fd09-rs",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -864.39,
+          "top": -664.39,
+          "right": 1944.39,
+          "bottom": 2144.39,
+          "width": 2808.78,
+          "height": 2808.78
+        },
+        "containerSelector": "#fd09 > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "left": 864.39,
+          "right": 864.39,
+          "top": 664.39,
+          "bottom": 224.39
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd09.html",
+        "bbox": {
+          "x": -864.39,
+          "y": -664.39,
+          "width": 2808.78,
+          "height": 2808.78
+        },
+        "firstSeen": 80.863,
+        "lastSeen": 80.863,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          80.863
+        ]
+      },
+      {
+        "code": "escaped_container",
+        "severity": "info",
+        "time": 80.863,
+        "selector": "#fd09-rs",
+        "message": "Positioned element renders far outside its offset parent — its coordinates were likely computed in a different frame (canvas/viewport pixels).",
+        "rect": {
+          "left": -864.39,
+          "top": -664.39,
+          "right": 1944.39,
+          "bottom": 2144.39,
+          "width": 2808.78,
+          "height": 2808.78
+        },
+        "containerSelector": "#fd09 > div:nth-of-type(1)",
+        "text": "",
+        "fixHint": "Compute left/top in the offset parent's frame (subtract its rect), or mark intentional placement with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd09.html",
+        "bbox": {
+          "x": -864.39,
+          "y": -664.39,
+          "width": 2808.78,
+          "height": 2808.78
+        },
+        "firstSeen": 80.863,
+        "lastSeen": 80.863,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          80.863
+        ]
+      }
+    ],
+    "duration": 85.62,
+    "samples": [
+      4.757,
+      14.27,
+      23.783,
+      33.297,
+      42.81,
+      52.323,
+      61.837,
+      71.35,
+      80.863
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 10,
+    "truncated": false
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 1,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 1.14:1; WCAG AA requires 3:1.",
+        "text": "2007 · casi 1 de cada 2 celulares",
+        "fg": "rgb(17,17,17)",
+        "bg": "rgb(31,31,17)",
+        "ratio": 1.14,
+        "requiredRatio": 3,
+        "suggestedColor": "rgb(105,105,105)",
+        "large": true,
+        "selector": "div > div:nth-of-type(5) > div > div:nth-of-type(6) > b",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd05.html",
+        "bbox": {
+          "x": 100,
+          "y": 930,
+          "width": 880,
+          "height": 70
+        },
+        "time": 42.81,
+        "times": [
+          42.81
+        ]
+      }
+    ],
+    "enabled": true,
+    "samples": [
+      4.757,
+      23.783,
+      42.81,
+      61.837,
+      80.863
+    ],
+    "checked": 28,
+    "passed": 27
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}
