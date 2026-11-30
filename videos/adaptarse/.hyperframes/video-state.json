@@ -698,5 +698,16 @@
       ]
     },
     "unversioned": []
-  }
+  },
+  "renders": {
+    "latest": {
+      "id": "6fa62b55-25ad-4b59-9165-3d315e8c6ceb",
+      "completedAt": 1796044789628,
+      "output": "/home/user/CuentaFacil/videos/adaptarse/renders/raw.mp4",
+      "status": "completed",
+      "revision": null
+    },
+    "retainedRevisions": []
+  },
+  "pendingArtifactCleanup": []
 }
