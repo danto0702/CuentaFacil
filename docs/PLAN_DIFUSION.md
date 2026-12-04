@@ -166,3 +166,6 @@ Los incentivos son descuentos (no salida de caja). Con 200 cuentas/mes el modelo
 3. ¿Quién produce los videos (el dueño en cámara, una voz en off, un editor contratado)?
 4. ¿Presupuesto máximo de pauta para enero 2027?
 5. ¿Abrimos cuentas de CuentaFacil en TikTok e Instagram o se publica desde las de PascalIA?
+
+## Calendario de contenido: Regla del Plato Completo 80/20 (2026-12-04)
+Para armar las publicaciones se usa la skill del proyecto `plato-completo` (`.claude/skills/plato-completo/SKILL.md`): de cada 10 publicaciones, 3 enseñan, 3 generan confianza, 2 entretienen y 2 venden; nunca dos ventas seguidas ni un calendario que arranque con venta. Para PascalIA y sus productos aplica además `videos/REGLAS_PUBLICACION.md` (sin testimonios ni cifras inventadas, "documentos" en vez de "cuenta de cobro", cada pieza con su copy).
