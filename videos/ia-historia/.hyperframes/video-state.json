@@ -552,5 +552,16 @@
         "attribution": "unversioned"
       }
     ]
-  }
+  },
+  "renders": {
+    "latest": {
+      "id": "8a03cfbc-d1f2-4b25-b5a9-c95374ffe5bb",
+      "completedAt": 1796421952117,
+      "output": "/home/user/CuentaFacil/videos/ia-historia/renders/raw.mp4",
+      "status": "completed",
+      "revision": null
+    },
+    "retainedRevisions": []
+  },
+  "pendingArtifactCleanup": []
 }
