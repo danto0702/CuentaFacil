@@ -748,5 +748,16 @@
       ]
     },
     "unversioned": []
-  }
+  },
+  "renders": {
+    "latest": {
+      "id": "83d323b4-d862-4191-be7a-655898bac850",
+      "completedAt": 1796502588342,
+      "output": "/home/user/CuentaFacil/videos/mesaviva-impulso/renders/raw.mp4",
+      "status": "completed",
+      "revision": null
+    },
+    "retainedRevisions": []
+  },
+  "pendingArtifactCleanup": []
 }
