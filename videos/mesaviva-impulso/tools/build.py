@@ -21,8 +21,9 @@ def dur(n):
     return max(1.0, len(LINES[n]) / 16)
 
 Y = '#FFC107'; RD = '#E5484D'; GR = '#25A55F'; BL = '#4FC3F7'
-GLASS = lambda w, extra='': (f'<svg viewBox="0 0 120 160" style="width:{w}px;height:{w * 4 // 3}px" {extra}><path d="M15 10 H105 L92 150 H28 Z" fill="rgba(79,195,247,.18)" stroke="#BFE9FB" stroke-width="6" stroke-linejoin="round"/>'
-                             '<path d="M22 60 H98 L91 146 H29 Z" fill="rgba(79,195,247,.55)"/><ellipse cx="60" cy="60" rx="38" ry="5" fill="rgba(255,255,255,.5)"/></svg>')
+GLASS = lambda w, extra='': (f'<svg viewBox="0 0 90 220" style="width:{w * 3 // 4}px;height:{w * 11 // 6}px" {extra}>'
+                             '<rect x="32" y="4" width="26" height="18" rx="4" fill="#1E88E5"/><path d="M34 22 H56 V40 C56 52 74 58 74 76 V204 Q74 216 62 216 H28 Q16 216 16 204 V76 C16 58 34 52 34 40 Z" fill="rgba(79,195,247,.22)" stroke="#BFE9FB" stroke-width="5" stroke-linejoin="round"/>'
+                             '<path d="M19 100 H71 V204 Q71 212 62 212 H28 Q19 212 19 204 Z" fill="rgba(79,195,247,.55)"/><rect x="16" y="118" width="58" height="44" fill="#FFFFFF" opacity=".9"/><text x="45" y="146" text-anchor="middle" style="font:800 15px Montserrat,sans-serif" fill="#0D47A1">AGUA</text></svg>')
 CSS = fg.CSS + f"""
 .tag2{{position:absolute;padding:10px 20px;border-radius:999px;font:800 28px/1 "Montserrat",sans-serif}}
 .money{{position:absolute;left:0;right:0;text-align:center;font:800 130px/1 "Montserrat",sans-serif;color:{RD};text-shadow:0 0 40px rgba(229,72,77,.45);font-variant-numeric:tabular-nums;letter-spacing:-.03em}}
@@ -81,9 +82,9 @@ CSS = fg.CSS + f"""
 S = []
 S.append(('m01', 'dk', .3, """
 #X-t{top:230px;font-size:72px}
-#X-g{left:420px;top:470px}
-#X-n{top:930px}
-""", '<h1 id="X-t" class="q">Lo que pierdes<br>por un <em>vaso de agua</em></h1>'
+#X-g{left:450px;top:400px}
+#X-n{top:1000px}
+""", '<h1 id="X-t" class="q">Lo que pierdes por<br>una <em>botella de agua</em></h1>'
  + f'<div id="X-g" class="gl">{GLASS(240)}</div>'
  + '<p id="X-n" class="money"><span id="X-v">$0</span><small>al mes sin vender</small></p>',
  lambda D, s, d: f"""const X_n={{v:0}};
@@ -100,7 +101,7 @@ S.append(('m02', 'dk', .3, """
 #X-w{left:650px;top:640px}
 #X-bz{left:640px;top:600px}
 """, '<h1 id="X-t" class="q">Decide en <em>segundos</em></h1>'
- + '<div id="X-c" class="who">🙋<small>Tu cliente</small></div><div id="X-b" class="bub" data-layout-allow-overlap>¿Me traes un agua? 💧</div>'
+ + '<div id="X-c" class="who">🙋<small>Tu cliente</small></div><div id="X-b" class="bub" data-layout-allow-overlap>¿Me traes una botella de agua? 💧</div>'
  + '<div id="X-w" class="who">🏃‍♀️<small>La mesera</small></div><span id="X-bz" class="busy" data-layout-allow-overlap>Ocupada · 3 mesas</span>',
  lambda D, s, d: f"""tl.from("#X-t",{{opacity:0,y:-30,duration:.4,ease:"back.out(2)"}},.05);
 tl.from("#X-c",{{opacity:0,x:-200,duration:.4,ease:"power3.out"}},{s + d * .15:.2f});
@@ -136,8 +137,8 @@ S.append(('m04', 'dk', .3, """
  + f'tl.from("#X-x",{{opacity:0,y:40,scale:.6,duration:.4,ease:"back.out(2.2)"}},{s + d * .65:.2f});'))
 
 S.append(('m05', 'dk', .3, """
-#X-t{top:220px;font-size:66px}
-""", '<h1 id="X-t" class="q">Un agua de <em>$4.000</em><br>que nadie alcanzó a pedir</h1>'
+#X-t{top:190px;font-size:56px}
+""", '<h1 id="X-t" class="q">Una botella de agua de <em>$4.000</em><br>que nadie alcanzó a pedir</h1>'
  + '<div class="tables">' + ''.join(f'<div>Mesa {j + 1}<span id="X-w{j}x" class="w">{GLASS(56)}</span><span id="X-p{j}x" class="p">✕ $4.000</span></div>' for j in range(10)) + '</div>',
  lambda D, s, d: f"""tl.from("#X-t",{{opacity:0,y:-30,duration:.4,ease:"back.out(2)"}},.05);
 """ + ''.join(f'tl.from("#X-w{j}x",{{opacity:0,y:-40,duration:.25,ease:"back.out(2)"}},{s + d * (.3 + j * .04):.2f});tl.from("#X-p{j}x",{{opacity:0,duration:.2}},{s + d * (.6 + j * .03):.2f});\n' for j in range(10))))
@@ -172,7 +173,7 @@ S.append(('m08', 'dk', .3, """
 """, '<h1 id="X-t" class="q">Pide justo<br>cuando le <em>provoca</em></h1>'
  + '<div class="tbl"></div><div id="X-nf" class="nfc"><b>Mesa 7</b>Toca aquí con tu celular</div>'
  + '<div id="X-ph" class="phn"><div class="sc"><div class="hdr"><img src="assets/brand/mesaviva-logo.webp" alt="">MesaViva · Mesa 7</div>'
- + '<div id="X-i1" class="it"><div>Agua<small>$4.000</small></div><button>Pedir</button></div>'
+ + '<div id="X-i1" class="it"><div>Botella de agua<small>$4.000</small></div><button>Pedir</button></div>'
  + '<div class="it"><div>Limonada<small>Bebidas</small></div><button>Pedir</button></div>'
  + '<div class="it"><div>Postre del día<small>Postres</small></div><button>Pedir</button></div>'
  + '<div id="X-ok" class="sent">✓ Pedido enviado al mesero</div></div></div>',
@@ -199,7 +200,7 @@ S.append(('m10', 'qx', 2.6, """
 #X-ak{top:1110px}
 #X-ak span{font-size:30px}
 """, '<div id="X-rs" class="rays" style="opacity:0"></div><img id="X-lg" class="mvlg" src="assets/brand/mesaviva-logo.webp" alt="MesaViva">'
- + '<p id="X-dv" class="dev"><span>🚧 En desarrollo · únete a los primeros restaurantes</span></p>'
+ + '<p id="X-dv" class="dev"><span>🔥 Cupos limitados · buscamos restaurantes</span></p>'
  + '<div id="X-qr" class="qr"><img src="assets/brand/qr-mesaviva.svg" alt=""><b>pascalia.lat/mesaviva</b><small>Cuéntanos de tu negocio</small></div>'
  + '<p id="X-ak" class="pill w"><span>📤 Mándaselo al dueño de tu restaurante favorito</span></p><div id="X-fl" class="flashw"></div>',
  lambda D, s, d: f"""tl.fromTo("#X-fl",{{opacity:1}},{{opacity:0,duration:.5,ease:"power2.out"}},0);

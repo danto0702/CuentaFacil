@@ -1,0 +1,363 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 1,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "overlapping_gsap_tweens",
+        "severity": "warning",
+        "message": "GSAP tweens overlap on \"#fm02-w\" for x between 3.75s and 3.88s.",
+        "selector": "#fm02-w",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/CuentaFacil/videos/mesaviva-impulso/compositions/frames/fm02.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Shorten the earlier tween, move the later tween, or add `overwrite: \"auto\"`."
+      }
+    ],
+    "filesScanned": 11
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 1,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"music\" is 79.95s but its slot (data-duration) is 80.55s — the slot is shortened to the media length when rendered. Set data-duration to ~79.95s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "80.55",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 0
+      }
+    ]
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 6,
+    "findings": [
+      {
+        "code": "text_box_overflow",
+        "severity": "info",
+        "time": 31.325,
+        "selector": "#fm05-p0x",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 92.41,
+          "top": 675,
+          "right": 217.98,
+          "bottom": 707,
+          "width": 125.57,
+          "height": 32
+        },
+        "containerSelector": "#fm05 > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1)",
+        "text": "✕ $4.000",
+        "fixHint": "Text is 126px x 32px inside 170px x 200px and overflows by up to 47px; increase the container height to at least ~247px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 70,
+          "top": 460,
+          "right": 240.39,
+          "bottom": 660,
+          "width": 170.39,
+          "height": 200
+        },
+        "overflow": {
+          "bottom": 47
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fm05.html",
+        "bbox": {
+          "x": 92.41,
+          "y": 675,
+          "width": 125.57,
+          "height": 32
+        },
+        "firstSeen": 31.325,
+        "lastSeen": 31.325,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          31.325
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 31.325,
+        "selector": "#fm05-p0x",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 92.41,
+          "top": 675,
+          "right": 217.98,
+          "bottom": 707,
+          "width": 125.58,
+          "height": 32
+        },
+        "containerSelector": "#fm05 > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(6)",
+        "text": "✕ $4.000",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fm05.html",
+        "bbox": {
+          "x": 92.41,
+          "y": 675,
+          "width": 125.58,
+          "height": 32
+        },
+        "firstSeen": 31.325,
+        "lastSeen": 31.325,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          31.325
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "info",
+        "time": 31.325,
+        "selector": "#fm05-p1x",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 284.8,
+          "top": 675,
+          "right": 410.38,
+          "bottom": 707,
+          "width": 125.58,
+          "height": 32
+        },
+        "containerSelector": "#fm05 > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(2)",
+        "text": "✕ $4.000",
+        "fixHint": "Text is 126px x 32px inside 170px x 200px and overflows by up to 47px; increase the container height to at least ~247px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 262.39,
+          "top": 460,
+          "right": 432.8,
+          "bottom": 660,
+          "width": 170.41,
+          "height": 200
+        },
+        "overflow": {
+          "bottom": 47
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fm05.html",
+        "bbox": {
+          "x": 284.8,
+          "y": 675,
+          "width": 125.58,
+          "height": 32
+        },
+        "firstSeen": 31.325,
+        "lastSeen": 31.325,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          31.325
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 31.325,
+        "selector": "#fm05-p1x",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 284.8,
+          "top": 675,
+          "right": 410.38,
+          "bottom": 707,
+          "width": 125.58,
+          "height": 32
+        },
+        "containerSelector": "#fm05 > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(7)",
+        "text": "✕ $4.000",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fm05.html",
+        "bbox": {
+          "x": 284.8,
+          "y": 675,
+          "width": 125.58,
+          "height": 32
+        },
+        "firstSeen": 31.325,
+        "lastSeen": 31.325,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          31.325
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 67.125,
+        "selector": "#fm10-rs",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -507.76,
+          "top": -307.76,
+          "right": 1587.76,
+          "bottom": 1787.76,
+          "width": 2095.53,
+          "height": 2095.53
+        },
+        "containerSelector": "#fm10 > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "left": 507.76,
+          "right": 507.76,
+          "top": 307.76
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fm10.html",
+        "bbox": {
+          "x": -507.76,
+          "y": -307.76,
+          "width": 2095.53,
+          "height": 2095.53
+        },
+        "firstSeen": 67.125,
+        "lastSeen": 76.075,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          67.125,
+          76.075
+        ]
+      },
+      {
+        "code": "escaped_container",
+        "severity": "info",
+        "time": 76.075,
+        "selector": "#fm10-rs",
+        "message": "Positioned element renders far outside its offset parent — its coordinates were likely computed in a different frame (canvas/viewport pixels).",
+        "rect": {
+          "left": -870.66,
+          "top": -670.66,
+          "right": 1950.66,
+          "bottom": 2150.66,
+          "width": 2821.31,
+          "height": 2821.31
+        },
+        "containerSelector": "#fm10 > div:nth-of-type(1)",
+        "text": "",
+        "fixHint": "Compute left/top in the offset parent's frame (subtract its rect), or mark intentional placement with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fm10.html",
+        "bbox": {
+          "x": -870.66,
+          "y": -670.66,
+          "width": 2821.31,
+          "height": 2821.31
+        },
+        "firstSeen": 76.075,
+        "lastSeen": 76.075,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          76.075
+        ]
+      }
+    ],
+    "duration": 80.55,
+    "samples": [
+      4.475,
+      13.425,
+      22.375,
+      31.325,
+      40.275,
+      49.225,
+      58.175,
+      67.125,
+      76.075
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 6,
+    "truncated": false
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      4.475,
+      22.375,
+      40.275,
+      58.175,
+      76.075
+    ],
+    "checked": 25,
+    "passed": 25
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}
