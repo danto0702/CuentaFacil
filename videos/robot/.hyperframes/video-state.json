@@ -1,7 +1,7 @@
 {
   "version": 1,
   "historyId": "caedc936-dd7d-4247-bb81-fe3f814f3ef1",
-  "currentRevision": "ffa27218-2108-4b9b-a631-1989751a2311",
+  "currentRevision": "cea2c61b-b797-41f3-ab6a-7984ca6bda2e",
   "pendingChanges": false,
   "files": {
     "AGENTS.md": {
@@ -199,6 +199,26 @@
     "assets/audio/music.wav": {
       "hash": "f4e2894cf4f70640178837218cf9db11f943be8d258dfb4cd80189b332ee77ab",
       "content": "/root/.cache/hyperframes/history/caedc936-dd7d-4247-bb81-fe3f814f3ef1/blobs/f4/f4e2894cf4f70640178837218cf9db11f943be8d258dfb4cd80189b332ee77ab"
+    },
+    "portada/portada.html": {
+      "hash": "bd657e23e0bcbddfda7bea12bed5062e42c9c1c8ba9a472c07b23163fb64e082",
+      "content": "/root/.cache/hyperframes/history/caedc936-dd7d-4247-bb81-fe3f814f3ef1/blobs/bd/bd657e23e0bcbddfda7bea12bed5062e42c9c1c8ba9a472c07b23163fb64e082"
+    },
+    "portada/portada-robot.jpg": {
+      "hash": "60586b8848ad66ad20b6c952fa98cc2b72588f4c1a6670ddd7f280ab22496767",
+      "content": "/root/.cache/hyperframes/history/caedc936-dd7d-4247-bb81-fe3f814f3ef1/blobs/60/60586b8848ad66ad20b6c952fa98cc2b72588f4c1a6670ddd7f280ab22496767"
+    },
+    "portada/portada-robot-3x4.png": {
+      "hash": "d61af6666a6b91b6db35afc4661df0a1de6ee4c17ad4bb6c16f49709be770267",
+      "content": "/root/.cache/hyperframes/history/caedc936-dd7d-4247-bb81-fe3f814f3ef1/blobs/d6/d61af6666a6b91b6db35afc4661df0a1de6ee4c17ad4bb6c16f49709be770267"
+    },
+    "COPY.md": {
+      "hash": "2b10b893a1cc0c267519294b6d25fddf974fdcefbf9214dd908c7279d0a681a4",
+      "content": "/root/.cache/hyperframes/history/caedc936-dd7d-4247-bb81-fe3f814f3ef1/blobs/2b/2b10b893a1cc0c267519294b6d25fddf974fdcefbf9214dd908c7279d0a681a4"
+    },
+    "GUION.md": {
+      "hash": "a852e38d613c6e1e5203380ba80798755953eb0e1436958dba6d7c937ca09537",
+      "content": "/root/.cache/hyperframes/history/caedc936-dd7d-4247-bb81-fe3f814f3ef1/blobs/a8/a852e38d613c6e1e5203380ba80798755953eb0e1436958dba6d7c937ca09537"
     }
   },
   "revisions": {
@@ -254,6 +274,37 @@
         "tools/build.py": {
           "before": "/root/.cache/hyperframes/history/caedc936-dd7d-4247-bb81-fe3f814f3ef1/blobs/9e/9ea1edc18bb3ae3f0580e2e42eed6b25795c17de36de1724e347006d02d4dda6",
           "after": "/root/.cache/hyperframes/history/caedc936-dd7d-4247-bb81-fe3f814f3ef1/blobs/2b/2bfbef8245d582587ebd6e06259e302e43607ef1c8544cd5704adcce664ef3cc"
+        }
+      }
+    },
+    "cea2c61b-b797-41f3-ab6a-7984ca6bda2e": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1796581516014,
+      "endedAt": 1796581516033,
+      "files": {
+        "COPY.md": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/caedc936-dd7d-4247-bb81-fe3f814f3ef1/blobs/2b/2b10b893a1cc0c267519294b6d25fddf974fdcefbf9214dd908c7279d0a681a4"
+        },
+        "GUION.md": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/caedc936-dd7d-4247-bb81-fe3f814f3ef1/blobs/a8/a852e38d613c6e1e5203380ba80798755953eb0e1436958dba6d7c937ca09537"
+        },
+        "portada/portada-robot-3x4.png": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/caedc936-dd7d-4247-bb81-fe3f814f3ef1/blobs/d6/d61af6666a6b91b6db35afc4661df0a1de6ee4c17ad4bb6c16f49709be770267"
+        },
+        "portada/portada-robot.jpg": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/caedc936-dd7d-4247-bb81-fe3f814f3ef1/blobs/60/60586b8848ad66ad20b6c952fa98cc2b72588f4c1a6670ddd7f280ab22496767"
+        },
+        "portada/portada.html": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/caedc936-dd7d-4247-bb81-fe3f814f3ef1/blobs/bd/bd657e23e0bcbddfda7bea12bed5062e42c9c1c8ba9a472c07b23163fb64e082"
         }
       }
     }
