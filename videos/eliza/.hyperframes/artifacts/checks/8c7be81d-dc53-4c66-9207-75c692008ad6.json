@@ -1,0 +1,194 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "filesScanned": 11
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 2,
+    "findings": [
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 84.141,
+        "selector": "#fz10-rs",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -868.83,
+          "top": -668.83,
+          "right": 1948.83,
+          "bottom": 2148.83,
+          "width": 2817.66,
+          "height": 2817.66
+        },
+        "containerSelector": "#fz10 > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "left": 868.83,
+          "right": 868.83,
+          "top": 668.83,
+          "bottom": 228.83
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fz10.html",
+        "bbox": {
+          "x": -868.83,
+          "y": -668.83,
+          "width": 2817.66,
+          "height": 2817.66
+        },
+        "firstSeen": 84.141,
+        "lastSeen": 84.141,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          84.141
+        ]
+      },
+      {
+        "code": "escaped_container",
+        "severity": "info",
+        "time": 84.141,
+        "selector": "#fz10-rs",
+        "message": "Positioned element renders far outside its offset parent — its coordinates were likely computed in a different frame (canvas/viewport pixels).",
+        "rect": {
+          "left": -868.83,
+          "top": -668.83,
+          "right": 1948.83,
+          "bottom": 2148.83,
+          "width": 2817.66,
+          "height": 2817.66
+        },
+        "containerSelector": "#fz10 > div:nth-of-type(1)",
+        "text": "",
+        "fixHint": "Compute left/top in the offset parent's frame (subtract its rect), or mark intentional placement with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fz10.html",
+        "bbox": {
+          "x": -868.83,
+          "y": -668.83,
+          "width": 2817.66,
+          "height": 2817.66
+        },
+        "firstSeen": 84.141,
+        "lastSeen": 84.141,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          84.141
+        ]
+      }
+    ],
+    "duration": 89.09,
+    "samples": [
+      4.949,
+      14.848,
+      24.747,
+      34.646,
+      44.545,
+      54.444,
+      64.343,
+      74.242,
+      84.141
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 2,
+    "truncated": false
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 1,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 1.38:1; WCAG AA requires 3:1.",
+        "text": "🌼",
+        "fg": "rgb(233,237,239)",
+        "bg": "rgb(255,193,7)",
+        "ratio": 1.38,
+        "requiredRatio": 3,
+        "suggestedColor": "rgb(111,113,114)",
+        "large": true,
+        "selector": "div > div:nth-of-type(8) > div > div:nth-of-type(3) > div:nth-of-type(1) > i",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fz08.html",
+        "bbox": {
+          "x": 154,
+          "y": 473.1875,
+          "width": 60,
+          "height": 60
+        },
+        "time": 64.343,
+        "times": [
+          64.343
+        ]
+      }
+    ],
+    "enabled": true,
+    "samples": [
+      4.949,
+      24.747,
+      44.545,
+      64.343,
+      84.141
+    ],
+    "checked": 31,
+    "passed": 30
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}
