@@ -538,5 +538,16 @@
         "attribution": "unversioned"
       }
     ]
-  }
+  },
+  "renders": {
+    "latest": {
+      "id": "105a5d8a-2429-40e7-a4e1-c395cc6992cf",
+      "completedAt": 1796576430229,
+      "output": "/home/user/CuentaFacil/videos/eliza/renders/raw.mp4",
+      "status": "completed",
+      "revision": null
+    },
+    "retainedRevisions": []
+  },
+  "pendingArtifactCleanup": []
 }
