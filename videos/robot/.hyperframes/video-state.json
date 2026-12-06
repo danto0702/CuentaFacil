@@ -311,15 +311,14 @@
   },
   "checks": {
     "latest": {
-      "revision": "ffa27218-2108-4b9b-a631-1989751a2311",
-      "id": "13c6a526-6408-4928-a5e0-4a9d58b59af4"
+      "revision": null,
+      "id": "9b825945-f3e7-4c31-8927-00fccf35f258"
     },
     "revisions": {
       "ffa27218-2108-4b9b-a631-1989751a2311": [
         {
           "id": "13c6a526-6408-4928-a5e0-4a9d58b59af4",
           "scope": "project",
-          "report": "/home/user/CuentaFacil/videos/robot/.hyperframes/artifacts/checks/13c6a526-6408-4928-a5e0-4a9d58b59af4.json",
           "metadata": {
             "ok": true,
             "browserSkipped": false,
@@ -341,7 +340,9 @@
           "revision": "ffa27218-2108-4b9b-a631-1989751a2311",
           "inputFingerprint": "0e039d82a2e6ca9ad193e110e98dbebff478b6843eaf64f8d08df3f2aff65806",
           "inputScope": "local-project-files",
-          "attribution": "recorded-revision"
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "bfe4f8d0-f16a-41cf-bcc9-1fbc4d2bea1a"
         }
       ]
     },
@@ -583,5 +584,18 @@
         "attribution": "unversioned"
       }
     ]
-  }
+  },
+  "renders": {
+    "latest": {
+      "id": "bfe4f8d0-f16a-41cf-bcc9-1fbc4d2bea1a",
+      "completedAt": 1796581634624,
+      "output": "/home/user/CuentaFacil/videos/robot/renders/raw.mp4",
+      "status": "completed",
+      "revision": "cea2c61b-b797-41f3-ab6a-7984ca6bda2e"
+    },
+    "retainedRevisions": [
+      "cea2c61b-b797-41f3-ab6a-7984ca6bda2e"
+    ]
+  },
+  "pendingArtifactCleanup": []
 }
