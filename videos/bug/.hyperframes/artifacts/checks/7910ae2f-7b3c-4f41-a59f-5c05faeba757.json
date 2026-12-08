@@ -1,0 +1,168 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "filesScanned": 11
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 2,
+    "findings": [
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 83.848,
+        "selector": "#fb10-rs",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -865.57,
+          "top": -665.57,
+          "right": 1945.57,
+          "bottom": 2145.57,
+          "width": 2811.14,
+          "height": 2811.14
+        },
+        "containerSelector": "#fb10 > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "left": 865.57,
+          "right": 865.57,
+          "top": 665.57,
+          "bottom": 225.57
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fb10.html",
+        "bbox": {
+          "x": -865.57,
+          "y": -665.57,
+          "width": 2811.14,
+          "height": 2811.14
+        },
+        "firstSeen": 83.848,
+        "lastSeen": 83.848,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          83.848
+        ]
+      },
+      {
+        "code": "escaped_container",
+        "severity": "info",
+        "time": 83.848,
+        "selector": "#fb10-rs",
+        "message": "Positioned element renders far outside its offset parent — its coordinates were likely computed in a different frame (canvas/viewport pixels).",
+        "rect": {
+          "left": -865.57,
+          "top": -665.57,
+          "right": 1945.57,
+          "bottom": 2145.57,
+          "width": 2811.14,
+          "height": 2811.14
+        },
+        "containerSelector": "#fb10 > div:nth-of-type(1)",
+        "text": "",
+        "fixHint": "Compute left/top in the offset parent's frame (subtract its rect), or mark intentional placement with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fb10.html",
+        "bbox": {
+          "x": -865.57,
+          "y": -665.57,
+          "width": 2811.14,
+          "height": 2811.14
+        },
+        "firstSeen": 83.848,
+        "lastSeen": 83.848,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          83.848
+        ]
+      }
+    ],
+    "duration": 88.78,
+    "samples": [
+      4.932,
+      14.797,
+      24.661,
+      34.526,
+      44.39,
+      54.254,
+      64.119,
+      73.983,
+      83.848
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 2,
+    "truncated": false
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      4.932,
+      24.661,
+      44.39,
+      64.119,
+      83.848
+    ],
+    "checked": 32,
+    "passed": 32
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

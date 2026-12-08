@@ -179,7 +179,7 @@ S.append(('b10', 'qx', 2.6, """
  + '<p id="X-tg" class="tagl">Herramientas que <em>revisan y validan</em> por ti</p>'
  + '<div id="X-qr" class="qr2"><img src="assets/brand/qr-pascalia.svg" alt=""><b>pascalia.lat</b></div>'
  + '<img id="X-ps" class="pas" src="assets/img/pascal-senala.webp" alt="" data-layout-allow-overflow>'
- + '<p id="X-ak" class="pill w" style="top:1190px"><span style="font-size:28px">📤 Mándaselo a quien dice «no es un error, es una función»</span></p><div id="X-fl" class="flashw"></div>',
+ + '<p id="X-ak" class="pill w" style="top:1190px"><span style="font-size:28px">📤 Etiqueta a quien le gustaría conocer esta historia</span></p><div id="X-fl" class="flashw"></div>',
  lambda D, s, d: f"""tl.fromTo("#X-fl",{{opacity:1}},{{opacity:0,duration:.5,ease:"power2.out"}},0);
 tl.to("#X-rs",{{opacity:1,duration:.6}},.1);tl.to("#X-rs",{{rotation:60,duration:{D:.2f},ease:"none"}},0);
 tl.from("#X-lg",{{opacity:0,y:-40,duration:.45,ease:"back.out(2)"}},.1);

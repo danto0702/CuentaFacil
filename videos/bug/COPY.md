@@ -12,7 +12,7 @@ Y la lección sigue vigente: los errores pequeños se esconden donde nadie mira.
 
 En PascalIA construimos herramientas que revisan y validan por ti 🌼 pascalia.lat
 
-¿Cuál ha sido el «bug» más caro de tu negocio? Cuéntanos 👇 Y etiqueta a quien siempre dice «no es un error, es una función» 😅
+¿Cuál ha sido el «bug» más caro de tu negocio? Cuéntanos 👇 Y etiqueta a quien crees que le gustaría conocer esta historia 🦋
 
 #DatosCuriosos #SabíasQue #Tecnología #Historia #Programación #InteligenciaArtificial #PascalIA #Colombia
 
