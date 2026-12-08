@@ -678,13 +678,15 @@
   },
   "renders": {
     "latest": {
-      "id": "07996ed5-fa9c-4440-84b5-330f2783e97b",
-      "completedAt": 1796587169070,
+      "id": "63288c73-c563-44dd-9368-e9c42780784d",
+      "completedAt": 1796761083636,
       "output": "/home/user/CuentaFacil/videos/bug/renders/raw.mp4",
       "status": "completed",
-      "revision": null
+      "revision": "79946ce2-909b-45e7-87df-f4818d35bd47"
     },
-    "retainedRevisions": []
+    "retainedRevisions": [
+      "79946ce2-909b-45e7-87df-f4818d35bd47"
+    ]
   },
   "pendingArtifactCleanup": []
 }
