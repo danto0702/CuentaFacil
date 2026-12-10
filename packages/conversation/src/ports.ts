@@ -232,6 +232,8 @@ export interface Store {
   getSocialSecurity(userId: string, contributionMonth: IsoDate): Promise<SocialSecurity | null>;
   /** Stores the data read from a PILA (confirmed), linked to its support file. */
   saveSocialSecurity(ss: SocialSecurity, supportId: string): Promise<void>;
+  /** A sheet replaces the month's earlier ones (they stop counting; the files stay, ADR-071). */
+  replaceSocialSecurity(userId: string, contributionMonth: IsoDate, keepSupportId: string): Promise<void>;
 
   // Billing (ADR-034)
   getBillingSettings(): Promise<BillingSettings>;

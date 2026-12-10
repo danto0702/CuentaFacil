@@ -385,6 +385,28 @@ describe('other flows', () => {
     expect(combineSocialSecurity([orig, { ...orig, supportId: 's3' }])!.total).toBe(1_160_000);
   });
 
+  it('asks whether a second PILA of a month adds or replaces (ADR-071)', async () => {
+    const h = harness();
+    const userId = h.store.data.users[0]!.id;
+    const sep = h.store.data.socialSecurity.find((x) => x.contributionMonth === '2026-09-01')!;
+    await h.store.saveSocialSecurity({ ...sep, supportId: undefined }, 'sup-sep-1');
+    await h.store.saveSocialSecurity(
+      { ...sep, sheetNumber: '777', total: 30_000, supportId: undefined },
+      'sup-sep-2',
+    );
+    expect((await h.store.getSocialSecurity(userId, '2026-09-01'))!.total).toBe(sep.total + 30_000);
+
+    let out = show(await h.press('pila:add:sup-sep-2:2026-09'));
+    expect(out[0]).toMatch(/^✅ Listo: sumé las planillas de \*septiembre de 2026\*/);
+    out = show(await h.press('pila:rep:sup-sep-2:2026-09'));
+    expect(out[0]).toMatch(
+      /^✅ Listo: para \*septiembre de 2026\* queda solo la planilla nueva, total \$ 30\.000/,
+    );
+    expect((await h.store.getSocialSecurity(userId, '2026-09-01'))!.total).toBe(30_000);
+    out = show(await h.press('pila:rep:otra:2026-09'));
+    expect(out[0]).toMatch(/^No encontré esa planilla/);
+  });
+
   it('blocks generation when a required support is missing, with links', async () => {
     const h = harness();
     // One EBS note, then the rest of the drafts quickly with default texts.

@@ -1650,6 +1650,22 @@ export class SupabaseStore implements Store {
     );
   }
 
+  async replaceSocialSecurity(
+    userId: string,
+    contributionMonth: IsoDate,
+    keepSupportId: string,
+  ): Promise<void> {
+    must(
+      await this.sb
+        .from('social_security_payments')
+        .update({ confirmed_at: null })
+        .eq('user_id', userId)
+        .eq('contribution_month', contributionMonth)
+        .neq('support_id', keepSupportId),
+      'replaceSocialSecurity',
+    );
+  }
+
   async getSocialSecurity(userId: string, contributionMonth: IsoDate): Promise<SocialSecurity | null> {
     // Every confirmed sheet of the month, oldest first: an adjustment adds to the original (ADR-071).
     const rows = must(

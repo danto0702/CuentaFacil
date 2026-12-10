@@ -256,6 +256,12 @@ export class MemoryStore implements Store {
     if (this.data.socialSecurity.some((x) => x.supportId === supportId)) return;
     this.data.socialSecurity = [...this.data.socialSecurity, clone({ ...ss, supportId })];
   }
+  async replaceSocialSecurity(userId: string, contributionMonth: IsoDate, keepSupportId: string) {
+    this.data.socialSecurity = this.data.socialSecurity.filter(
+      (x) =>
+        !(x.userId === userId && x.contributionMonth === contributionMonth && x.supportId !== keepSupportId),
+    );
+  }
   async getSocialSecurity(userId: string, contributionMonth: IsoDate) {
     const all = this.data.socialSecurity.filter(
       (x) => x.userId === userId && x.contributionMonth === contributionMonth,

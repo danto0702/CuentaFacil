@@ -485,4 +485,5 @@
   - Los números de planilla y los PIN se unen con « / ». Una misma planilla (mismo número) enviada dos veces cuenta una sola vez.
   - En el paquete, «PLANILLA MES AÑO.pdf» une la planilla original y la de ajuste en un solo archivo.
   - Al recibir el ajuste, Pascal avisa que lo sumó y dice el total del mes.
-- **Consecuencias:** una planilla de reemplazo completa con número distinto también se suma. En ese caso el contratista debe avisar a soporte para retirar la anterior.
+  - Cuando llega una segunda planilla de un mes, Pascal pregunta si es un ajuste o si reemplaza la anterior, y muestra los dos totales posibles. Mientras no responda, se suman. «Reemplaza la anterior» deja de contar las demás planillas del mes (`confirmed_at` vacío). Los archivos se conservan.
+- **Consecuencias:** si una cuenta ya se entregó, hay que rehacerla para que el cuadro se actualice.

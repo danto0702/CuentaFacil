@@ -1204,6 +1204,7 @@ export class Orchestrator {
       const p = c && (await this.deps.store.listPeriods(c.id)).find((x) => x.number === Number(n));
       if (c && p) return this.resetReport(turn, c, p);
     }
+    if (msg.kind === 'reply' && msg.replyId?.startsWith('pila:')) return this.onPilaKind(turn, msg.replyId);
     if (msg.kind === 'reply' && (msg.replyId?.startsWith('rpt:') || msg.replyId?.startsWith('rptm:'))) {
       this.reset(turn);
       const [kind, contractId, n] = msg.replyId.split(':');
@@ -2788,6 +2789,7 @@ ${lines.join('\n')}${due.length ? '' : '\n\nNo tienes nada pendiente. 👍'}`,
 
     const today = this.deps.clock.today();
     let noPension = false;
+    const pilaQuestions: { supportId: string; month: IsoDate; alone: number; sum: number }[] = [];
     const lines: string[] = [];
     const old: { type: SupportType; supportId: string }[] = [];
     for (const g of known) {
@@ -2818,8 +2820,10 @@ ${lines.join('\n')}${due.length ? '' : '\n\nNo tienes nada pendiente. 👍'}`,
           ssNote = ` · ${monthNameEs(ss.contributionMonth).toLowerCase()} ${ss.contributionMonth.slice(0, 4)}, total ${formatCOP(ss.total)}`;
           // An adjustment sheet adds to the one already received for that month (ADR-071).
           const month = await this.deps.store.getSocialSecurity(turn.user.id, ss.contributionMonth);
-          if (month && (month.supportIds?.length ?? 0) > 1)
-            ssNote += ` · la sumé con la planilla que ya tenía de ese mes: total del mes ${formatCOP(month.total)}`;
+          if (month && (month.supportIds?.length ?? 0) > 1) {
+            ssNote += ` · ya tenía otra planilla de ese mes`;
+            pilaQuestions.push({ supportId, month: ss.contributionMonth, alone: ss.total, sum: month.total });
+          }
           if (!ss.afpValue) noPension = true;
         } else ssNote = ' · no pude leer los valores; los reviso con una persona';
       }
@@ -2841,12 +2845,46 @@ ${lines.join('\n')}${due.length ? '' : '\n\nNo tienes nada pendiente. 👍'}`,
         `❓ No reconocí ${unknown.map((g) => (g.fromPage === g.toPage ? `la pág. ${g.fromPage}` : `las págs. ${g.fromPage}-${g.toPage}`)).join(', ')}.`,
       );
     turn.out.push(text(`📎 *${filename}*\n${lines.join('\n')}`));
+    // A second sheet for a month: an adjustment (added) or a replacement (ADR-071). Summed until answered.
+    for (const q of pilaQuestions) {
+      const m = `${monthNameEs(q.month).toLowerCase()} de ${q.month.slice(0, 4)}`;
+      turn.out.push(
+        buttons(
+          `🧾 Ya tenía una planilla de *${m}*. ¿Esta es un *ajuste* (se suma: total del mes ${formatCOP(q.sum)}) o *reemplaza* la anterior (queda solo esta: ${formatCOP(q.alone)})?`,
+          [
+            { id: `pila:add:${q.supportId}:${q.month.slice(0, 7)}`, title: 'Es un ajuste' },
+            { id: `pila:rep:${q.supportId}:${q.month.slice(0, 7)}`, title: 'Reemplaza la anterior' },
+          ],
+        ),
+      );
+    }
     if (noPension) await this.askPensioner(turn);
     // Inside the guide an expired document is simply asked for again in the next step.
     if (guide) return;
     if (old.length) await this.askExpired(turn, old);
     const cert = known.find((g) => g.code === 'CERT_CUMPLIMIENTO' && g.amount);
     if (cert && cs.length === 1) await this.suggestCertificateAmount(turn, cs[0]!, cert.amount!);
+  }
+
+  /** «Es un ajuste» keeps both sheets summed; «Reemplaza la anterior» leaves only this one (ADR-071). */
+  private async onPilaKind(turn: Turn, replyId: string): Promise<void> {
+    const [, kind, supportId, ym] = replyId.split(':');
+    const month = /^\d{4}-\d{2}$/.test(ym ?? '') ? (`${ym}-01` as IsoDate) : null;
+    const ss = month ? await this.deps.store.getSocialSecurity(turn.user.id, month) : null;
+    if (!month || !supportId || !ss?.supportIds?.includes(supportId)) {
+      turn.out.push(text('No encontré esa planilla. Si necesitas corregirla, envíamela de nuevo.'));
+      return;
+    }
+    const name = `${monthNameEs(month).toLowerCase()} de ${month.slice(0, 4)}`;
+    if (kind === 'rep') await this.deps.store.replaceSocialSecurity(turn.user.id, month, supportId);
+    const now = await this.deps.store.getSocialSecurity(turn.user.id, month);
+    turn.out.push(
+      text(
+        kind === 'rep'
+          ? `✅ Listo: para *${name}* queda solo la planilla nueva, total ${formatCOP(now?.total ?? 0)}. Si la cuenta ya se entregó, rehazla para actualizar el cuadro.`
+          : `✅ Listo: sumé las planillas de *${name}*, total del mes ${formatCOP(now?.total ?? 0)}. Si la cuenta ya se entregó, rehazla para actualizar el cuadro.`,
+      ),
+    );
   }
 
   /** Fallback when the document is not recognized (or is not a PDF): the contractor picks the type. */
