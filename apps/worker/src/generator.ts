@@ -254,13 +254,18 @@ export class AccountGenerator implements Generator {
     const pilaFiles: { name: string; data: Buffer }[] = [];
     const usedPila = new Set<string>();
     for (const s of pilas) {
-      const f = supports.find((x) => x.id === s.supportId);
-      if (!f || usedPila.has(f.id)) continue;
-      usedPila.add(f.id);
+      // Original and adjustment sheets of the month, in one file (ADR-071).
+      const ids = s.supportIds?.length ? s.supportIds : s.supportId ? [s.supportId] : [];
+      const parts = ids
+        .filter((id) => !usedPila.has(id))
+        .map((id) => supports.find((x) => x.id === id))
+        .filter((f): f is SupportFile => Boolean(f));
+      if (!parts.length) continue;
+      for (const f of parts) usedPila.add(f.id);
       const m = parseIso(s.contributionMonth);
       pilaFiles.push({
         name: `PLANILLA ${monthNameEs(s.contributionMonth).toUpperCase()} ${m.year}`,
-        data: await mergeToPdf([{ data: f.data, mime: f.mime }]),
+        data: await mergeToPdf(parts.map((f) => ({ data: f.data, mime: f.mime }))),
       });
     }
     if (!pilaFiles.length) {

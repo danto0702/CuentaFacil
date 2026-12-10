@@ -31,7 +31,7 @@ import type {
   User,
   WritingStyle,
 } from '@cuentasbot/conversation';
-import { institutionKey } from '@cuentasbot/conversation';
+import { combineSocialSecurity, institutionKey } from '@cuentasbot/conversation';
 import type { IsoDate, ScheduledPayment } from '@cuentasbot/shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { type FieldCipher, last4 } from '../crypto.js';
@@ -1651,39 +1651,39 @@ export class SupabaseStore implements Store {
   }
 
   async getSocialSecurity(userId: string, contributionMonth: IsoDate): Promise<SocialSecurity | null> {
-    const r = must(
+    // Every confirmed sheet of the month, oldest first: an adjustment adds to the original (ADR-071).
+    const rows = must(
       await this.sb
         .from('social_security_payments')
         .select('*')
         .eq('user_id', userId)
         .eq('contribution_month', contributionMonth)
         .not('confirmed_at', 'is', null)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle(),
+        .order('created_at', { ascending: true }),
       'getSocialSecurity',
-    ) as Row | null;
-    if (!r) return null;
-    return {
-      userId,
-      contributionMonth,
-      platform: str(r.operator),
-      sheetNumber: str(r.sheet_number),
-      pin: str(r.auth_code),
-      bank: str(r.bank),
-      paymentDate: str(r.paid_on),
-      ibc: num(r.ibc),
-      eps: str(r.health_entity),
-      epsValue: num(r.health_value),
-      afp: str(r.pension_entity),
-      afpValue: num(r.pension_value),
-      fspValue: num(r.fsp_value),
-      afcValue: num(r.afc_value),
-      ...(r.arl_entity ? { arl: str(r.arl_entity) } : {}),
-      arlValue: num(r.arl_value),
-      total: num(r.total_value),
-      ...(r.support_id ? { supportId: str(r.support_id) } : {}),
-    };
+    ) as Row[];
+    return combineSocialSecurity(
+      rows.map((r) => ({
+        userId,
+        contributionMonth,
+        platform: str(r.operator),
+        sheetNumber: str(r.sheet_number),
+        pin: str(r.auth_code),
+        bank: str(r.bank),
+        paymentDate: str(r.paid_on),
+        ibc: num(r.ibc),
+        eps: str(r.health_entity),
+        epsValue: num(r.health_value),
+        afp: str(r.pension_entity),
+        afpValue: num(r.pension_value),
+        fspValue: num(r.fsp_value),
+        afcValue: num(r.afc_value),
+        ...(r.arl_entity ? { arl: str(r.arl_entity) } : {}),
+        arlValue: num(r.arl_value),
+        total: num(r.total_value),
+        ...(r.support_id ? { supportId: str(r.support_id) } : {}),
+      })),
+    );
   }
 
   // -------------------------------------------------------------------------

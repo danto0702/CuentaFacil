@@ -23,6 +23,7 @@ import type {
   User,
   WritingStyle,
 } from './domain.js';
+import { combineSocialSecurity } from './domain.js';
 import type { InstitutionDocuments, Store } from './ports.js';
 import { contractFromSetup, institutionKey } from './setup.js';
 
@@ -252,18 +253,14 @@ export class MemoryStore implements Store {
   }
 
   async saveSocialSecurity(ss: SocialSecurity, supportId: string) {
-    this.data.socialSecurity = [
-      ...this.data.socialSecurity.filter(
-        (x) => !(x.userId === ss.userId && x.contributionMonth === ss.contributionMonth),
-      ),
-      clone({ ...ss, supportId }),
-    ];
+    if (this.data.socialSecurity.some((x) => x.supportId === supportId)) return;
+    this.data.socialSecurity = [...this.data.socialSecurity, clone({ ...ss, supportId })];
   }
   async getSocialSecurity(userId: string, contributionMonth: IsoDate) {
-    const s = this.data.socialSecurity.find(
+    const all = this.data.socialSecurity.filter(
       (x) => x.userId === userId && x.contributionMonth === contributionMonth,
     );
-    return s ? clone(s) : null;
+    return combineSocialSecurity(all.map(clone));
   }
   async createUser(phone: string) {
     const user: User = {

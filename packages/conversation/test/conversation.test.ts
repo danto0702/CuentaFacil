@@ -345,6 +345,46 @@ describe('other flows', () => {
     expect(out[0]).toContain('Esta cuenta abarca dos meses');
   });
 
+  it('adds an adjustment PILA to the one of the same month (ADR-071)', async () => {
+    const { combineSocialSecurity } = await import('../src/domain.js');
+    const base = {
+      userId: 'u',
+      contributionMonth: '2026-09-01' as const,
+      platform: 'Aportes en Línea',
+      pin: '1',
+      bank: 'B',
+      paymentDate: '2026-09-10' as const,
+      ibc: 4_000_000,
+      eps: 'EPS',
+      epsValue: 500_000,
+      afp: 'AFP',
+      afpValue: 640_000,
+      fspValue: 0,
+      afcValue: 0,
+      arlValue: 20_000,
+    };
+    const orig = { ...base, sheetNumber: '111', total: 1_160_000, supportId: 's1' };
+    const adj = {
+      ...base,
+      sheetNumber: '222',
+      pin: '2',
+      ibc: 0,
+      epsValue: 10_000,
+      afpValue: 12_800,
+      arlValue: 0,
+      total: 22_800,
+      supportId: 's2',
+    };
+    const sum = combineSocialSecurity([orig, adj])!;
+    expect(sum.total).toBe(1_182_800);
+    expect(sum.epsValue).toBe(510_000);
+    expect(sum.ibc).toBe(4_000_000);
+    expect(sum.sheetNumber).toBe('111 / 222');
+    expect(sum.supportIds).toEqual(['s1', 's2']);
+    // The same sheet sent twice counts once.
+    expect(combineSocialSecurity([orig, { ...orig, supportId: 's3' }])!.total).toBe(1_160_000);
+  });
+
   it('blocks generation when a required support is missing, with links', async () => {
     const h = harness();
     // One EBS note, then the rest of the drafts quickly with default texts.

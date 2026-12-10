@@ -2816,6 +2816,10 @@ ${lines.join('\n')}${due.length ? '' : '\n\nNo tienes nada pendiente. 👍'}`,
         if (ss) {
           await this.deps.store.saveSocialSecurity({ ...ss, userId: turn.user.id }, supportId);
           ssNote = ` · ${monthNameEs(ss.contributionMonth).toLowerCase()} ${ss.contributionMonth.slice(0, 4)}, total ${formatCOP(ss.total)}`;
+          // An adjustment sheet adds to the one already received for that month (ADR-071).
+          const month = await this.deps.store.getSocialSecurity(turn.user.id, ss.contributionMonth);
+          if (month && (month.supportIds?.length ?? 0) > 1)
+            ssNote += ` · la sumé con la planilla que ya tenía de ese mes: total del mes ${formatCOP(month.total)}`;
           if (!ss.afpValue) noPension = true;
         } else ssNote = ' · no pude leer los valores; los reviso con una persona';
       }

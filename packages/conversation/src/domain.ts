@@ -236,6 +236,45 @@ export interface SocialSecurity {
   total: number;
   /** The PILA file it was read from (it goes into the package, ADR-069). */
   supportId?: string;
+  /** Every PILA file summed into this month (an adjustment sheet adds to the original, ADR-071). */
+  supportIds?: string[];
+}
+
+/**
+ * The PILA of one month from every sheet sent for it, oldest first (ADR-071): an adjustment sheet adds its
+ * values to the original one. The same sheet number sent twice counts once (the latest copy).
+ */
+export function combineSocialSecurity(list: SocialSecurity[]): SocialSecurity | null {
+  if (!list.length) return null;
+  const bySheet = new Map<string, SocialSecurity>();
+  list.forEach((x, i) => {
+    bySheet.set(x.sheetNumber.trim() || `#${i}`, x);
+  });
+  const sheets = [...bySheet.values()];
+  const last = sheets.at(-1)!;
+  if (sheets.length === 1) return { ...last, supportIds: last.supportId ? [last.supportId] : [] };
+  const sum = (k: 'ibc' | 'epsValue' | 'afpValue' | 'fspValue' | 'afcValue' | 'arlValue' | 'total') =>
+    sheets.reduce((a, x) => a + (x[k] || 0), 0);
+  const join = (k: 'sheetNumber' | 'pin') =>
+    [...new Set(sheets.map((x) => x[k]).filter(Boolean))].join(' / ');
+  return {
+    ...last,
+    // The IBC is the base of the month, not an amount paid: the highest one, not the sum.
+    ibc: Math.max(...sheets.map((x) => x.ibc || 0)),
+    epsValue: sum('epsValue'),
+    afpValue: sum('afpValue'),
+    fspValue: sum('fspValue'),
+    afcValue: sum('afcValue'),
+    arlValue: sum('arlValue'),
+    total: sum('total'),
+    sheetNumber: join('sheetNumber'),
+    pin: join('pin'),
+    platform: sheets.find((x) => x.platform)?.platform ?? last.platform,
+    eps: sheets.find((x) => x.eps)?.eps ?? last.eps,
+    afp: sheets.find((x) => x.afp)?.afp ?? last.afp,
+    ...(sheets.find((x) => x.arl)?.arl ? { arl: sheets.find((x) => x.arl)!.arl } : {}),
+    supportIds: sheets.flatMap((x) => (x.supportId ? [x.supportId] : [])),
+  };
 }
 
 export interface PriorPaymentRecord {

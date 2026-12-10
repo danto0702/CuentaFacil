@@ -476,3 +476,13 @@
   - Las fotos se copian solo si se marca «Copiar también las fotos». Cada archivo se duplica en la carpeta de la persona, así que borrar una foto no afecta la otra. Las actividades que eran solo fotos no se ofrecen.
   - El trigger del portal borra los borradores de esas obligaciones, así que Pascal vuelve a redactarlas.
   - Copiar dos veces no duplica: se salta lo que ya está en el informe (misma obligación y mismo texto, sin contar mayúsculas, tildes ni espacios), y la lista lo muestra como «Ya está en este informe».
+
+## ADR-071 — Las planillas de ajuste se suman a la del mes (2026-12-10)
+
+- **Contexto:** a veces el contratista paga una planilla de corrección que solo trae la diferencia, después de la original. Pascal usaba solo la última planilla, y el cuadro y el paquete quedaban con la diferencia.
+- **Decisión:**
+  - `combineSocialSecurity` suma todas las planillas confirmadas de un mismo mes: aportes, ARL, FSP, AFC y total. El IBC toma el mayor, porque es la base del mes y no un pago.
+  - Los números de planilla y los PIN se unen con « / ». Una misma planilla (mismo número) enviada dos veces cuenta una sola vez.
+  - En el paquete, «PLANILLA MES AÑO.pdf» une la planilla original y la de ajuste en un solo archivo.
+  - Al recibir el ajuste, Pascal avisa que lo sumó y dice el total del mes.
+- **Consecuencias:** una planilla de reemplazo completa con número distinto también se suma. En ese caso el contratista debe avisar a soporte para retirar la anterior.
