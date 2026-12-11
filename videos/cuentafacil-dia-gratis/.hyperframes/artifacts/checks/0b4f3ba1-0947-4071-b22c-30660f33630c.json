@@ -1,0 +1,194 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "filesScanned": 11
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 2,
+    "findings": [
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 75.386,
+        "selector": "#fc10-rs",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -848.27,
+          "top": -648.27,
+          "right": 1928.27,
+          "bottom": 2128.27,
+          "width": 2776.53,
+          "height": 2776.53
+        },
+        "containerSelector": "#fc10 > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "left": 848.27,
+          "right": 848.27,
+          "top": 648.27,
+          "bottom": 208.27
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fc10.html",
+        "bbox": {
+          "x": -848.27,
+          "y": -648.27,
+          "width": 2776.53,
+          "height": 2776.53
+        },
+        "firstSeen": 75.386,
+        "lastSeen": 75.386,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          75.386
+        ]
+      },
+      {
+        "code": "escaped_container",
+        "severity": "info",
+        "time": 75.386,
+        "selector": "#fc10-rs",
+        "message": "Positioned element renders far outside its offset parent — its coordinates were likely computed in a different frame (canvas/viewport pixels).",
+        "rect": {
+          "left": -848.27,
+          "top": -648.27,
+          "right": 1928.27,
+          "bottom": 2128.27,
+          "width": 2776.53,
+          "height": 2776.53
+        },
+        "containerSelector": "#fc10 > div:nth-of-type(1)",
+        "text": "",
+        "fixHint": "Compute left/top in the offset parent's frame (subtract its rect), or mark intentional placement with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fc10.html",
+        "bbox": {
+          "x": -848.27,
+          "y": -648.27,
+          "width": 2776.53,
+          "height": 2776.53
+        },
+        "firstSeen": 75.386,
+        "lastSeen": 75.386,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          75.386
+        ]
+      }
+    ],
+    "duration": 79.82,
+    "samples": [
+      4.434,
+      13.303,
+      22.172,
+      31.041,
+      39.91,
+      48.779,
+      57.648,
+      66.517,
+      75.386
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 2,
+    "truncated": false
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 1,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 1.5:1; WCAG AA requires 3:1.",
+        "text": "📦",
+        "fg": "rgb(255,255,255)",
+        "bg": "rgb(255,205,48)",
+        "ratio": 1.5,
+        "requiredRatio": 3,
+        "suggestedColor": "rgb(118,118,118)",
+        "large": true,
+        "selector": "div > div:nth-of-type(8) > div > div:nth-of-type(4) > i",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fc08.html",
+        "bbox": {
+          "x": 430.2146911621094,
+          "y": 631.9985961914062,
+          "width": 219.57058715820312,
+          "height": 175.96697998046875
+        },
+        "time": 57.648,
+        "times": [
+          57.648
+        ]
+      }
+    ],
+    "enabled": true,
+    "samples": [
+      4.434,
+      22.172,
+      39.91,
+      57.648,
+      75.386
+    ],
+    "checked": 28,
+    "passed": 27
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}
