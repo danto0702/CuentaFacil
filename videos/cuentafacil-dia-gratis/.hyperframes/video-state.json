@@ -358,7 +358,6 @@
         {
           "id": "b5c4244c-0931-4d25-bffa-95ab501b7acc",
           "scope": "project",
-          "report": "/home/user/CuentaFacil/videos/cuentafacil-dia-gratis/.hyperframes/artifacts/checks/b5c4244c-0931-4d25-bffa-95ab501b7acc.json",
           "metadata": {
             "ok": true,
             "browserSkipped": false,
@@ -380,14 +379,15 @@
           "revision": "069b637b-7404-4365-aa5b-5c995dc7ac33",
           "inputFingerprint": "dc05b14162ea2d898741b66fc7e013b6751b4b9d980172685d148df299c21274",
           "inputScope": "local-project-files",
-          "attribution": "recorded-revision"
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "3e9ab790-b29d-41a3-9515-9ecdd00d3224"
         }
       ],
       "a4f65bfd-16fc-4558-98fe-957b57b1f684": [
         {
           "id": "48c5d80f-274a-4396-b392-2ddf64910c0b",
           "scope": "project",
-          "report": "/home/user/CuentaFacil/videos/cuentafacil-dia-gratis/.hyperframes/artifacts/checks/48c5d80f-274a-4396-b392-2ddf64910c0b.json",
           "metadata": {
             "ok": true,
             "browserSkipped": false,
@@ -409,7 +409,9 @@
           "revision": "a4f65bfd-16fc-4558-98fe-957b57b1f684",
           "inputFingerprint": "36918d722724ae93297089e184d6f5009d2a3a945368fb82255ad520263c43cd",
           "inputScope": "local-project-files",
-          "attribution": "recorded-revision"
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "3e9ab790-b29d-41a3-9515-9ecdd00d3224"
         }
       ],
       "6b5b6658-47ab-475e-ae1a-272d3f7690eb": [
@@ -682,5 +684,18 @@
       ]
     },
     "unversioned": []
-  }
+  },
+  "renders": {
+    "latest": {
+      "id": "3e9ab790-b29d-41a3-9515-9ecdd00d3224",
+      "completedAt": 1797026467309,
+      "output": "/home/user/CuentaFacil/videos/cuentafacil-dia-gratis/renders/raw.mp4",
+      "status": "completed",
+      "revision": "6b5b6658-47ab-475e-ae1a-272d3f7690eb"
+    },
+    "retainedRevisions": [
+      "6b5b6658-47ab-475e-ae1a-272d3f7690eb"
+    ]
+  },
+  "pendingArtifactCleanup": []
 }
