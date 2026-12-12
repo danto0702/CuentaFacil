@@ -1,0 +1,380 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "filesScanned": 12
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 7,
+    "findings": [
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 48.91,
+        "selector": "#fw07-sh > b:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 312.48,
+          "top": 1590.03,
+          "right": 767.52,
+          "bottom": 1675.42,
+          "width": 455.03,
+          "height": 85.39
+        },
+        "containerSelector": "#fw07-c0",
+        "text": "📲 Agregar a la pantalla de inicio",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fw07.html",
+        "bbox": {
+          "x": 312.48,
+          "y": 1590.03,
+          "width": 455.03,
+          "height": 85.39
+        },
+        "firstSeen": 48.91,
+        "lastSeen": 48.91,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          48.91
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 48.91,
+        "selector": "#fw07-sh > small:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 351.14,
+          "top": 1686.81,
+          "right": 728.84,
+          "bottom": 1717.81,
+          "width": 377.7,
+          "height": 31
+        },
+        "containerSelector": "#fw07 > div:nth-of-type(1) > div:nth-of-type(1)",
+        "text": "Se abrirá como una aplicación",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fw07.html",
+        "bbox": {
+          "x": 351.14,
+          "y": 1686.81,
+          "width": 377.7,
+          "height": 31
+        },
+        "firstSeen": 48.91,
+        "lastSeen": 48.91,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          48.91
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 48.91,
+        "selector": "#fw07-bt",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 471.58,
+          "top": 1760,
+          "right": 608.41,
+          "bottom": 1802,
+          "width": 136.83,
+          "height": 42
+        },
+        "containerSelector": "#fw07 > div:nth-of-type(1) > div:nth-of-type(1)",
+        "text": "Instalar",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fw07.html",
+        "bbox": {
+          "x": 471.58,
+          "y": 1760,
+          "width": 136.83,
+          "height": 42
+        },
+        "firstSeen": 48.91,
+        "lastSeen": 48.91,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          48.91
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 48.91,
+        "selector": "#fw07-sh",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 272,
+          "top": 1558.03,
+          "right": 808,
+          "bottom": 1858,
+          "width": 536,
+          "height": 299.97
+        },
+        "containerSelector": "#fw07-ph > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 256,
+          "top": 346,
+          "right": 824,
+          "bottom": 1374,
+          "width": 568,
+          "height": 1028
+        },
+        "overflow": {
+          "bottom": 484
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fw07.html",
+        "bbox": {
+          "x": 272,
+          "y": 1558.03,
+          "width": 536,
+          "height": 299.97
+        },
+        "firstSeen": 48.91,
+        "lastSeen": 48.91,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          48.91
+        ]
+      },
+      {
+        "code": "escaped_container",
+        "severity": "info",
+        "time": 48.91,
+        "selector": "#fw07-sh",
+        "message": "Positioned element renders far outside its offset parent — its coordinates were likely computed in a different frame (canvas/viewport pixels).",
+        "rect": {
+          "left": 272,
+          "top": 1558.03,
+          "right": 808,
+          "bottom": 1858,
+          "width": 536,
+          "height": 299.97
+        },
+        "containerSelector": "#fw07-ph > div:nth-of-type(1)",
+        "text": "📲 Agregar a la pantalla de inicio Se abrirá como una aplicación Instalar",
+        "fixHint": "Compute left/top in the offset parent's frame (subtract its rect), or mark intentional placement with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 256,
+          "top": 346,
+          "right": 824,
+          "bottom": 1374,
+          "width": 568,
+          "height": 1028
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fw07.html",
+        "bbox": {
+          "x": 272,
+          "y": 1558.03,
+          "width": 536,
+          "height": 299.97
+        },
+        "firstSeen": 48.91,
+        "lastSeen": 48.91,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          48.91
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 92.386,
+        "selector": "#fw11-rs",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -849.79,
+          "top": -649.79,
+          "right": 1929.8,
+          "bottom": 2129.79,
+          "width": 2779.59,
+          "height": 2779.59
+        },
+        "containerSelector": "#fw11 > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "left": 849.79,
+          "right": 849.8,
+          "top": 649.79,
+          "bottom": 209.79
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fw11.html",
+        "bbox": {
+          "x": -849.79,
+          "y": -649.79,
+          "width": 2779.59,
+          "height": 2779.59
+        },
+        "firstSeen": 92.386,
+        "lastSeen": 92.386,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          92.386
+        ]
+      },
+      {
+        "code": "escaped_container",
+        "severity": "info",
+        "time": 92.386,
+        "selector": "#fw11-rs",
+        "message": "Positioned element renders far outside its offset parent — its coordinates were likely computed in a different frame (canvas/viewport pixels).",
+        "rect": {
+          "left": -849.79,
+          "top": -649.79,
+          "right": 1929.8,
+          "bottom": 2129.79,
+          "width": 2779.59,
+          "height": 2779.59
+        },
+        "containerSelector": "#fw11 > div:nth-of-type(1)",
+        "text": "",
+        "fixHint": "Compute left/top in the offset parent's frame (subtract its rect), or mark intentional placement with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fw11.html",
+        "bbox": {
+          "x": -849.79,
+          "y": -649.79,
+          "width": 2779.59,
+          "height": 2779.59
+        },
+        "firstSeen": 92.386,
+        "lastSeen": 92.386,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          92.386
+        ]
+      }
+    ],
+    "duration": 97.82,
+    "samples": [
+      5.434,
+      16.303,
+      27.172,
+      38.041,
+      48.91,
+      59.779,
+      70.648,
+      81.517,
+      92.386
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 7,
+    "truncated": false
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 1,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 1.74:1; WCAG AA requires 3:1.",
+        "text": "Se abrirá como una aplicación",
+        "fg": "rgb(58,58,58)",
+        "bg": "rgb(10,10,13)",
+        "ratio": 1.74,
+        "requiredRatio": 3,
+        "suggestedColor": "rgb(93,93,93)",
+        "large": true,
+        "selector": "div > div:nth-of-type(7) > div > div:nth-of-type(3) > div > div:nth-of-type(2) > small",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fw07.html",
+        "bbox": {
+          "x": 302,
+          "y": 1686.8125,
+          "width": 476,
+          "height": 31.1875
+        },
+        "time": 48.91,
+        "times": [
+          48.91
+        ]
+      }
+    ],
+    "enabled": true,
+    "samples": [
+      5.434,
+      27.172,
+      48.91,
+      70.648,
+      92.386
+    ],
+    "checked": 42,
+    "passed": 41
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}
