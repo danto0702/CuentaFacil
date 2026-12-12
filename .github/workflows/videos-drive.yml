@@ -1,0 +1,62 @@
+name: Videos a Drive
+
+# Sube a «Plan de difusión» (Google Drive) los MP4 nuevos o cambiados en
+# videos/<proyecto>/renders/. Los videos que ya existían no se tocan.
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['videos/*/renders/*.mp4']
+  workflow_dispatch:
+    inputs:
+      archivos:
+        description: 'Rutas de MP4 separadas por espacio (ej. videos/bug/renders/bug.mp4)'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: videos-drive
+  cancel-in-progress: false
+
+jobs:
+  subir:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      DRIVE_ROOT_ID: 1QZKGUCAqurLtZRdTDrMOt-OGd_qB6K0O
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Videos nuevos o cambiados
+        id: cambios
+        env:
+          BEFORE: ${{ github.event.before }}
+          MANUAL: ${{ inputs.archivos }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            printf '%s\n' $MANUAL > /tmp/videos.txt
+          else
+            # Rama nueva: solo cuenta el último commit, no la historia anterior.
+            if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] \
+               || ! git fetch -q --depth=1 origin "$BEFORE"; then
+              BEFORE=HEAD~1
+            fi
+            git diff --name-only --diff-filter=AM "$BEFORE" HEAD -- 'videos/*/renders/*.mp4' > /tmp/videos.txt
+          fi
+          cat /tmp/videos.txt
+          echo "hay=$([ -s /tmp/videos.txt ] && echo si || echo no)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        if: steps.cambios.outputs.hay == 'si'
+        with:
+          python-version: '3.12'
+      - name: Subir a Drive
+        if: steps.cambios.outputs.hay == 'si'
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+        run: |
+          pip install -q google-api-python-client==2.151.0 google-auth==2.36.0
+          xargs -d '\n' -a /tmp/videos.txt python3 .github/scripts/subir_videos_drive.py

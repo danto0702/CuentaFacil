@@ -124,3 +124,7 @@
 ## ADR-030 — Modelos de Claude por tarea (2026-10-10)
 - **Decisión:** `AI_MODEL_FAST=claude-haiku-5-5` para clasificar notas/fotos e interpretar mensajes; `AI_MODEL_SMART=claude-sonnet-5-5` para leer soportes, redactar, aplicar correcciones y control de calidad; `AI_MODEL_SETUP=claude-opus-5-5` para la configuración del contrato (contrato SECOP, clausulado, informe anterior), que ocurre una vez por contrato y es crítica.
 - **Consecuencias:** costo de IA por configuración ≈ US$0,28; el resto del modelo financiero no cambia. En el piloto se mide la precisión por tarea y se sube o baja de modelo por variable de entorno, sin cambiar código.
+
+## ADR-031 — Videos nuevos a Google Drive con GitHub Actions (2026-12-12)
+- **Decisión:** el flujo `.github/workflows/videos-drive.yml` sube cada MP4 nuevo o cambiado en `videos/<proyecto>/renders/` a la carpeta «Plan de difusión» de Drive, como `video.mp4` en la subcarpeta de su pieza (`.github/drive-subcarpetas.json`; si no hay, crea «NN Video · <proyecto>»). Usa OAuth del dueño del Drive (cliente propio + refresh token en secretos del repositorio), porque una cuenta de servicio no tiene espacio en un Drive personal. Subida reanudable, sin límite de 7 MB; si el archivo ya está igual (md5) no se vuelve a subir.
+- **Consecuencias:** secretos `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET`, `GDRIVE_REFRESH_TOKEN`. Sin ellos el flujo avisa y no sube nada. Los videos anteriores se pasan a mano.
