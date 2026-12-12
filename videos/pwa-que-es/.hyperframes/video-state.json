@@ -1050,5 +1050,16 @@
       ]
     },
     "unversioned": []
-  }
+  },
+  "renders": {
+    "latest": {
+      "id": "3acfa69e-e43b-4da1-aff3-dd445feec7eb",
+      "completedAt": 1797111197142,
+      "output": "/home/user/CuentaFacil/videos/pwa-que-es/renders/raw.mp4",
+      "status": "completed",
+      "revision": null
+    },
+    "retainedRevisions": []
+  },
+  "pendingArtifactCleanup": []
 }
