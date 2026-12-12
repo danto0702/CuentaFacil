@@ -11,6 +11,14 @@
       "!fixtures",
       "!docs",
       "!web",
+      "!videos",
+      "!marca",
+      "!campana",
+      "!infografia-pascal",
+      "!teaser-2026-10-17",
+      "!brag-output",
+      "!brag-output-2026-10-17-020423",
+      "!brag-output-2026-10-17-024422",
       "!**/next-env.d.ts"
     ]
   },
