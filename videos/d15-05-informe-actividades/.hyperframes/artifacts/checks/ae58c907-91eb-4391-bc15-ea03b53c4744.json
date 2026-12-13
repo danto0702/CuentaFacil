@@ -1,0 +1,202 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "filesScanned": 8
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 1,
+    "infoCount": 2,
+    "findings": [
+      {
+        "code": "container_overflow",
+        "severity": "warning",
+        "time": 16.515,
+        "selector": "#fe4-ph-b",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 188,
+          "top": 540,
+          "right": 892,
+          "bottom": 1337.91,
+          "width": 704,
+          "height": 797.91
+        },
+        "containerSelector": "#fe4-ph > div:nth-of-type(1) > div:nth-of-type(2)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 164,
+          "top": 516,
+          "right": 916,
+          "bottom": 1228,
+          "width": 752,
+          "height": 712
+        },
+        "overflow": {
+          "bottom": 109.91
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fe4.html",
+        "bbox": {
+          "x": 188,
+          "y": 540,
+          "width": 704,
+          "height": 797.91
+        },
+        "firstSeen": 16.515,
+        "lastSeen": 20.185,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          16.515,
+          20.185
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 12.845,
+        "selector": "#fe3-ph-b",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 188,
+          "top": 540,
+          "right": 892,
+          "bottom": 1252.22,
+          "width": 704,
+          "height": 712.22
+        },
+        "containerSelector": "#fe3-ph > div:nth-of-type(1) > div:nth-of-type(2)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 164,
+          "top": 516,
+          "right": 916,
+          "bottom": 1228,
+          "width": 752,
+          "height": 712
+        },
+        "overflow": {
+          "bottom": 24.22
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fe3.html",
+        "bbox": {
+          "x": 188,
+          "y": 540,
+          "width": 704,
+          "height": 712.22
+        },
+        "firstSeen": 12.845,
+        "lastSeen": 12.845,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          12.845
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 20.185,
+        "selector": "div.rep",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 212,
+          "top": 912.18,
+          "right": 745.36,
+          "bottom": 1332.93,
+          "width": 533.36,
+          "height": 420.75
+        },
+        "containerSelector": "#fe4-ph-in",
+        "text": "Atención a usuarios en ventanilla durante el periodo.Digitalización de las carpetas de 2025 y organización del archivo.Informe de PQRS entregado el 12 de diciembre.",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 0.29,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fe4.html",
+        "bbox": {
+          "x": 212,
+          "y": 912.18,
+          "width": 533.36,
+          "height": 420.75
+        },
+        "firstSeen": 20.185,
+        "lastSeen": 20.185,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          20.185
+        ]
+      }
+    ],
+    "duration": 33.03,
+    "samples": [
+      1.835,
+      5.505,
+      9.175,
+      12.845,
+      16.515,
+      20.185,
+      23.855,
+      27.525,
+      31.195
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 3,
+    "truncated": false
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      1.835,
+      9.175,
+      16.515,
+      23.855,
+      31.195
+    ],
+    "checked": 67,
+    "passed": 67
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

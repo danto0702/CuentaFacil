@@ -1,0 +1,9 @@
+g1|P|Cinco mensajes de WhatsApp que todo negocio debería tener listos.|Cinco mensajes de WhatsApp que todo negocio debería tener listos.
+g2|P|Si respondes lo mismo veinte veces al día, esto te ahorra tiempo.|Si respondes lo mismo veinte veces al día, esto te ahorra tiempo.
+g3|P|Uno: la bienvenida.|Uno: la bienvenida.
+g4|P|Dos: precios o catálogo.|Dos: precios o catálogo.
+g5|P|Tres: horario y ubicación.|Tres: horario y ubicación.
+g6|P|Cuatro: pedido confirmado, con lo que pidió, y cuándo le llega el pedido.|Cuatro: pedido confirmado, con lo que pidió y cuándo le llega el pedido.
+g7|P|Cinco: el seguimiento, para preguntar si todo salió bien.|Cinco: el seguimiento, para preguntar si todo salió bien.
+g8|P|Para escribirlos, dile a la IA qué vendes, a quién, y cómo le hablas a tus clientes, y pídele los cinco. Luego guárdalos como respuestas rápidas en WhatsApp Business.|Para escribirlos, dile a la IA qué vendes, a quién y cómo le hablas a tus clientes, y pídele los cinco. Luego guárdalos como respuestas rápidas en WhatsApp Business.
+g9|P|Comenta «guía», y te mando los cinco mensajes, con el pedido para adaptarlos a tu negocio.|Comenta GUÍA y te mando los cinco mensajes con el pedido para adaptarlos a tu negocio.

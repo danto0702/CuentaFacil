@@ -1,0 +1,6 @@
+e1|P|¿Todavía haces el informe de actividades a mano?|¿Todavía haces el informe de actividades a mano?
+e2|P|En diciembre toca cerrar el contrato, y el informe es lo que más tiempo quita. Así lo armas en cinco minutos.|En diciembre toca cerrar el contrato, y el informe es lo que más tiempo quita. Así lo armas en cinco minutos.
+e3|P|Pega las obligaciones de tu contrato y, debajo, lo que hiciste en el mes, aunque sea en desorden.|Pega las obligaciones de tu contrato y, debajo, lo que hiciste en el mes, aunque sea en desorden.
+e4|P|Pídele: «Arma el informe de actividades organizado por obligación, en lenguaje formal, sin agregar nada que yo no haya escrito.»|Pídele: "Arma el informe de actividades organizado por obligación, en lenguaje formal, sin agregar nada que yo no haya escrito."
+e5|P|Léelo completo, y ajusta lo que haga falta antes de firmarlo.|Léelo completo y ajusta lo que haga falta antes de firmarlo.
+e6|P|Si quieres que el informe te salga por WhatsApp, eso hace Cuenta Fácil. Comenta «cuenta», y te paso el enlace.|Si quieres que el informe te salga por WhatsApp, eso hace CuentaFácil. Comenta CUENTA y te paso el enlace.

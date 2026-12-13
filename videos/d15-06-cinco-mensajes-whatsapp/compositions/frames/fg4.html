@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es-CO">
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+<style>
+
+@font-face{font-family:"Montserrat";font-weight:700;src:url("assets/fonts/montserrat-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"Montserrat";font-weight:800;src:url("assets/fonts/montserrat-latin-800-normal.woff2") format("woff2")}
+@font-face{font-family:"Inter";font-weight:500;src:url("assets/fonts/inter-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Inter";font-weight:600;src:url("assets/fonts/inter-latin-600-normal.woff2") format("woff2")}
+
+#root{position:absolute;inset:0;overflow:hidden}
+
+#root{font-family:"Inter",sans-serif;color:#fff}
+.bg-dk{position:absolute;inset:0;background:radial-gradient(90% 55% at 50% 38%,#2C2C2C 0%,#1F1F1F 55%,#141414 100%)}
+.bg-lt{position:absolute;inset:0;background:linear-gradient(180deg,#1F1F1F 0 330px,#E9E9E9 330px)}
+.bg-cr{position:absolute;inset:0;background:linear-gradient(180deg,#1F1F1F 0 330px,#FFF8E1 330px)}
+.dots{position:absolute;inset:0;background-image:radial-gradient(rgba(255,193,7,.09) 2px,transparent 2px);background-size:44px 44px}
+.flw{position:absolute;right:46px;top:52px;width:84px;height:84px}
+.tt{position:absolute;left:60px;right:150px;top:120px;display:flex;justify-content:flex-start}
+.tt span{display:inline-block;padding:18px 28px;border-radius:22px;background:#1F1F1F;box-shadow:inset 0 0 0 3px rgba(255,193,7,.55),0 18px 40px -16px rgba(0,0,0,.7);
+  color:#FFC107;font:800 64px/1.08 "Montserrat",sans-serif;letter-spacing:-.02em}
+.sb{position:absolute;left:60px;right:60px;bottom:330px;text-align:center;opacity:0;
+  font:800 60px/1.12 "Montserrat",sans-serif;color:#fff;letter-spacing:-.01em;
+  -webkit-text-stroke:12px #1F1F1F;paint-order:stroke fill;text-shadow:0 6px 18px rgba(0,0,0,.55)}
+.ph{position:absolute;border-radius:60px;background:#101010;padding:14px;box-shadow:0 40px 80px -24px rgba(0,0,0,.85),inset 0 0 0 3px #3A3A3A}
+.ph .in{position:absolute;inset:14px;border-radius:46px;overflow:hidden;background:#F4F4F2}
+.ch-top{position:absolute;left:0;right:0;top:0;height:120px;background:#FFFFFF;display:flex;align-items:center;gap:18px;padding:30px 30px 0;
+  box-shadow:0 2px 0 #E2E2E2;color:#1F1F1F;font:800 36px/1 "Montserrat",sans-serif}
+.ch-top i{width:58px;height:58px;border-radius:50%;background:#1F1F1F;display:grid;place-items:center;font-style:normal;font-size:30px;color:#FFC107}
+.ch-top small{display:block;margin-top:6px;font:500 25px/1 "Inter",sans-serif;color:#5E5E5E}
+.ch-clip{position:absolute;left:0;right:0;top:122px;bottom:118px;overflow:hidden}
+.ch-body{position:absolute;left:24px;right:24px;top:24px;display:flex;flex-direction:column;gap:20px}
+.bu{max-width:84%;padding:20px 24px;border-radius:30px;font:500 37px/1.3 "Inter",sans-serif;color:#1F1F1F}
+.bu.me{align-self:flex-end;background:#FFC107;border-bottom-right-radius:8px;font-weight:600}
+.bu.ai{align-self:flex-start;background:#FFFFFF;border-bottom-left-radius:8px;box-shadow:0 2px 0 #E0E0E0}
+.ch-in{position:absolute;left:20px;right:20px;bottom:22px;min-height:80px;border-radius:40px;background:#FFFFFF;box-shadow:inset 0 0 0 2px #DDD;
+  display:flex;align-items:center;padding:14px 100px 14px 30px;font:500 34px/1.3 "Inter",sans-serif;color:#1F1F1F}
+.ch-in:after{content:"➤";position:absolute;right:12px;top:50%;margin-top:-30px;width:60px;height:60px;border-radius:50%;background:#1F1F1F;color:#FFC107;
+  display:grid;place-items:center;font-size:28px}
+.ch-in .ph0{color:#6E6E6E}
+.typ{display:inline-block;overflow:hidden;white-space:nowrap;vertical-align:bottom}
+.card{position:absolute;border-radius:34px;background:#1F1F1F;box-shadow:inset 0 0 0 3px #3A3A3A,0 30px 60px -20px rgba(0,0,0,.8);color:#fff}
+.big{position:absolute;left:0;right:0;text-align:center;font:800 300px/1 "Montserrat",sans-serif;color:#FFC107;letter-spacing:-.04em;text-shadow:0 0 60px rgba(255,193,7,.45)}
+.h{position:absolute;left:60px;right:60px;text-align:center;font:800 76px/1.06 "Montserrat",sans-serif;letter-spacing:-.02em;color:#fff}
+.h em{font-style:normal;color:#FFC107}
+.pill{position:absolute;left:0;right:0;text-align:center}
+.pill span{display:inline-flex;align-items:center;gap:12px;padding:18px 32px;border-radius:999px;font:800 40px/1 "Montserrat",sans-serif;background:#FFC107;color:#1F1F1F}
+.pill.k span{background:#1F1F1F;color:#fff;box-shadow:inset 0 0 0 3px #FFC107}
+.endc{position:absolute;inset:0;background:#1F1F1F;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:44px}
+.endc img.f{width:250px;height:250px}
+.endc img.w{width:820px}
+
+
+.nb{display:flex;align-items:flex-start;gap:14px}
+.nb b{flex:none;width:48px;height:48px;border-radius:50%;background:#1F1F1F;color:#FFC107;display:grid;place-items:center;font:800 28px/1 "Montserrat",sans-serif}
+.dots{position:absolute;left:0;right:0;top:300px;display:flex;justify-content:center;gap:14px}
+.dots i{width:64px;height:64px;border-radius:50%;background:#2A2A2A;box-shadow:inset 0 0 0 3px #4A4A4A;display:grid;place-items:center;font:800 32px/1 "Montserrat",sans-serif;color:#BDBDBD;font-style:normal}
+.dots i.on{background:#FFC107;color:#1F1F1F;box-shadow:none}
+.cnt{position:absolute;left:0;right:0;top:420px;height:300px;text-align:center}
+.cnt span{position:absolute;left:0;right:0;font:800 280px/1 "Montserrat",sans-serif;color:#FFC107;letter-spacing:-.04em;text-shadow:0 0 50px rgba(255,193,7,.45);opacity:0}
+.cnt small{position:absolute;left:0;right:0;top:300px;font:800 52px/1 "Montserrat",sans-serif;color:#fff}
+.inc{position:absolute;padding:20px 28px;border-radius:30px 30px 30px 8px;background:#fff;color:#1F1F1F;font:600 38px/1 "Inter",sans-serif;box-shadow:0 20px 40px -14px rgba(0,0,0,.8)}
+.qr{position:absolute;left:130px;right:130px;top:430px;border-radius:30px;background:#fff;box-shadow:0 40px 80px -24px rgba(0,0,0,.85);color:#1F1F1F;overflow:hidden}
+.qr h4{background:#1F1F1F;color:#FFC107;padding:26px 32px;font:800 42px/1 "Montserrat",sans-serif}
+.qr div{display:flex;align-items:center;gap:20px;padding:24px 32px;border-top:2px solid #EEE;font:500 34px/1.2 "Inter",sans-serif}
+.qr code{flex:none;padding:8px 14px;border-radius:12px;background:#FFC107;font:800 30px/1 "Montserrat",sans-serif;color:#1F1F1F}
+.kw{position:absolute;left:140px;right:140px;top:440px;height:640px;border-radius:40px;background:#1F1F1F;box-shadow:inset 0 0 0 4px #3A3A3A,0 30px 60px -20px rgba(0,0,0,.8)}
+.kwt{position:absolute;left:0;right:0;top:540px;text-align:center;font:800 54px/1.1 "Montserrat",sans-serif;color:#fff}
+.kwb{position:absolute;left:0;right:0;top:640px;text-align:center;font:800 230px/1 "Montserrat",sans-serif;color:#FFC107;letter-spacing:-.03em;text-shadow:0 0 50px rgba(255,193,7,.45)}
+.kws{position:absolute;left:190px;right:190px;top:910px;text-align:center;font:600 38px/1.3 "Inter",sans-serif;color:#E9E9E9}
+
+</style>
+<div id="root" data-composition-id="fg4" data-width="1080" data-height="1920">
+<div class="bg-dk"></div><div class="dots"></div><div class="dots" id="fg4-ds"><i class="on" id="fg4-d0">1</i><i class="on" id="fg4-d1">2</i><i class="" id="fg4-d2">3</i><i class="" id="fg4-d3">4</i><i class="" id="fg4-d4">5</i></div><div id="fg4-ph" class="ph" style="left:150px;top:400px;width:780px;height:960px"><div class="in"><div class="ch-top"><i>✦</i><div>Tienda Mi Estilo<small>en línea</small></div></div><div class="ch-clip"><div class="ch-body" id="fg4-ph-b"><div id="fg4-b0" class="bu me"><span class="nb"><b>1</b><span>¡Hola! Bienvenida a Tienda Mi Estilo 👋 ¿Qué estás buscando hoy?</span></span></div><div id="fg4-b1" class="bu me"><span class="nb"><b>2</b><span>Blusas desde $35.000 y jeans desde $70.000. Te envío el catálogo.</span></span></div></div></div><div class="ch-in" id="fg4-ph-in"><span class="ph0">Escribe un mensaje…</span></div></div></div><img id="fg4-flw" class="flw" src="assets/brand/flower.svg" alt=""><div id="fg4-tt" class="tt"><span>2. Precios</span></div><p class="sb" id="fg4-sb0">Dos: precios o catálogo.</p>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+tl.from("#fg4-tt span",{opacity:0,x:-40,duration:.25,ease:"power3.out"},0);tl.from("#fg4-b1",{opacity:0,x:140,duration:.3,ease:"back.out(1.6)"},0.25);tl.from("#fg4-d1",{scale:1.6,duration:.3,ease:"back.out(2)"},0.25);tl.set("#fg4-sb0",{opacity:1},0.15);
+tl.set("#fg4-sb0",{opacity:0},1.98);
+
+window.__timelines["fg4"] = tl;
+</script>
+</template>
+</body>
+</html>

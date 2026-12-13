@@ -1,0 +1,3562 @@
+{
+  "ok": false,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "filesScanned": 7
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": false,
+    "errorCount": 61,
+    "warningCount": 3,
+    "infoCount": 16,
+    "findings": [
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 11.255,
+        "selector": "#fd3-ss > div:nth-of-type(2) > div:nth-of-type(2)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 511.14,
+          "top": 480.23,
+          "right": 567.84,
+          "bottom": 573.23,
+          "width": 56.7,
+          "height": 93
+        },
+        "containerSelector": "#fd3-ss > div:nth-of-type(2) > div:nth-of-type(3)",
+        "text": "A",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd3.html",
+        "bbox": {
+          "x": 511.14,
+          "y": 480.23,
+          "width": 56.7,
+          "height": 93
+        },
+        "firstSeen": 9.809,
+        "lastSeen": 12.575,
+        "occurrences": 24,
+        "heldMs": 2766,
+        "times": [
+          9.809,
+          9.935,
+          10.06,
+          10.186,
+          10.312,
+          10.438,
+          10.563,
+          10.689,
+          10.815,
+          10.941,
+          11.066,
+          11.192,
+          11.255,
+          11.318,
+          11.444,
+          11.569,
+          11.695,
+          11.821,
+          11.947,
+          12.072,
+          12.198,
+          12.324,
+          12.45,
+          12.575
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 11.255,
+        "selector": "#fd3-ss > div:nth-of-type(2) > div:nth-of-type(3)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 511.19,
+          "top": 480.23,
+          "right": 567.81,
+          "bottom": 573.23,
+          "width": 56.62,
+          "height": 93
+        },
+        "containerSelector": "#fd3-ss > div:nth-of-type(2) > div:nth-of-type(4)",
+        "text": "B",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd3.html",
+        "bbox": {
+          "x": 511.19,
+          "y": 480.23,
+          "width": 56.62,
+          "height": 93
+        },
+        "firstSeen": 9.809,
+        "lastSeen": 12.575,
+        "occurrences": 24,
+        "heldMs": 2766,
+        "times": [
+          9.809,
+          9.935,
+          10.06,
+          10.186,
+          10.312,
+          10.438,
+          10.563,
+          10.689,
+          10.815,
+          10.941,
+          11.066,
+          11.192,
+          11.255,
+          11.318,
+          11.444,
+          11.569,
+          11.695,
+          11.821,
+          11.947,
+          12.072,
+          12.198,
+          12.324,
+          12.45,
+          12.575
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 11.255,
+        "selector": "#fd3-ss > div:nth-of-type(2) > div:nth-of-type(4)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 512.73,
+          "top": 480.23,
+          "right": 566.25,
+          "bottom": 573.23,
+          "width": 53.52,
+          "height": 93
+        },
+        "containerSelector": "#fd3-ss > div:nth-of-type(2) > div:nth-of-type(5)",
+        "text": "C",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd3.html",
+        "bbox": {
+          "x": 512.73,
+          "y": 480.23,
+          "width": 53.52,
+          "height": 93
+        },
+        "firstSeen": 9.809,
+        "lastSeen": 12.575,
+        "occurrences": 24,
+        "heldMs": 2766,
+        "times": [
+          9.809,
+          9.935,
+          10.06,
+          10.186,
+          10.312,
+          10.438,
+          10.563,
+          10.689,
+          10.815,
+          10.941,
+          11.066,
+          11.192,
+          11.255,
+          11.318,
+          11.444,
+          11.569,
+          11.695,
+          11.821,
+          11.947,
+          12.072,
+          12.198,
+          12.324,
+          12.45,
+          12.575
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 11.255,
+        "selector": "#fd3-ss > div:nth-of-type(2) > div:nth-of-type(5)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 508.86,
+          "top": 480.23,
+          "right": 570.13,
+          "bottom": 573.23,
+          "width": 61.27,
+          "height": 93
+        },
+        "containerSelector": "#fd3-ss > div:nth-of-type(2) > div:nth-of-type(6)",
+        "text": "D",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd3.html",
+        "bbox": {
+          "x": 508.86,
+          "y": 480.23,
+          "width": 61.27,
+          "height": 93
+        },
+        "firstSeen": 9.809,
+        "lastSeen": 12.575,
+        "occurrences": 24,
+        "heldMs": 2766,
+        "times": [
+          9.809,
+          9.935,
+          10.06,
+          10.186,
+          10.312,
+          10.438,
+          10.563,
+          10.689,
+          10.815,
+          10.941,
+          11.066,
+          11.192,
+          11.255,
+          11.318,
+          11.444,
+          11.569,
+          11.695,
+          11.821,
+          11.947,
+          12.072,
+          12.198,
+          12.324,
+          12.45,
+          12.575
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 11.255,
+        "selector": "#fd3-ss > div:nth-of-type(2) > div:nth-of-type(6)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 525.36,
+          "top": 480.23,
+          "right": 553.64,
+          "bottom": 573.23,
+          "width": 28.28,
+          "height": 93
+        },
+        "containerSelector": "#fd3-ss > div:nth-of-type(2) > div:nth-of-type(11)",
+        "text": "1",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd3.html",
+        "bbox": {
+          "x": 525.36,
+          "y": 480.23,
+          "width": 28.28,
+          "height": 93
+        },
+        "firstSeen": 9.809,
+        "lastSeen": 12.575,
+        "occurrences": 24,
+        "heldMs": 2766,
+        "times": [
+          9.809,
+          9.935,
+          10.06,
+          10.186,
+          10.312,
+          10.438,
+          10.563,
+          10.689,
+          10.815,
+          10.941,
+          11.066,
+          11.192,
+          11.255,
+          11.318,
+          11.444,
+          11.569,
+          11.695,
+          11.821,
+          11.947,
+          12.072,
+          12.198,
+          12.324,
+          12.45,
+          12.575
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 11.255,
+        "selector": "#fd3-ss > div:nth-of-type(2) > div:nth-of-type(11)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 517.83,
+          "top": 480.23,
+          "right": 561.16,
+          "bottom": 573.23,
+          "width": 43.33,
+          "height": 93
+        },
+        "containerSelector": "#fd3-ss > div:nth-of-type(2) > div:nth-of-type(16)",
+        "text": "2",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd3.html",
+        "bbox": {
+          "x": 517.83,
+          "y": 480.23,
+          "width": 43.33,
+          "height": 93
+        },
+        "firstSeen": 9.809,
+        "lastSeen": 12.575,
+        "occurrences": 24,
+        "heldMs": 2766,
+        "times": [
+          9.809,
+          9.935,
+          10.06,
+          10.186,
+          10.312,
+          10.438,
+          10.563,
+          10.689,
+          10.815,
+          10.941,
+          11.066,
+          11.192,
+          11.255,
+          11.318,
+          11.444,
+          11.569,
+          11.695,
+          11.821,
+          11.947,
+          12.072,
+          12.198,
+          12.324,
+          12.45,
+          12.575
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 11.255,
+        "selector": "#fd3-ss > div:nth-of-type(2) > div:nth-of-type(16)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 517.75,
+          "top": 480.23,
+          "right": 561.23,
+          "bottom": 573.23,
+          "width": 43.48,
+          "height": 93
+        },
+        "containerSelector": "#fd3-ss > div:nth-of-type(2) > div:nth-of-type(21)",
+        "text": "3",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd3.html",
+        "bbox": {
+          "x": 517.75,
+          "y": 480.23,
+          "width": 43.48,
+          "height": 93
+        },
+        "firstSeen": 9.809,
+        "lastSeen": 12.575,
+        "occurrences": 24,
+        "heldMs": 2766,
+        "times": [
+          9.809,
+          9.935,
+          10.06,
+          10.186,
+          10.312,
+          10.438,
+          10.563,
+          10.689,
+          10.815,
+          10.941,
+          11.066,
+          11.192,
+          11.255,
+          11.318,
+          11.444,
+          11.569,
+          11.695,
+          11.821,
+          11.947,
+          12.072,
+          12.198,
+          12.324,
+          12.45,
+          12.575
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 11.255,
+        "selector": "#fd3-ss > div:nth-of-type(2) > div:nth-of-type(21)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 514.06,
+          "top": 480.23,
+          "right": 564.92,
+          "bottom": 573.23,
+          "width": 50.86,
+          "height": 93
+        },
+        "containerSelector": "#fd3-ss > div:nth-of-type(2) > div:nth-of-type(26)",
+        "text": "4",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd3.html",
+        "bbox": {
+          "x": 514.06,
+          "y": 480.23,
+          "width": 50.86,
+          "height": 93
+        },
+        "firstSeen": 9.809,
+        "lastSeen": 12.575,
+        "occurrences": 24,
+        "heldMs": 2766,
+        "times": [
+          9.809,
+          9.935,
+          10.06,
+          10.186,
+          10.312,
+          10.438,
+          10.563,
+          10.689,
+          10.815,
+          10.941,
+          11.066,
+          11.192,
+          11.255,
+          11.318,
+          11.444,
+          11.569,
+          11.695,
+          11.821,
+          11.947,
+          12.072,
+          12.198,
+          12.324,
+          12.45,
+          12.575
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 11.255,
+        "selector": "#fd3-ss > div:nth-of-type(2) > div:nth-of-type(26)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 517.64,
+          "top": 480.23,
+          "right": 561.34,
+          "bottom": 573.23,
+          "width": 43.7,
+          "height": 93
+        },
+        "containerSelector": "#fd3-ss > div:nth-of-type(2) > div:nth-of-type(31)",
+        "text": "5",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd3.html",
+        "bbox": {
+          "x": 517.64,
+          "y": 480.23,
+          "width": 43.7,
+          "height": 93
+        },
+        "firstSeen": 9.809,
+        "lastSeen": 12.575,
+        "occurrences": 24,
+        "heldMs": 2766,
+        "times": [
+          9.809,
+          9.935,
+          10.06,
+          10.186,
+          10.312,
+          10.438,
+          10.563,
+          10.689,
+          10.815,
+          10.941,
+          11.066,
+          11.192,
+          11.255,
+          11.318,
+          11.444,
+          11.569,
+          11.695,
+          11.821,
+          11.947,
+          12.072,
+          12.198,
+          12.324,
+          12.45,
+          12.575
+        ]
+      },
+      {
+        "code": "clipped_text",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(2)",
+        "message": "Text content is clipped by its own box.",
+        "rect": {
+          "left": 130,
+          "top": 490,
+          "right": 950,
+          "bottom": 566,
+          "width": 820,
+          "height": 76
+        },
+        "text": "A",
+        "fixHint": "Text is 820px x 76px inside 820px x 76px and overflows by up to 8px; increase the text box height to at least ~84px, or allow wrapping with max-width/fitTextFontSize.",
+        "overflow": {
+          "bottom": 8
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 130,
+          "y": 490,
+          "width": 820,
+          "height": 76
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(2)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 511.14,
+          "top": 486.45,
+          "right": 567.84,
+          "bottom": 567.01,
+          "width": 56.7,
+          "height": 80.56
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(2)",
+        "text": "A",
+        "fixHint": "Text is 57px x 81px inside 820px x 76px and overflows by up to 4px; increase the container height to at least ~80px or shrink font-size from 76px to ~72px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 130,
+          "top": 490,
+          "right": 950,
+          "bottom": 566,
+          "width": 820,
+          "height": 76
+        },
+        "overflow": {
+          "top": 3.55
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 511.14,
+          "y": 486.45,
+          "width": 56.7,
+          "height": 80.56
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(2)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 511.14,
+          "top": 480.23,
+          "right": 567.84,
+          "bottom": 573.23,
+          "width": 56.7,
+          "height": 93
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(31)",
+        "text": "A",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 511.14,
+          "y": 480.23,
+          "width": 56.7,
+          "height": 93
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "clipped_text",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(3)",
+        "message": "Text content is clipped by its own box.",
+        "rect": {
+          "left": 130,
+          "top": 490,
+          "right": 950,
+          "bottom": 566,
+          "width": 820,
+          "height": 76
+        },
+        "text": "B",
+        "fixHint": "Text is 820px x 76px inside 820px x 76px and overflows by up to 8px; increase the text box height to at least ~84px, or allow wrapping with max-width/fitTextFontSize.",
+        "overflow": {
+          "bottom": 8
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 130,
+          "y": 490,
+          "width": 820,
+          "height": 76
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(3)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 511.19,
+          "top": 486.45,
+          "right": 567.81,
+          "bottom": 567.01,
+          "width": 56.62,
+          "height": 80.56
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(3)",
+        "text": "B",
+        "fixHint": "Text is 57px x 81px inside 820px x 76px and overflows by up to 4px; increase the container height to at least ~80px or shrink font-size from 76px to ~72px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 130,
+          "top": 490,
+          "right": 950,
+          "bottom": 566,
+          "width": 820,
+          "height": 76
+        },
+        "overflow": {
+          "top": 3.55
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 511.19,
+          "y": 486.45,
+          "width": 56.62,
+          "height": 80.56
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(3)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 511.19,
+          "top": 480.23,
+          "right": 567.81,
+          "bottom": 573.23,
+          "width": 56.63,
+          "height": 93
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(31)",
+        "text": "B",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 511.19,
+          "y": 480.23,
+          "width": 56.63,
+          "height": 93
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "clipped_text",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(4)",
+        "message": "Text content is clipped by its own box.",
+        "rect": {
+          "left": 130,
+          "top": 490,
+          "right": 950,
+          "bottom": 566,
+          "width": 820,
+          "height": 76
+        },
+        "text": "C",
+        "fixHint": "Text is 820px x 76px inside 820px x 76px and overflows by up to 8px; increase the text box height to at least ~84px, or allow wrapping with max-width/fitTextFontSize.",
+        "overflow": {
+          "bottom": 8
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 130,
+          "y": 490,
+          "width": 820,
+          "height": 76
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(4)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 512.73,
+          "top": 486.45,
+          "right": 566.25,
+          "bottom": 567.01,
+          "width": 53.52,
+          "height": 80.56
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(4)",
+        "text": "C",
+        "fixHint": "Text is 54px x 81px inside 820px x 76px and overflows by up to 4px; increase the container height to at least ~80px or shrink font-size from 76px to ~72px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 130,
+          "top": 490,
+          "right": 950,
+          "bottom": 566,
+          "width": 820,
+          "height": 76
+        },
+        "overflow": {
+          "top": 3.55
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 512.73,
+          "y": 486.45,
+          "width": 53.52,
+          "height": 80.56
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(4)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 512.73,
+          "top": 480.23,
+          "right": 566.25,
+          "bottom": 573.23,
+          "width": 53.52,
+          "height": 93
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(31)",
+        "text": "C",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 512.73,
+          "y": 480.23,
+          "width": 53.52,
+          "height": 93
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "clipped_text",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(5)",
+        "message": "Text content is clipped by its own box.",
+        "rect": {
+          "left": 130,
+          "top": 490,
+          "right": 950,
+          "bottom": 566,
+          "width": 820,
+          "height": 76
+        },
+        "text": "D",
+        "fixHint": "Text is 820px x 76px inside 820px x 76px and overflows by up to 8px; increase the text box height to at least ~84px, or allow wrapping with max-width/fitTextFontSize.",
+        "overflow": {
+          "bottom": 8
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 130,
+          "y": 490,
+          "width": 820,
+          "height": 76
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(5)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 508.86,
+          "top": 486.45,
+          "right": 570.13,
+          "bottom": 567.01,
+          "width": 61.27,
+          "height": 80.56
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(5)",
+        "text": "D",
+        "fixHint": "Text is 61px x 81px inside 820px x 76px and overflows by up to 4px; increase the container height to at least ~80px or shrink font-size from 76px to ~72px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 130,
+          "top": 490,
+          "right": 950,
+          "bottom": 566,
+          "width": 820,
+          "height": 76
+        },
+        "overflow": {
+          "top": 3.55
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 508.86,
+          "y": 486.45,
+          "width": 61.27,
+          "height": 80.56
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(5)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 508.86,
+          "top": 480.23,
+          "right": 570.13,
+          "bottom": 573.23,
+          "width": 61.27,
+          "height": 93
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(31)",
+        "text": "D",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 508.86,
+          "y": 480.23,
+          "width": 61.27,
+          "height": 93
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "clipped_text",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(6)",
+        "message": "Text content is clipped by its own box.",
+        "rect": {
+          "left": 130,
+          "top": 490,
+          "right": 950,
+          "bottom": 566,
+          "width": 820,
+          "height": 76
+        },
+        "text": "1",
+        "fixHint": "Text is 820px x 76px inside 820px x 76px and overflows by up to 8px; increase the text box height to at least ~84px, or allow wrapping with max-width/fitTextFontSize.",
+        "overflow": {
+          "bottom": 8
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 130,
+          "y": 490,
+          "width": 820,
+          "height": 76
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(6)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 525.36,
+          "top": 486.45,
+          "right": 553.64,
+          "bottom": 567.01,
+          "width": 28.28,
+          "height": 80.56
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(6)",
+        "text": "1",
+        "fixHint": "Text is 28px x 81px inside 820px x 76px and overflows by up to 4px; increase the container height to at least ~80px or shrink font-size from 76px to ~72px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 130,
+          "top": 490,
+          "right": 950,
+          "bottom": 566,
+          "width": 820,
+          "height": 76
+        },
+        "overflow": {
+          "top": 3.55
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 525.36,
+          "y": 486.45,
+          "width": 28.28,
+          "height": 80.56
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(6)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 525.36,
+          "top": 480.23,
+          "right": 553.64,
+          "bottom": 573.23,
+          "width": 28.28,
+          "height": 93
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(31)",
+        "text": "1",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 525.36,
+          "y": 480.23,
+          "width": 28.28,
+          "height": 93
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "clipped_text",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(7)",
+        "message": "Text content is clipped by its own box.",
+        "rect": {
+          "left": 70,
+          "top": 490,
+          "right": 130,
+          "bottom": 566,
+          "width": 60,
+          "height": 76
+        },
+        "text": "Fecha",
+        "fixHint": "Text is 60px x 76px inside 60px x 76px and overflows by up to 51px; widen the text box to at least ~111px, or allow wrapping with max-width/fitTextFontSize.",
+        "overflow": {
+          "right": 51
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 70,
+          "y": 490,
+          "width": 60,
+          "height": 76
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(7)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 82,
+          "top": 511,
+          "right": 168.33,
+          "bottom": 544,
+          "width": 86.33,
+          "height": 33
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(31)",
+        "text": "Fecha",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 0.44,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 82,
+          "y": 511,
+          "width": 86.33,
+          "height": 33
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(8)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 142,
+          "top": 511,
+          "right": 280.06,
+          "bottom": 544,
+          "width": 138.06,
+          "height": 33
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(31)",
+        "text": "Concepto",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 142,
+          "y": 511,
+          "width": 138.06,
+          "height": 33
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(9)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 372,
+          "top": 511,
+          "right": 447.39,
+          "bottom": 544,
+          "width": 75.39,
+          "height": 33
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(31)",
+        "text": "Cant.",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 372,
+          "y": 511,
+          "width": 75.39,
+          "height": 33
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(10)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 742,
+          "top": 511,
+          "right": 816.55,
+          "bottom": 544,
+          "width": 74.55,
+          "height": 33
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(31)",
+        "text": "Valor",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 742,
+          "y": 511,
+          "width": 74.55,
+          "height": 33
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "clipped_text",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(11)",
+        "message": "Text content is clipped by its own box.",
+        "rect": {
+          "left": 130,
+          "top": 490,
+          "right": 950,
+          "bottom": 566,
+          "width": 820,
+          "height": 76
+        },
+        "text": "2",
+        "fixHint": "Text is 820px x 76px inside 820px x 76px and overflows by up to 8px; increase the text box height to at least ~84px, or allow wrapping with max-width/fitTextFontSize.",
+        "overflow": {
+          "bottom": 8
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 130,
+          "y": 490,
+          "width": 820,
+          "height": 76
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(11)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 517.83,
+          "top": 486.45,
+          "right": 561.16,
+          "bottom": 567.01,
+          "width": 43.33,
+          "height": 80.56
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(11)",
+        "text": "2",
+        "fixHint": "Text is 43px x 81px inside 820px x 76px and overflows by up to 4px; increase the container height to at least ~80px or shrink font-size from 76px to ~72px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 130,
+          "top": 490,
+          "right": 950,
+          "bottom": 566,
+          "width": 820,
+          "height": 76
+        },
+        "overflow": {
+          "top": 3.55
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 517.83,
+          "y": 486.45,
+          "width": 43.33,
+          "height": 80.56
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(11)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 517.83,
+          "top": 480.23,
+          "right": 561.16,
+          "bottom": 573.23,
+          "width": 43.33,
+          "height": 93
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(31)",
+        "text": "2",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 517.83,
+          "y": 480.23,
+          "width": 43.33,
+          "height": 93
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "clipped_text",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-g00",
+        "message": "Text content is clipped by its own box.",
+        "rect": {
+          "left": 840,
+          "top": 490,
+          "right": 1010,
+          "bottom": 566,
+          "width": 170,
+          "height": 76
+        },
+        "text": "10/12/2026",
+        "fixHint": "Text is 170px x 76px inside 170px x 76px and overflows by up to 10px; widen the text box to at least ~180px, or allow wrapping with max-width/fitTextFontSize.",
+        "overflow": {
+          "right": 10
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 840,
+          "y": 490,
+          "width": 170,
+          "height": 76
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-g00",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 852,
+          "top": 510,
+          "right": 1006.83,
+          "bottom": 545,
+          "width": 154.83,
+          "height": 35
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(31)",
+        "text": "10/12/2026",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 0.56,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 852,
+          "y": 510,
+          "width": 154.83,
+          "height": 35
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "clipped_text",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-g01",
+        "message": "Text content is clipped by its own box.",
+        "rect": {
+          "left": 70,
+          "top": 566,
+          "right": 130,
+          "bottom": 642,
+          "width": 60,
+          "height": 76
+        },
+        "text": "Tornillos 2\"",
+        "fixHint": "Text is 60px x 76px inside 60px x 76px and overflows by up to 123px; widen the text box to at least ~183px, or allow wrapping with max-width/fitTextFontSize.",
+        "overflow": {
+          "right": 123
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 70,
+          "y": 566,
+          "width": 60,
+          "height": 76
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "clipped_text",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(16)",
+        "message": "Text content is clipped by its own box.",
+        "rect": {
+          "left": 130,
+          "top": 490,
+          "right": 950,
+          "bottom": 566,
+          "width": 820,
+          "height": 76
+        },
+        "text": "3",
+        "fixHint": "Text is 820px x 76px inside 820px x 76px and overflows by up to 8px; increase the text box height to at least ~84px, or allow wrapping with max-width/fitTextFontSize.",
+        "overflow": {
+          "bottom": 8
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 130,
+          "y": 490,
+          "width": 820,
+          "height": 76
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(16)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 517.75,
+          "top": 486.45,
+          "right": 561.23,
+          "bottom": 567.01,
+          "width": 43.48,
+          "height": 80.56
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(16)",
+        "text": "3",
+        "fixHint": "Text is 43px x 81px inside 820px x 76px and overflows by up to 4px; increase the container height to at least ~80px or shrink font-size from 76px to ~72px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 130,
+          "top": 490,
+          "right": 950,
+          "bottom": 566,
+          "width": 820,
+          "height": 76
+        },
+        "overflow": {
+          "top": 3.55
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 517.75,
+          "y": 486.45,
+          "width": 43.48,
+          "height": 80.56
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(16)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 517.75,
+          "top": 480.23,
+          "right": 561.23,
+          "bottom": 573.23,
+          "width": 43.48,
+          "height": 93
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(31)",
+        "text": "3",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 517.75,
+          "y": 480.23,
+          "width": 43.48,
+          "height": 93
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "clipped_text",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-g10",
+        "message": "Text content is clipped by its own box.",
+        "rect": {
+          "left": 730,
+          "top": 566,
+          "right": 840,
+          "bottom": 642,
+          "width": 110,
+          "height": 76
+        },
+        "text": "10/12/2026",
+        "fixHint": "Text is 110px x 76px inside 110px x 76px and overflows by up to 70px; widen the text box to at least ~180px, or allow wrapping with max-width/fitTextFontSize.",
+        "overflow": {
+          "right": 70
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 730,
+          "y": 566,
+          "width": 110,
+          "height": 76
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "clipped_text",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-g11",
+        "message": "Text content is clipped by its own box.",
+        "rect": {
+          "left": 840,
+          "top": 566,
+          "right": 1010,
+          "bottom": 642,
+          "width": 170,
+          "height": 76
+        },
+        "text": "Pintura blanca, galón",
+        "fixHint": "Text is 170px x 76px inside 170px x 76px and overflows by up to 147px; widen the text box to at least ~317px, or allow wrapping with max-width/fitTextFontSize.",
+        "overflow": {
+          "right": 147
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 840,
+          "y": 566,
+          "width": 170,
+          "height": 76
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "clipped_text",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(21)",
+        "message": "Text content is clipped by its own box.",
+        "rect": {
+          "left": 130,
+          "top": 490,
+          "right": 950,
+          "bottom": 566,
+          "width": 820,
+          "height": 76
+        },
+        "text": "4",
+        "fixHint": "Text is 820px x 76px inside 820px x 76px and overflows by up to 8px; increase the text box height to at least ~84px, or allow wrapping with max-width/fitTextFontSize.",
+        "overflow": {
+          "bottom": 8
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 130,
+          "y": 490,
+          "width": 820,
+          "height": 76
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(21)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 514.06,
+          "top": 486.45,
+          "right": 564.92,
+          "bottom": 567.01,
+          "width": 50.86,
+          "height": 80.56
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(21)",
+        "text": "4",
+        "fixHint": "Text is 51px x 81px inside 820px x 76px and overflows by up to 4px; increase the container height to at least ~80px or shrink font-size from 76px to ~72px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 130,
+          "top": 490,
+          "right": 950,
+          "bottom": 566,
+          "width": 820,
+          "height": 76
+        },
+        "overflow": {
+          "top": 3.55
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 514.06,
+          "y": 486.45,
+          "width": 50.86,
+          "height": 80.56
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(21)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 514.06,
+          "top": 480.23,
+          "right": 564.92,
+          "bottom": 573.23,
+          "width": 50.86,
+          "height": 93
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(31)",
+        "text": "4",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 514.06,
+          "y": 480.23,
+          "width": 50.86,
+          "height": 93
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "clipped_text",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-g21",
+        "message": "Text content is clipped by its own box.",
+        "rect": {
+          "left": 730,
+          "top": 642,
+          "right": 840,
+          "bottom": 718,
+          "width": 110,
+          "height": 76
+        },
+        "text": "Brocha 3\"",
+        "fixHint": "Text is 110px x 76px inside 110px x 76px and overflows by up to 53px; widen the text box to at least ~163px, or allow wrapping with max-width/fitTextFontSize.",
+        "overflow": {
+          "right": 53
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 730,
+          "y": 642,
+          "width": 110,
+          "height": 76
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "clipped_text",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-g23",
+        "message": "Text content is clipped by its own box.",
+        "rect": {
+          "left": 70,
+          "top": 718,
+          "right": 130,
+          "bottom": 794,
+          "width": 60,
+          "height": 76
+        },
+        "text": "$18.000",
+        "fixHint": "Text is 60px x 76px inside 60px x 76px and overflows by up to 78px; widen the text box to at least ~138px, or allow wrapping with max-width/fitTextFontSize.",
+        "overflow": {
+          "right": 78
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 70,
+          "y": 718,
+          "width": 60,
+          "height": 76
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "clipped_text",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(26)",
+        "message": "Text content is clipped by its own box.",
+        "rect": {
+          "left": 130,
+          "top": 490,
+          "right": 950,
+          "bottom": 566,
+          "width": 820,
+          "height": 76
+        },
+        "text": "5",
+        "fixHint": "Text is 820px x 76px inside 820px x 76px and overflows by up to 8px; increase the text box height to at least ~84px, or allow wrapping with max-width/fitTextFontSize.",
+        "overflow": {
+          "bottom": 8
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 130,
+          "y": 490,
+          "width": 820,
+          "height": 76
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(26)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 517.64,
+          "top": 486.45,
+          "right": 561.34,
+          "bottom": 567.01,
+          "width": 43.7,
+          "height": 80.56
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(26)",
+        "text": "5",
+        "fixHint": "Text is 44px x 81px inside 820px x 76px and overflows by up to 4px; increase the container height to at least ~80px or shrink font-size from 76px to ~72px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 130,
+          "top": 490,
+          "right": 950,
+          "bottom": 566,
+          "width": 820,
+          "height": 76
+        },
+        "overflow": {
+          "top": 3.55
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 517.64,
+          "y": 486.45,
+          "width": 43.7,
+          "height": 80.56
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(26)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 517.64,
+          "top": 480.23,
+          "right": 561.34,
+          "bottom": 573.23,
+          "width": 43.7,
+          "height": 93
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(31)",
+        "text": "5",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 517.64,
+          "y": 480.23,
+          "width": 43.7,
+          "height": 93
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "clipped_text",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(31)",
+        "message": "Text content is clipped by its own box.",
+        "rect": {
+          "left": 130,
+          "top": 490,
+          "right": 950,
+          "bottom": 566,
+          "width": 820,
+          "height": 76
+        },
+        "text": "6",
+        "fixHint": "Text is 820px x 76px inside 820px x 76px and overflows by up to 8px; increase the text box height to at least ~84px, or allow wrapping with max-width/fitTextFontSize.",
+        "overflow": {
+          "bottom": 8
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 130,
+          "y": 490,
+          "width": 820,
+          "height": 76
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(31)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 516.05,
+          "top": 486.45,
+          "right": 562.95,
+          "bottom": 567.01,
+          "width": 46.9,
+          "height": 80.56
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(31)",
+        "text": "6",
+        "fixHint": "Text is 47px x 81px inside 820px x 76px and overflows by up to 4px; increase the container height to at least ~80px or shrink font-size from 76px to ~72px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 130,
+          "top": 490,
+          "right": 950,
+          "bottom": 566,
+          "width": 820,
+          "height": 76
+        },
+        "overflow": {
+          "top": 3.55
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 516.05,
+          "y": 486.45,
+          "width": 46.9,
+          "height": 80.56
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "clipped_text",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-g40",
+        "message": "Text content is clipped by its own box.",
+        "rect": {
+          "left": 70,
+          "top": 794,
+          "right": 130,
+          "bottom": 870,
+          "width": 60,
+          "height": 76
+        },
+        "text": "10/12/2026",
+        "fixHint": "Text is 60px x 76px inside 60px x 76px and overflows by up to 120px; widen the text box to at least ~180px, or allow wrapping with max-width/fitTextFontSize.",
+        "overflow": {
+          "right": 120
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 70,
+          "y": 794,
+          "width": 60,
+          "height": 76
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "clipped_text",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-g43",
+        "message": "Text content is clipped by its own box.",
+        "rect": {
+          "left": 730,
+          "top": 794,
+          "right": 840,
+          "bottom": 870,
+          "width": 110,
+          "height": 76
+        },
+        "text": "$8.000",
+        "fixHint": "Text is 110px x 76px inside 110px x 76px and overflows by up to 16px; widen the text box to at least ~126px, or allow wrapping with max-width/fitTextFontSize.",
+        "overflow": {
+          "right": 16
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 730,
+          "y": 794,
+          "width": 110,
+          "height": 76
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(2)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 511.14,
+          "top": 480.23,
+          "right": 567.84,
+          "bottom": 573.23,
+          "width": 56.7,
+          "height": 93
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(3)",
+        "text": "A",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 511.14,
+          "y": 480.23,
+          "width": 56.7,
+          "height": 93
+        },
+        "firstSeen": 12.701,
+        "lastSeen": 17.731,
+        "occurrences": 43,
+        "heldMs": 5030.000000000001,
+        "times": [
+          12.701,
+          12.827,
+          12.953,
+          13.078,
+          13.204,
+          13.33,
+          13.456,
+          13.581,
+          13.707,
+          13.756,
+          13.833,
+          13.959,
+          14.084,
+          14.21,
+          14.336,
+          14.462,
+          14.587,
+          14.713,
+          14.839,
+          14.965,
+          15.091,
+          15.216,
+          15.342,
+          15.468,
+          15.594,
+          15.719,
+          15.845,
+          15.971,
+          16.097,
+          16.222,
+          16.257,
+          16.348,
+          16.474,
+          16.6,
+          16.725,
+          16.851,
+          16.977,
+          17.103,
+          17.228,
+          17.354,
+          17.48,
+          17.606,
+          17.731
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(3)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 511.19,
+          "top": 480.23,
+          "right": 567.81,
+          "bottom": 573.23,
+          "width": 56.62,
+          "height": 93
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(4)",
+        "text": "B",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 511.19,
+          "y": 480.23,
+          "width": 56.62,
+          "height": 93
+        },
+        "firstSeen": 12.701,
+        "lastSeen": 17.731,
+        "occurrences": 43,
+        "heldMs": 5030.000000000001,
+        "times": [
+          12.701,
+          12.827,
+          12.953,
+          13.078,
+          13.204,
+          13.33,
+          13.456,
+          13.581,
+          13.707,
+          13.756,
+          13.833,
+          13.959,
+          14.084,
+          14.21,
+          14.336,
+          14.462,
+          14.587,
+          14.713,
+          14.839,
+          14.965,
+          15.091,
+          15.216,
+          15.342,
+          15.468,
+          15.594,
+          15.719,
+          15.845,
+          15.971,
+          16.097,
+          16.222,
+          16.257,
+          16.348,
+          16.474,
+          16.6,
+          16.725,
+          16.851,
+          16.977,
+          17.103,
+          17.228,
+          17.354,
+          17.48,
+          17.606,
+          17.731
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(4)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 512.73,
+          "top": 480.23,
+          "right": 566.25,
+          "bottom": 573.23,
+          "width": 53.52,
+          "height": 93
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(5)",
+        "text": "C",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 512.73,
+          "y": 480.23,
+          "width": 53.52,
+          "height": 93
+        },
+        "firstSeen": 12.701,
+        "lastSeen": 17.731,
+        "occurrences": 43,
+        "heldMs": 5030.000000000001,
+        "times": [
+          12.701,
+          12.827,
+          12.953,
+          13.078,
+          13.204,
+          13.33,
+          13.456,
+          13.581,
+          13.707,
+          13.756,
+          13.833,
+          13.959,
+          14.084,
+          14.21,
+          14.336,
+          14.462,
+          14.587,
+          14.713,
+          14.839,
+          14.965,
+          15.091,
+          15.216,
+          15.342,
+          15.468,
+          15.594,
+          15.719,
+          15.845,
+          15.971,
+          16.097,
+          16.222,
+          16.257,
+          16.348,
+          16.474,
+          16.6,
+          16.725,
+          16.851,
+          16.977,
+          17.103,
+          17.228,
+          17.354,
+          17.48,
+          17.606,
+          17.731
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(5)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 508.86,
+          "top": 480.23,
+          "right": 570.13,
+          "bottom": 573.23,
+          "width": 61.27,
+          "height": 93
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(6)",
+        "text": "D",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 508.86,
+          "y": 480.23,
+          "width": 61.27,
+          "height": 93
+        },
+        "firstSeen": 12.701,
+        "lastSeen": 17.731,
+        "occurrences": 43,
+        "heldMs": 5030.000000000001,
+        "times": [
+          12.701,
+          12.827,
+          12.953,
+          13.078,
+          13.204,
+          13.33,
+          13.456,
+          13.581,
+          13.707,
+          13.756,
+          13.833,
+          13.959,
+          14.084,
+          14.21,
+          14.336,
+          14.462,
+          14.587,
+          14.713,
+          14.839,
+          14.965,
+          15.091,
+          15.216,
+          15.342,
+          15.468,
+          15.594,
+          15.719,
+          15.845,
+          15.971,
+          16.097,
+          16.222,
+          16.257,
+          16.348,
+          16.474,
+          16.6,
+          16.725,
+          16.851,
+          16.977,
+          17.103,
+          17.228,
+          17.354,
+          17.48,
+          17.606,
+          17.731
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(6)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 525.36,
+          "top": 480.23,
+          "right": 553.64,
+          "bottom": 573.23,
+          "width": 28.28,
+          "height": 93
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(11)",
+        "text": "1",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 525.36,
+          "y": 480.23,
+          "width": 28.28,
+          "height": 93
+        },
+        "firstSeen": 12.701,
+        "lastSeen": 17.731,
+        "occurrences": 43,
+        "heldMs": 5030.000000000001,
+        "times": [
+          12.701,
+          12.827,
+          12.953,
+          13.078,
+          13.204,
+          13.33,
+          13.456,
+          13.581,
+          13.707,
+          13.756,
+          13.833,
+          13.959,
+          14.084,
+          14.21,
+          14.336,
+          14.462,
+          14.587,
+          14.713,
+          14.839,
+          14.965,
+          15.091,
+          15.216,
+          15.342,
+          15.468,
+          15.594,
+          15.719,
+          15.845,
+          15.971,
+          16.097,
+          16.222,
+          16.257,
+          16.348,
+          16.474,
+          16.6,
+          16.725,
+          16.851,
+          16.977,
+          17.103,
+          17.228,
+          17.354,
+          17.48,
+          17.606,
+          17.731
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(11)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 517.83,
+          "top": 480.23,
+          "right": 561.16,
+          "bottom": 573.23,
+          "width": 43.33,
+          "height": 93
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(16)",
+        "text": "2",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 517.83,
+          "y": 480.23,
+          "width": 43.33,
+          "height": 93
+        },
+        "firstSeen": 12.701,
+        "lastSeen": 17.731,
+        "occurrences": 43,
+        "heldMs": 5030.000000000001,
+        "times": [
+          12.701,
+          12.827,
+          12.953,
+          13.078,
+          13.204,
+          13.33,
+          13.456,
+          13.581,
+          13.707,
+          13.756,
+          13.833,
+          13.959,
+          14.084,
+          14.21,
+          14.336,
+          14.462,
+          14.587,
+          14.713,
+          14.839,
+          14.965,
+          15.091,
+          15.216,
+          15.342,
+          15.468,
+          15.594,
+          15.719,
+          15.845,
+          15.971,
+          16.097,
+          16.222,
+          16.257,
+          16.348,
+          16.474,
+          16.6,
+          16.725,
+          16.851,
+          16.977,
+          17.103,
+          17.228,
+          17.354,
+          17.48,
+          17.606,
+          17.731
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(16)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 517.75,
+          "top": 480.23,
+          "right": 561.23,
+          "bottom": 573.23,
+          "width": 43.48,
+          "height": 93
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(21)",
+        "text": "3",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 517.75,
+          "y": 480.23,
+          "width": 43.48,
+          "height": 93
+        },
+        "firstSeen": 12.701,
+        "lastSeen": 17.731,
+        "occurrences": 43,
+        "heldMs": 5030.000000000001,
+        "times": [
+          12.701,
+          12.827,
+          12.953,
+          13.078,
+          13.204,
+          13.33,
+          13.456,
+          13.581,
+          13.707,
+          13.756,
+          13.833,
+          13.959,
+          14.084,
+          14.21,
+          14.336,
+          14.462,
+          14.587,
+          14.713,
+          14.839,
+          14.965,
+          15.091,
+          15.216,
+          15.342,
+          15.468,
+          15.594,
+          15.719,
+          15.845,
+          15.971,
+          16.097,
+          16.222,
+          16.257,
+          16.348,
+          16.474,
+          16.6,
+          16.725,
+          16.851,
+          16.977,
+          17.103,
+          17.228,
+          17.354,
+          17.48,
+          17.606,
+          17.731
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(21)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 514.06,
+          "top": 480.23,
+          "right": 564.92,
+          "bottom": 573.23,
+          "width": 50.86,
+          "height": 93
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(26)",
+        "text": "4",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 514.06,
+          "y": 480.23,
+          "width": 50.86,
+          "height": 93
+        },
+        "firstSeen": 12.701,
+        "lastSeen": 17.731,
+        "occurrences": 43,
+        "heldMs": 5030.000000000001,
+        "times": [
+          12.701,
+          12.827,
+          12.953,
+          13.078,
+          13.204,
+          13.33,
+          13.456,
+          13.581,
+          13.707,
+          13.756,
+          13.833,
+          13.959,
+          14.084,
+          14.21,
+          14.336,
+          14.462,
+          14.587,
+          14.713,
+          14.839,
+          14.965,
+          15.091,
+          15.216,
+          15.342,
+          15.468,
+          15.594,
+          15.719,
+          15.845,
+          15.971,
+          16.097,
+          16.222,
+          16.257,
+          16.348,
+          16.474,
+          16.6,
+          16.725,
+          16.851,
+          16.977,
+          17.103,
+          17.228,
+          17.354,
+          17.48,
+          17.606,
+          17.731
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 13.756,
+        "selector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(26)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 517.64,
+          "top": 480.23,
+          "right": 561.34,
+          "bottom": 573.23,
+          "width": 43.7,
+          "height": 93
+        },
+        "containerSelector": "#fd4-ss > div:nth-of-type(2) > div:nth-of-type(31)",
+        "text": "5",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 517.64,
+          "y": 480.23,
+          "width": 43.7,
+          "height": 93
+        },
+        "firstSeen": 12.701,
+        "lastSeen": 17.731,
+        "occurrences": 43,
+        "heldMs": 5030.000000000001,
+        "times": [
+          12.701,
+          12.827,
+          12.953,
+          13.078,
+          13.204,
+          13.33,
+          13.456,
+          13.581,
+          13.707,
+          13.756,
+          13.833,
+          13.959,
+          14.084,
+          14.21,
+          14.336,
+          14.462,
+          14.587,
+          14.713,
+          14.839,
+          14.965,
+          15.091,
+          15.216,
+          15.342,
+          15.468,
+          15.594,
+          15.719,
+          15.845,
+          15.971,
+          16.097,
+          16.222,
+          16.257,
+          16.348,
+          16.474,
+          16.6,
+          16.725,
+          16.851,
+          16.977,
+          17.103,
+          17.228,
+          17.354,
+          17.48,
+          17.606,
+          17.731
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "warning",
+        "time": 0,
+        "selector": "#fd1-iv > h4:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 200.54,
+          "top": 1024.54,
+          "right": 727.46,
+          "bottom": 1180.44,
+          "width": 526.92,
+          "height": 155.9
+        },
+        "containerSelector": "p.sm",
+        "text": "FERRETERÍA EL TORNILLO",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd1.html",
+        "bbox": {
+          "x": 200.54,
+          "y": 1024.54,
+          "width": 526.92,
+          "height": 155.9
+        },
+        "firstSeen": 0,
+        "lastSeen": 0.126,
+        "occurrences": 2,
+        "heldMs": 126,
+        "times": [
+          0,
+          0.126
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "warning",
+        "time": 3.752,
+        "selector": "#fd2-ph-b",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 188,
+          "top": 962.62,
+          "right": 892,
+          "bottom": 1858.65,
+          "width": 704,
+          "height": 896.03
+        },
+        "containerSelector": "div.ch-clip",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 164,
+          "top": 938.62,
+          "right": 916,
+          "bottom": 1650.62,
+          "width": 752,
+          "height": 712
+        },
+        "overflow": {
+          "bottom": 208.03
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd2.html",
+        "bbox": {
+          "x": 188,
+          "y": 962.62,
+          "width": 704,
+          "height": 896.03
+        },
+        "firstSeen": 3.752,
+        "lastSeen": 8.754,
+        "occurrences": 3,
+        "heldMs": 0,
+        "times": [
+          3.752,
+          6.253,
+          8.754
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "warning",
+        "time": 13.756,
+        "selector": "#fd4-g11",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": 852,
+          "top": 586,
+          "right": 1143.53,
+          "bottom": 621,
+          "width": 291.53,
+          "height": 35
+        },
+        "containerSelector": "#root",
+        "text": "Pintura blanca, galón",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "right": 63.53
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd4.html",
+        "bbox": {
+          "x": 852,
+          "y": 586,
+          "width": 291.53,
+          "height": 35
+        },
+        "firstSeen": 13.756,
+        "lastSeen": 16.257,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.756,
+          16.257
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "info",
+        "time": 0,
+        "selector": "p.sm",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 231.39,
+          "top": 1081.34,
+          "right": 715.67,
+          "bottom": 1213.23,
+          "width": 484.28,
+          "height": 131.89
+        },
+        "containerSelector": "#fd1-iv > div:nth-of-type(1) > span:nth-of-type(2)",
+        "text": "Factura de venta N.º 0458 · 10/12/2026",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd1.html",
+        "bbox": {
+          "x": 231.39,
+          "y": 1081.34,
+          "width": 484.28,
+          "height": 131.89
+        },
+        "firstSeen": 0,
+        "lastSeen": 0,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          0
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 8.754,
+        "selector": "#fd2-r2 > td:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 220,
+          "top": 1243.03,
+          "right": 353.48,
+          "bottom": 1273.03,
+          "width": 133.48,
+          "height": 30
+        },
+        "containerSelector": "#fd2-ph-in",
+        "text": "10/12/2026",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd2.html",
+        "bbox": {
+          "x": 220,
+          "y": 1243.03,
+          "width": 133.48,
+          "height": 30
+        },
+        "firstSeen": 8.754,
+        "lastSeen": 8.754,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          8.754
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 8.754,
+        "selector": "#fd2-r2 > td:nth-of-type(2)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 369.48,
+          "top": 1243.03,
+          "right": 488.56,
+          "bottom": 1273.03,
+          "width": 119.08,
+          "height": 30
+        },
+        "containerSelector": "#fd2-ph-in",
+        "text": "Brocha 3\"",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd2.html",
+        "bbox": {
+          "x": 369.48,
+          "y": 1243.03,
+          "width": 119.08,
+          "height": 30
+        },
+        "firstSeen": 8.754,
+        "lastSeen": 8.754,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          8.754
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 8.754,
+        "selector": "#fd2-r2 > td:nth-of-type(3)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 562.17,
+          "top": 1243.03,
+          "right": 577.86,
+          "bottom": 1273.03,
+          "width": 15.69,
+          "height": 30
+        },
+        "containerSelector": "#fd2-ph-in",
+        "text": "3",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd2.html",
+        "bbox": {
+          "x": 562.17,
+          "y": 1243.03,
+          "width": 15.69,
+          "height": 30
+        },
+        "firstSeen": 8.754,
+        "lastSeen": 8.754,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          8.754
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 8.754,
+        "selector": "#fd2-r2 > td:nth-of-type(4)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 645.19,
+          "top": 1243.03,
+          "right": 742.23,
+          "bottom": 1273.03,
+          "width": 97.05,
+          "height": 30
+        },
+        "containerSelector": "#fd2-ph-in",
+        "text": "$18.000",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd2.html",
+        "bbox": {
+          "x": 645.19,
+          "y": 1243.03,
+          "width": 97.05,
+          "height": 30
+        },
+        "firstSeen": 8.754,
+        "lastSeen": 8.754,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          8.754
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 8.754,
+        "selector": "#fd2-r3 > td:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 220,
+          "top": 1308.91,
+          "right": 353.48,
+          "bottom": 1338.91,
+          "width": 133.48,
+          "height": 30
+        },
+        "containerSelector": "#fd2-ph-in",
+        "text": "10/12/2026",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 0.67,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd2.html",
+        "bbox": {
+          "x": 220,
+          "y": 1308.91,
+          "width": 133.48,
+          "height": 30
+        },
+        "firstSeen": 8.754,
+        "lastSeen": 8.754,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          8.754
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 8.754,
+        "selector": "#fd2-r3 > td:nth-of-type(2)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 369.48,
+          "top": 1293.28,
+          "right": 511.38,
+          "bottom": 1354.53,
+          "width": 141.89,
+          "height": 61.25
+        },
+        "containerSelector": "#fd2-ph-in",
+        "text": "Cinta de enmascarar",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 0.5,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd2.html",
+        "bbox": {
+          "x": 369.48,
+          "y": 1293.28,
+          "width": 141.89,
+          "height": 61.25
+        },
+        "firstSeen": 8.754,
+        "lastSeen": 8.754,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          8.754
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 8.754,
+        "selector": "#fd2-r3 > td:nth-of-type(3)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 562.17,
+          "top": 1308.91,
+          "right": 578.58,
+          "bottom": 1338.91,
+          "width": 16.41,
+          "height": 30
+        },
+        "containerSelector": "#fd2-ph-in",
+        "text": "4",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 0.67,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd2.html",
+        "bbox": {
+          "x": 562.17,
+          "y": 1308.91,
+          "width": 16.41,
+          "height": 30
+        },
+        "firstSeen": 8.754,
+        "lastSeen": 8.754,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          8.754
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 8.754,
+        "selector": "#fd2-r3 > td:nth-of-type(4)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 645.19,
+          "top": 1308.91,
+          "right": 742.61,
+          "bottom": 1338.91,
+          "width": 97.42,
+          "height": 30
+        },
+        "containerSelector": "#fd2-ph-in",
+        "text": "$14.000",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 0.67,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd2.html",
+        "bbox": {
+          "x": 645.19,
+          "y": 1308.91,
+          "width": 97.42,
+          "height": 30
+        },
+        "firstSeen": 8.754,
+        "lastSeen": 8.754,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          8.754
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 8.754,
+        "selector": "#fd2-r4 > td:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 220,
+          "top": 1374.78,
+          "right": 353.48,
+          "bottom": 1404.78,
+          "width": 133.48,
+          "height": 30
+        },
+        "containerSelector": "#fd2 > div:nth-of-type(1) > div:nth-of-type(1)",
+        "text": "10/12/2026",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd2.html",
+        "bbox": {
+          "x": 220,
+          "y": 1374.78,
+          "width": 133.48,
+          "height": 30
+        },
+        "firstSeen": 8.754,
+        "lastSeen": 8.754,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          8.754
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 8.754,
+        "selector": "#fd2-r4 > td:nth-of-type(2)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 369.48,
+          "top": 1374.78,
+          "right": 505.02,
+          "bottom": 1404.78,
+          "width": 135.53,
+          "height": 30
+        },
+        "containerSelector": "#fd2 > div:nth-of-type(1) > div:nth-of-type(1)",
+        "text": "Lija N.º 100",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd2.html",
+        "bbox": {
+          "x": 369.48,
+          "y": 1374.78,
+          "width": 135.53,
+          "height": 30
+        },
+        "firstSeen": 8.754,
+        "lastSeen": 8.754,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          8.754
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 8.754,
+        "selector": "#fd2-r4 > td:nth-of-type(3)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 562.17,
+          "top": 1374.78,
+          "right": 588.69,
+          "bottom": 1404.78,
+          "width": 26.52,
+          "height": 30
+        },
+        "containerSelector": "#fd2 > div:nth-of-type(1) > div:nth-of-type(1)",
+        "text": "10",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd2.html",
+        "bbox": {
+          "x": 562.17,
+          "y": 1374.78,
+          "width": 26.52,
+          "height": 30
+        },
+        "firstSeen": 8.754,
+        "lastSeen": 8.754,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          8.754
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 8.754,
+        "selector": "#fd2-r4 > td:nth-of-type(4)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 645.19,
+          "top": 1374.78,
+          "right": 731.86,
+          "bottom": 1404.78,
+          "width": 86.67,
+          "height": 30
+        },
+        "containerSelector": "#fd2 > div:nth-of-type(1) > div:nth-of-type(1)",
+        "text": "$8.000",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd2.html",
+        "bbox": {
+          "x": 645.19,
+          "y": 1374.78,
+          "width": 86.67,
+          "height": 30
+        },
+        "firstSeen": 8.754,
+        "lastSeen": 8.754,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          8.754
+        ]
+      },
+      {
+        "code": "clipped_text",
+        "severity": "info",
+        "time": 11.255,
+        "selector": "#fd3-ss > div:nth-of-type(2) > div:nth-of-type(2)",
+        "message": "Text content is clipped by its own box.",
+        "rect": {
+          "left": 130,
+          "top": 490,
+          "right": 950,
+          "bottom": 566,
+          "width": 820,
+          "height": 76
+        },
+        "text": "A",
+        "fixHint": "Text is 820px x 76px inside 820px x 76px and overflows by up to 8px; increase the text box height to at least ~84px, or allow wrapping with max-width/fitTextFontSize.",
+        "overflow": {
+          "bottom": 8
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd3.html",
+        "bbox": {
+          "x": 130,
+          "y": 490,
+          "width": 820,
+          "height": 76
+        },
+        "firstSeen": 11.255,
+        "lastSeen": 11.255,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          11.255
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "info",
+        "time": 11.255,
+        "selector": "#fd3-ss > div:nth-of-type(2) > div:nth-of-type(2)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 511.14,
+          "top": 486.45,
+          "right": 567.84,
+          "bottom": 567.01,
+          "width": 56.7,
+          "height": 80.56
+        },
+        "containerSelector": "#fd3-ss > div:nth-of-type(2) > div:nth-of-type(2)",
+        "text": "A",
+        "fixHint": "Text is 57px x 81px inside 820px x 76px and overflows by up to 4px; increase the container height to at least ~80px or shrink font-size from 76px to ~72px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 130,
+          "top": 490,
+          "right": 950,
+          "bottom": 566,
+          "width": 820,
+          "height": 76
+        },
+        "overflow": {
+          "top": 3.55
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd3.html",
+        "bbox": {
+          "x": 511.14,
+          "y": 486.45,
+          "width": 56.7,
+          "height": 80.56
+        },
+        "firstSeen": 11.255,
+        "lastSeen": 11.255,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          11.255
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 11.255,
+        "selector": "#fd3-ss > div:nth-of-type(2) > div:nth-of-type(2)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 511.14,
+          "top": 480.23,
+          "right": 567.84,
+          "bottom": 573.23,
+          "width": 56.7,
+          "height": 93
+        },
+        "containerSelector": "#fd3-ss > div:nth-of-type(2) > div:nth-of-type(31)",
+        "text": "A",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd3.html",
+        "bbox": {
+          "x": 511.14,
+          "y": 480.23,
+          "width": 56.7,
+          "height": 93
+        },
+        "firstSeen": 11.255,
+        "lastSeen": 11.255,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          11.255
+        ]
+      }
+    ],
+    "duration": 22.51,
+    "samples": [
+      1.251,
+      3.752,
+      6.253,
+      8.754,
+      11.255,
+      13.756,
+      16.257,
+      18.758,
+      21.259
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 119,
+    "truncated": true
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      1.251,
+      6.253,
+      11.255,
+      16.257,
+      21.259
+    ],
+    "checked": 93,
+    "passed": 93
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

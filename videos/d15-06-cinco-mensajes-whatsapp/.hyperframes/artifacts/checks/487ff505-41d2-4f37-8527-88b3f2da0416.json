@@ -1,0 +1,682 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "filesScanned": 11
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 1,
+    "infoCount": 14,
+    "findings": [
+      {
+        "code": "content_overlap",
+        "severity": "warning",
+        "time": 32.525,
+        "selector": "#fg9-t",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 409.66,
+          "top": 536,
+          "right": 670.33,
+          "bottom": 602,
+          "width": 260.67,
+          "height": 66
+        },
+        "containerSelector": "#fg9-b",
+        "text": "Comenta",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fg9.html",
+        "bbox": {
+          "x": 409.66,
+          "y": 536,
+          "width": 260.67,
+          "height": 66
+        },
+        "firstSeen": 32.489,
+        "lastSeen": 32.525,
+        "occurrences": 2,
+        "heldMs": 36.000000000001364,
+        "times": [
+          32.489,
+          32.525
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 2.168,
+        "selector": "#fg1-b0 > span:nth-of-type(1) > b:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 342.97,
+          "top": 307,
+          "right": 354.31,
+          "bottom": 341,
+          "width": 11.34,
+          "height": 34
+        },
+        "containerSelector": "#fg1 > div:nth-of-type(1) > div:nth-of-type(1)",
+        "text": "1",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fg1.html",
+        "bbox": {
+          "x": 342.97,
+          "y": 307,
+          "width": 11.34,
+          "height": 34
+        },
+        "firstSeen": 2.168,
+        "lastSeen": 2.168,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          2.168
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 2.168,
+        "selector": "#fg1-b0 > span:nth-of-type(1) > span:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 386.64,
+          "top": 301,
+          "right": 861.19,
+          "bottom": 442.19,
+          "width": 474.55,
+          "height": 141.19
+        },
+        "containerSelector": "#fg1 > div:nth-of-type(1) > div:nth-of-type(1)",
+        "text": "¡Hola! Bienvenida a Tienda Mi Estilo 👋 ¿Qué estás buscando hoy?",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 0.89,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fg1.html",
+        "bbox": {
+          "x": 386.64,
+          "y": 301,
+          "width": 474.55,
+          "height": 141.19
+        },
+        "firstSeen": 2.168,
+        "lastSeen": 2.168,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          2.168
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 2.168,
+        "selector": "#fg1-b1 > span:nth-of-type(1) > b:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 340.25,
+          "top": 511.28,
+          "right": 357.03,
+          "bottom": 545.28,
+          "width": 16.78,
+          "height": 34
+        },
+        "containerSelector": "#fg1-ph > div:nth-of-type(1) > div:nth-of-type(1)",
+        "text": "2",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 0.67,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fg1.html",
+        "bbox": {
+          "x": 340.25,
+          "y": 511.28,
+          "width": 16.78,
+          "height": 34
+        },
+        "firstSeen": 2.168,
+        "lastSeen": 2.168,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          2.168
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 2.168,
+        "selector": "#fg1-b1 > span:nth-of-type(1) > span:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 386.64,
+          "top": 505.28,
+          "right": 826.59,
+          "bottom": 646.47,
+          "width": 439.95,
+          "height": 141.19
+        },
+        "containerSelector": "#fg1-ph > div:nth-of-type(1) > div:nth-of-type(1)",
+        "text": "Blusas desde $35.000 y jeans desde $70.000. Te envío el catálogo.",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 0.22,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fg1.html",
+        "bbox": {
+          "x": 386.64,
+          "y": 505.28,
+          "width": 439.95,
+          "height": 141.19
+        },
+        "firstSeen": 2.168,
+        "lastSeen": 2.168,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          2.168
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 2.168,
+        "selector": "#fg1-ph-b",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 188,
+          "top": 280,
+          "right": 892,
+          "bottom": 1233.31,
+          "width": 704,
+          "height": 953.31
+        },
+        "containerSelector": "#fg1-ph > div:nth-of-type(1) > div:nth-of-type(2)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 164,
+          "top": 536,
+          "right": 916,
+          "bottom": 1228,
+          "width": 752,
+          "height": 692
+        },
+        "overflow": {
+          "top": 256,
+          "bottom": 5.31
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fg1.html",
+        "bbox": {
+          "x": 188,
+          "y": 280,
+          "width": 704,
+          "height": 953.31
+        },
+        "firstSeen": 2.168,
+        "lastSeen": 2.168,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          2.168
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15.178,
+        "selector": "#fg6-b0 > span:nth-of-type(1) > b:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 342.97,
+          "top": 467,
+          "right": 354.31,
+          "bottom": 501,
+          "width": 11.34,
+          "height": 34
+        },
+        "containerSelector": "#fg6-ph > div:nth-of-type(1) > div:nth-of-type(1)",
+        "text": "1",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fg6.html",
+        "bbox": {
+          "x": 342.97,
+          "y": 467,
+          "width": 11.34,
+          "height": 34
+        },
+        "firstSeen": 15.178,
+        "lastSeen": 15.178,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15.178
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15.178,
+        "selector": "#fg6-b0 > span:nth-of-type(1) > span:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 386.64,
+          "top": 461,
+          "right": 861.19,
+          "bottom": 602.19,
+          "width": 474.55,
+          "height": 141.19
+        },
+        "containerSelector": "#fg6-ph > div:nth-of-type(1) > div:nth-of-type(1)",
+        "text": "¡Hola! Bienvenida a Tienda Mi Estilo 👋 ¿Qué estás buscando hoy?",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 0.56,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fg6.html",
+        "bbox": {
+          "x": 386.64,
+          "y": 461,
+          "width": 474.55,
+          "height": 141.19
+        },
+        "firstSeen": 15.178,
+        "lastSeen": 15.178,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15.178
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 15.178,
+        "selector": "#fg6-ph-b",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 188,
+          "top": 440,
+          "right": 892,
+          "bottom": 1237.13,
+          "width": 704,
+          "height": 797.13
+        },
+        "containerSelector": "#fg6-ph > div:nth-of-type(1) > div:nth-of-type(2)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 164,
+          "top": 536,
+          "right": 916,
+          "bottom": 1228,
+          "width": 752,
+          "height": 692
+        },
+        "overflow": {
+          "top": 96,
+          "bottom": 9.13
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fg6.html",
+        "bbox": {
+          "x": 188,
+          "y": 440,
+          "width": 704,
+          "height": 797.13
+        },
+        "firstSeen": 15.178,
+        "lastSeen": 15.178,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15.178
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 19.515,
+        "selector": "#fg7-b0 > span:nth-of-type(1) > b:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 342.97,
+          "top": 307,
+          "right": 354.31,
+          "bottom": 341,
+          "width": 11.34,
+          "height": 34
+        },
+        "containerSelector": "#fg7 > div:nth-of-type(1) > div:nth-of-type(1)",
+        "text": "1",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fg7.html",
+        "bbox": {
+          "x": 342.97,
+          "y": 307,
+          "width": 11.34,
+          "height": 34
+        },
+        "firstSeen": 19.515,
+        "lastSeen": 19.515,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          19.515
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 19.515,
+        "selector": "#fg7-b0 > span:nth-of-type(1) > span:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 386.64,
+          "top": 301,
+          "right": 861.19,
+          "bottom": 442.19,
+          "width": 474.55,
+          "height": 141.19
+        },
+        "containerSelector": "#fg7-d0",
+        "text": "¡Hola! Bienvenida a Tienda Mi Estilo 👋 ¿Qué estás buscando hoy?",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 0.89,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fg7.html",
+        "bbox": {
+          "x": 386.64,
+          "y": 301,
+          "width": 474.55,
+          "height": 141.19
+        },
+        "firstSeen": 19.515,
+        "lastSeen": 19.515,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          19.515
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 19.515,
+        "selector": "#fg7-b1 > span:nth-of-type(1) > b:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 340.25,
+          "top": 511.28,
+          "right": 357.03,
+          "bottom": 545.28,
+          "width": 16.78,
+          "height": 34
+        },
+        "containerSelector": "#fg7-ph > div:nth-of-type(1) > div:nth-of-type(1)",
+        "text": "2",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 0.67,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fg7.html",
+        "bbox": {
+          "x": 340.25,
+          "y": 511.28,
+          "width": 16.78,
+          "height": 34
+        },
+        "firstSeen": 19.515,
+        "lastSeen": 19.515,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          19.515
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 19.515,
+        "selector": "#fg7-b1 > span:nth-of-type(1) > span:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 386.64,
+          "top": 505.28,
+          "right": 826.59,
+          "bottom": 646.47,
+          "width": 439.95,
+          "height": 141.19
+        },
+        "containerSelector": "#fg7-ph > div:nth-of-type(1) > div:nth-of-type(1)",
+        "text": "Blusas desde $35.000 y jeans desde $70.000. Te envío el catálogo.",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 0.22,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fg7.html",
+        "bbox": {
+          "x": 386.64,
+          "y": 505.28,
+          "width": 439.95,
+          "height": 141.19
+        },
+        "firstSeen": 19.515,
+        "lastSeen": 19.515,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          19.515
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 19.515,
+        "selector": "#fg7-ph-b",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 188,
+          "top": 280,
+          "right": 892,
+          "bottom": 1233.31,
+          "width": 704,
+          "height": 953.31
+        },
+        "containerSelector": "#fg7-ph > div:nth-of-type(1) > div:nth-of-type(2)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 164,
+          "top": 536,
+          "right": 916,
+          "bottom": 1228,
+          "width": 752,
+          "height": 692
+        },
+        "overflow": {
+          "top": 256,
+          "bottom": 5.31
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fg7.html",
+        "bbox": {
+          "x": 188,
+          "y": 280,
+          "width": 704,
+          "height": 953.31
+        },
+        "firstSeen": 19.515,
+        "lastSeen": 19.515,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          19.515
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 32.525,
+        "selector": "#fg9-b",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -394.96,
+          "top": 555.89,
+          "right": 1474.96,
+          "bottom": 954.11,
+          "width": 1869.91,
+          "height": 398.22
+        },
+        "containerSelector": "#fg9 > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "left": 394.96,
+          "right": 394.96
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fg9.html",
+        "bbox": {
+          "x": -394.96,
+          "y": 555.89,
+          "width": 1869.91,
+          "height": 398.22
+        },
+        "firstSeen": 32.525,
+        "lastSeen": 32.525,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          32.525
+        ]
+      }
+    ],
+    "duration": 39.03,
+    "samples": [
+      2.168,
+      6.505,
+      10.842,
+      15.178,
+      19.515,
+      23.852,
+      28.188,
+      32.525,
+      36.862
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 15,
+    "truncated": false
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 2,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 1.05:1; WCAG AA requires 3:1.",
+        "text": "¡Hola! Bienvenida a Tienda Mi Estilo 👋 ¿Qué estás",
+        "fg": "rgb(31,31,31)",
+        "bg": "rgb(35,35,35)",
+        "ratio": 1.05,
+        "requiredRatio": 3,
+        "suggestedColor": "rgb(109,109,109)",
+        "large": true,
+        "selector": "div > div:nth-of-type(1) > div > div:nth-of-type(3) > div > div:nth-of-type(2) > div > div:nth-of-type(1) > span > span",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fg1.html",
+        "bbox": {
+          "x": 386.640625,
+          "y": 300,
+          "width": 481.359375,
+          "height": 144.28125
+        },
+        "time": 2.168,
+        "times": [
+          2.168
+        ]
+      },
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 1.05:1; WCAG AA requires 3:1.",
+        "text": "¡Hola! Bienvenida a Tienda Mi Estilo 👋 ¿Qué estás",
+        "fg": "rgb(31,31,31)",
+        "bg": "rgb(35,35,35)",
+        "ratio": 1.05,
+        "requiredRatio": 3,
+        "suggestedColor": "rgb(109,109,109)",
+        "large": true,
+        "selector": "div > div:nth-of-type(7) > div > div:nth-of-type(4) > div > div:nth-of-type(2) > div > div:nth-of-type(1) > span > span",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fg7.html",
+        "bbox": {
+          "x": 386.640625,
+          "y": 300,
+          "width": 481.359375,
+          "height": 144.28125
+        },
+        "time": 19.515,
+        "times": [
+          19.515
+        ]
+      }
+    ],
+    "enabled": true,
+    "samples": [
+      2.168,
+      10.842,
+      19.515,
+      28.188,
+      36.862
+    ],
+    "checked": 59,
+    "passed": 57
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}
