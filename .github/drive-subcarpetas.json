@@ -19,5 +19,9 @@
   "ia-oficina": "17 Video · Serie ¿Y esa vaina como pa qué? Cap. 1",
   "ia-propia": "18 Video · Tu propia IA",
   "referidos-pascal": "19 Video · Referidos",
-  "pwa-que-es": "24 Video · Qué es una PWA"
+  "pwa-que-es": "24 Video · Qué es una PWA",
+  "d14-01-truco-preguntas": "Semana 14-20 dic/01 Lun 0700 Truco 1 Preguntas antes",
+  "d14-02-maps-gemini": "Semana 14-20 dic/02 Lun 1230 Google Maps con Gemini",
+  "d14-03-no-compres-chatbot": "Semana 14-20 dic/03 Lun 1930 No compres un chatbot",
+  "_semana": "Los videos de la semana del 14 al 20 de diciembre van en Semana 14-20 dic/NN Día Hora Título (ruta con /)."
 }

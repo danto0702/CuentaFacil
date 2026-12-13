@@ -89,7 +89,26 @@ def list_children(svc, parent, extra=""):
             return items
 
 
+def find_or_create_path(svc, root, path, project):
+    """Walk a mapping like "Semana 14-20 dic/01 Lun 0700 ..." from the root, creating missing folders."""
+    folder_q = f" and mimeType = '{FOLDER_MIME}'"
+    parent, created_any, parts = root, False, [p for p in path.split("/") if p]
+    for i, part in enumerate(parts):
+        found = list_children(svc, parent, folder_q + f" and name = '{q(part)}'")
+        if found:
+            parent = found[0]["id"]
+            continue
+        body = {"name": part, "mimeType": FOLDER_MIME, "parents": [parent]}
+        if i == len(parts) - 1:
+            body["appProperties"] = {APP_KEY: project}
+        parent = svc.files().create(body=body, fields="id").execute()["id"]
+        created_any = True
+    return parent, path, created_any
+
+
 def find_or_create_subfolder(svc, root, project, mapping):
+    if "/" in mapping.get(project, ""):
+        return find_or_create_path(svc, root, mapping[project], project)
     folder_q = f" and mimeType = '{FOLDER_MIME}'"
     tagged = list_children(
         svc,

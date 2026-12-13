@@ -1,0 +1,6 @@
+a1|P|Deja de escribirle así a chat yi pi tí.|Deja de escribirle así a ChatGPT.
+a2|P|Si le pides: «hazme un plan de ventas», te da algo genérico, que le sirve a cualquiera... y a nadie.|Si le pides "hazme un plan de ventas", te da algo genérico que le sirve a cualquiera… y a nadie.
+a3|P|Agrega esta frase al final:|Agrega esta frase al final:
+a4|P|«Antes de responder, hazme tres preguntas.»|"Antes de responder, hazme tres preguntas."
+a5|P|Ahora te pregunta qué vendes, a quién, y cuánto quieres vender. Y la respuesta sí es para ti.|Ahora te pregunta qué vendes, a quién y cuánto quieres vender. Y la respuesta sí es para ti.
+a6|P|Guárdalo. Mañana, truco número dos.|Guárdalo. Mañana, truco número dos.

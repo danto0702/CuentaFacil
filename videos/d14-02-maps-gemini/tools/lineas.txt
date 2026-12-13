@@ -1,0 +1,8 @@
+b1|P|Si tu negocio no sale en Google Maps, te estás perdiendo clientes.|Si tu negocio no sale en Google Maps, te estás perdiendo clientes.
+b2|P|Cuando alguien busca «panadería cerca de mí», ve fichas con fotos, horario y reseñas. Así dejas la tuya lista, en tres pasos.|Cuando alguien busca "panadería cerca de mí", ve fichas con fotos, horario y reseñas. Así dejas la tuya lista en tres pasos.
+b3|P|Uno: entra a tu Perfil de Empresa de Google, y revisa nombre, horario, teléfono y dirección. Que no falte nada.|Uno: entra a tu Perfil de Empresa de Google y revisa nombre, horario, teléfono y dirección. Que no falte nada.
+b4|P|Dos: pídele a yémini la descripción.|Dos: pídele a Gemini la descripción.
+b5|P|Por ejemplo: «Escribe la descripción de una panadería de barrio, cálida, en seiscientos caracteres, con lo que nos hace distintos.»|Por ejemplo: "Escribe la descripción de una panadería de barrio, cálida, en 600 caracteres, con lo que nos hace distintos."
+b6|P|Y que te ayude a responder cada reseña, buena o mala.|Y que te ayude a responder cada reseña, buena o mala.
+b7|P|Tres: sube fotos reales del local y de tus productos, y renuévalas cada mes.|Tres: sube fotos reales del local y de tus productos, y renuévalas cada mes.
+b8|P|Comenta «maps», y te paso los textos que uso para la descripción y las respuestas.|Comenta MAPS y te paso los textos que uso para la descripción y las respuestas.
