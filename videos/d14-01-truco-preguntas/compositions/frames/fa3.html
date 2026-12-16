@@ -72,14 +72,14 @@
 
 </style>
 <div id="root" data-composition-id="fa3" data-width="1080" data-height="1920">
-<div class="bg-dk"></div><div class="dots"></div><div id="fa3-ph" class="ph" style="left:170px;top:380px;width:740px;height:980px"><div class="in"><div class="ch-top"><i>✦</i><div>Asistente IA<small>en línea</small></div></div><div class="ch-clip"><div class="ch-body" id="fa3-ph-b"></div></div><div class="ch-in" id="fa3-ph-in"><span>Hazme un plan de ventas.&nbsp;</span><i class="cur" id="fa3-cu"></i></div></div></div><img id="fa3-flw" class="flw" src="assets/brand/flower.svg" alt=""><div id="fa3-tt" class="tt"><span>Antes de responder, hazme 3 preguntas</span></div><p class="sb" id="fa3-c0">Agrega esta frase al final:</p>
+<div class="bg-dk"></div><div class="dots"></div><div id="fa3-ph" class="ph" style="left:170px;top:380px;width:740px;height:980px"><div class="in"><div class="ch-top"><i>✦</i><div>Asistente IA<small>en línea</small></div></div><div class="ch-clip"><div class="ch-body" id="fa3-ph-b"></div></div><div class="ch-in" id="fa3-ph-in"><span>Hazme un plan de ventas.&nbsp;</span><i class="cur" id="fa3-cu"></i></div></div></div><img id="fa3-flw" class="flw" src="assets/brand/flower.svg" alt=""><div id="fa3-tt" class="tt"><span>Antes de responder, hazme 3 preguntas</span></div><p class="sb" id="fa3-sb0">Agrega esta frase al final:</p>
 </div>
 <script>
 const tl = gsap.timeline({ paused: true });
 tl.from("#fa3-tt",{opacity:0,y:-40,duration:.3,ease:"power3.out"},0);
 tl.from("#fa3-ph",{y:700,duration:.45,ease:"power3.out"},0);
-tl.to("#fa3-cu",{opacity:0,duration:.3,yoyo:true,repeat:4,ease:"steps(1)"},.3);tl.set("#fa3-c0",{opacity:1},0.15);
-tl.set("#fa3-c0",{opacity:0},1.76);
+tl.to("#fa3-cu",{opacity:0,duration:.3,yoyo:true,repeat:4,ease:"steps(1)"},.3);tl.set("#fa3-sb0",{opacity:1},0.15);
+tl.set("#fa3-sb0",{opacity:0},1.76);
 
 window.__timelines["fa3"] = tl;
 </script>

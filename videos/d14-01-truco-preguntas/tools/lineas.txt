@@ -4,3 +4,4 @@ a3|P|Agrega esta frase al final:|Agrega esta frase al final:
 a4|P|«Antes de responder, hazme tres preguntas.»|"Antes de responder, hazme tres preguntas."
 a5|P|Ahora te pregunta qué vendes, a quién, y cuánto quieres vender. Y la respuesta sí es para ti.|Ahora te pregunta qué vendes, a quién y cuánto quieres vender. Y la respuesta sí es para ti.
 a6|P|Guárdalo. Mañana, truco número dos.|Guárdalo. Mañana, truco número dos.
+c|P|Si quieres que te ayudemos a sacarle provecho a la IA en tu negocio, entra a pascalia punto lat, o escanea el código.|Si quieres que te ayudemos a sacarle provecho a la IA en tu negocio, entra a pascalia.lat o escanea el código.

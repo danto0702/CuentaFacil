@@ -4,3 +4,4 @@ e3|P|Pega las obligaciones de tu contrato y, debajo, lo que hiciste en el mes, a
 e4|P|Pídele: «Arma el informe de actividades organizado por obligación, en lenguaje formal, sin agregar nada que yo no haya escrito.»|Pídele: "Arma el informe de actividades organizado por obligación, en lenguaje formal, sin agregar nada que yo no haya escrito."
 e5|P|Léelo completo, y ajusta lo que haga falta antes de firmarlo.|Léelo completo y ajusta lo que haga falta antes de firmarlo.
 e6|P|Si quieres que el informe te salga por WhatsApp, eso hace Cuenta Fácil. Comenta «cuenta», y te paso el enlace.|Si quieres que el informe te salga por WhatsApp, eso hace CuentaFácil. Comenta CUENTA y te paso el enlace.
+c|P|Si quieres que te ayudemos a armar tus informes de actividades en minutos, entra a pascalia punto lat, o escanea el código.|Si quieres que te ayudemos a armar tus informes de actividades en minutos, entra a pascalia.lat o escanea el código.

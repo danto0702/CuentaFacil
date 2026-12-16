@@ -104,5 +104,7 @@ tl.from("#X-ki0,#X-ki1,#X-ki2",{{scale:0,duration:.25,stagger:.15,ease:"back.out
 tl.from("#X-q",{{opacity:0,scale:.7,duration:.35,ease:"back.out(2)"}},{at(s, d, .2)});
 tl.from("#X-hp",{{opacity:0,y:40,duration:.3,ease:"back.out(2)"}},{at(s, d, .6)});'''))
 
+S.append(sm.contact(pascal=False))
+
 if __name__ == '__main__':
     P.build(S)

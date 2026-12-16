@@ -1,0 +1,248 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "filesScanned": 9
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 1,
+    "infoCount": 3,
+    "findings": [
+      {
+        "code": "escaped_container",
+        "severity": "warning",
+        "time": 23.983,
+        "selector": "#fc-ray",
+        "message": "Positioned element renders far outside its offset parent — its coordinates were likely computed in a different frame (canvas/viewport pixels).",
+        "rect": {
+          "left": -987.11,
+          "top": -720.71,
+          "right": 2067.11,
+          "bottom": 2333.5,
+          "width": 3054.21,
+          "height": 3054.21
+        },
+        "containerSelector": "#fc > div:nth-of-type(1)",
+        "text": "",
+        "fixHint": "Compute left/top in the offset parent's frame (subtract its rect), or mark intentional placement with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fc.html",
+        "bbox": {
+          "x": -987.11,
+          "y": -720.71,
+          "width": 3054.21,
+          "height": 3054.21
+        },
+        "firstSeen": 23.983,
+        "lastSeen": 27.181,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          23.983,
+          27.181
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 4.797,
+        "selector": "#fa2-m1",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 398.47,
+          "top": 424.24,
+          "right": 848,
+          "bottom": 469.24,
+          "width": 449.53,
+          "height": 45
+        },
+        "containerSelector": "#fa2-ph > div:nth-of-type(1) > div:nth-of-type(1)",
+        "text": "Hazme un plan de ventas",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fa2.html",
+        "bbox": {
+          "x": 398.47,
+          "y": 424.24,
+          "width": 449.53,
+          "height": 45
+        },
+        "firstSeen": 4.797,
+        "lastSeen": 4.797,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          4.797
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 4.797,
+        "selector": "#fa2-ph-b",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 208,
+          "top": 403.24,
+          "right": 872,
+          "bottom": 1128.46,
+          "width": 664,
+          "height": 725.22
+        },
+        "containerSelector": "#fa2-ph > div:nth-of-type(1) > div:nth-of-type(2)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 184,
+          "top": 516,
+          "right": 896,
+          "bottom": 1228,
+          "width": 712,
+          "height": 712
+        },
+        "overflow": {
+          "top": 112.76
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fa2.html",
+        "bbox": {
+          "x": 208,
+          "y": 403.24,
+          "width": 664,
+          "height": 725.22
+        },
+        "firstSeen": 4.797,
+        "lastSeen": 4.797,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          4.797
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 20.786,
+        "selector": "#fc-ray",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -768.88,
+          "top": -502.49,
+          "right": 1848.88,
+          "bottom": 2115.27,
+          "width": 2617.76,
+          "height": 2617.76
+        },
+        "containerSelector": "#fc > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "left": 768.88,
+          "right": 768.88,
+          "top": 502.49,
+          "bottom": 195.27
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fc.html",
+        "bbox": {
+          "x": -768.88,
+          "y": -502.49,
+          "width": 2617.76,
+          "height": 2617.76
+        },
+        "firstSeen": 20.786,
+        "lastSeen": 27.181,
+        "occurrences": 3,
+        "heldMs": 0,
+        "times": [
+          20.786,
+          23.983,
+          27.181
+        ]
+      }
+    ],
+    "duration": 28.78,
+    "samples": [
+      1.599,
+      4.797,
+      7.994,
+      11.192,
+      14.39,
+      17.588,
+      20.786,
+      23.983,
+      27.181
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 4,
+    "truncated": false
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      1.599,
+      7.994,
+      14.39,
+      20.786,
+      27.181
+    ],
+    "checked": 31,
+    "passed": 31
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

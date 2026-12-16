@@ -6,3 +6,4 @@ b5|P|Por ejemplo: «Escribe la descripción de una panadería de barrio, cálida
 b6|P|Y que te ayude a responder cada reseña, buena o mala.|Y que te ayude a responder cada reseña, buena o mala.
 b7|P|Tres: sube fotos reales del local y de tus productos, y renuévalas cada mes.|Tres: sube fotos reales del local y de tus productos, y renuévalas cada mes.
 b8|P|Comenta «maps», y te paso los textos que uso para la descripción y las respuestas.|Comenta MAPS y te paso los textos que uso para la descripción y las respuestas.
+c|P|Si quieres que te ayudemos a dejar tu negocio bien presentado en Google Maps, entra a pascalia punto lat, o escanea el código.|Si quieres que te ayudemos a dejar tu negocio bien presentado en Google Maps, entra a pascalia.lat o escanea el código.

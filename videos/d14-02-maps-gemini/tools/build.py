@@ -142,5 +142,7 @@ tl.from("#X-b",{{opacity:0,scale:2.2,duration:.35,ease:"power4.in"}},.3);
 tl.from("#X-s",{{opacity:0,y:30,duration:.3}},{at(s, d, .3)});
 tl.from("#X-u",{{opacity:0,scale:0,duration:.35,ease:"back.out(2.5)"}},{at(s, d, .5)});'''))
 
+S.append(sm.contact(pascal=False))
+
 if __name__ == '__main__':
     P.build(S)
