@@ -6,7 +6,7 @@ Usage: subir_videos_drive.py [--dry-run] FILE.mp4 [FILE.mp4 ...]
 
 Env: GDRIVE_CLIENT_ID, GDRIVE_CLIENT_SECRET, GDRIVE_REFRESH_TOKEN (OAuth of
 the Drive owner, scope drive) and DRIVE_ROOT_ID (the "Plan de difusión"
-folder). Each video is stored as "video.mp4" in its subfolder; if one already
+folder). Each video is stored as "video.mp4" in its subfolder ("video-horizontal.mp4" for renders/*-horizontal.mp4); if one already
 exists it gets a new revision, unless the content is identical (md5).
 """
 
@@ -20,6 +20,11 @@ from pathlib import Path
 FOLDER_MIME = "application/vnd.google-apps.folder"
 APP_KEY = "pascalia_project"
 VIDEO_NAME = "video.mp4"
+HORIZONTAL_NAME = "video-horizontal.mp4"  # renders/*-horizontal.mp4 (16:9 para YouTube)
+
+
+def drive_name(path):
+    return HORIZONTAL_NAME if path.endswith("-horizontal.mp4") else VIDEO_NAME
 MAP_FILE = Path(__file__).resolve().parent.parent / "drive-subcarpetas.json"
 PATH_RE = re.compile(r"^videos/([^/]+)/renders/[^/]+\.mp4$")
 
@@ -42,7 +47,8 @@ def q(value):
 
 
 def plan(paths):
-    """Group the given paths by project; keep the newest file per project."""
+    """Group the given paths by (project, Drive name); keep the newest file of each, so a project's vertical video and
+    its horizontal version (renders/*-horizontal.mp4) both go up."""
     by_project = {}
     for p in paths:
         proj = project_of(p)
@@ -52,9 +58,10 @@ def plan(paths):
         if not os.path.isfile(p):
             print(f"Ignorado (no existe en esta versión): {p}")
             continue
-        prev = by_project.get(proj)
+        key = (proj, drive_name(p))
+        prev = by_project.get(key)
         if prev is None or os.path.getmtime(p) >= os.path.getmtime(prev):
-            by_project[proj] = p
+            by_project[key] = p
     return by_project
 
 
@@ -142,8 +149,9 @@ def find_or_create_subfolder(svc, root, project, mapping):
 def upload(svc, folder_id, path):
     from googleapiclient.http import MediaFileUpload
 
+    name = drive_name(path)
     existing = list_children(
-        svc, folder_id, f" and name = '{VIDEO_NAME}' and mimeType != '{FOLDER_MIME}'"
+        svc, folder_id, f" and name = '{name}' and mimeType != '{FOLDER_MIME}'"
     )
     local_md5 = md5(path)
     if existing and existing[0].get("md5Checksum") == local_md5:
@@ -154,7 +162,7 @@ def upload(svc, folder_id, path):
         verb = "actualizado (nueva versión)"
     else:
         req = svc.files().create(
-            body={"name": VIDEO_NAME, "parents": [folder_id]}, media_body=media, fields="id"
+            body={"name": name, "parents": [folder_id]}, media_body=media, fields="id"
         )
         verb = "subido"
     done = None
@@ -174,9 +182,9 @@ def main(argv):
         print("No hay videos nuevos para subir.")
         return 0
     if dry:
-        for proj, p in todo.items():
+        for (proj, _), p in todo.items():
             dest = mapping.get(proj, "(subcarpeta nueva «NN Video · " + proj + "»)")
-            print(f"[simulación] {p} -> {dest}/{VIDEO_NAME}")
+            print(f"[simulación] {p} -> {dest}/{drive_name(p)}")
         return 0
     missing = [v for v in ("GDRIVE_CLIENT_ID", "GDRIVE_CLIENT_SECRET", "GDRIVE_REFRESH_TOKEN", "DRIVE_ROOT_ID") if not os.environ.get(v)]
     if missing:
@@ -184,12 +192,12 @@ def main(argv):
         return 0
     svc = drive_service()
     root = os.environ["DRIVE_ROOT_ID"]
-    for proj, p in todo.items():
+    for (proj, _), p in todo.items():
         folder_id, name, created = find_or_create_subfolder(svc, root, proj, mapping)
         if created:
             print(f"Subcarpeta creada: {name}")
         size = os.path.getsize(p) / 1e6
-        print(f"{p} ({size:.1f} MB) -> {name}/{VIDEO_NAME}")
+        print(f"{p} ({size:.1f} MB) -> {name}/{drive_name(p)}")
         print(f"  {upload(svc, folder_id, p)}")
     return 0
 

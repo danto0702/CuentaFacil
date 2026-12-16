@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es-CO">
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+<style>
+
+@font-face{font-family:"Montserrat";font-weight:700;src:url("assets/fonts/montserrat-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"Montserrat";font-weight:800;src:url("assets/fonts/montserrat-latin-800-normal.woff2") format("woff2")}
+@font-face{font-family:"Inter";font-weight:500;src:url("assets/fonts/inter-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Inter";font-weight:600;src:url("assets/fonts/inter-latin-600-normal.woff2") format("woff2")}
+
+#root{position:absolute;inset:0;overflow:hidden}
+
+#root{font-family:"Inter",sans-serif;color:#fff}
+.bg-dk{position:absolute;inset:0;background:radial-gradient(90% 55% at 50% 38%,#2C2C2C 0%,#1F1F1F 55%,#141414 100%)}
+.bg-lt{position:absolute;inset:0;background:linear-gradient(180deg,#1F1F1F 0 330px,#E9E9E9 330px)}
+.bg-cr{position:absolute;inset:0;background:linear-gradient(180deg,#1F1F1F 0 330px,#FFF8E1 330px)}
+.dots{position:absolute;inset:0;background-image:radial-gradient(rgba(255,193,7,.09) 2px,transparent 2px);background-size:44px 44px}
+.flw{position:absolute;right:46px;top:52px;width:84px;height:84px}
+.tt{position:absolute;left:60px;right:150px;top:120px;display:flex;justify-content:flex-start}
+.tt span{display:inline-block;padding:18px 28px;border-radius:22px;background:#1F1F1F;box-shadow:inset 0 0 0 3px rgba(255,193,7,.55),0 18px 40px -16px rgba(0,0,0,.7);
+  color:#FFC107;font:800 64px/1.08 "Montserrat",sans-serif;letter-spacing:-.02em}
+.sb{position:absolute;left:60px;right:60px;bottom:330px;text-align:center;opacity:0;
+  font:800 60px/1.12 "Montserrat",sans-serif;color:#fff;letter-spacing:-.01em;
+  -webkit-text-stroke:12px #1F1F1F;paint-order:stroke fill;text-shadow:0 6px 18px rgba(0,0,0,.55)}
+.ph{position:absolute;border-radius:60px;background:#101010;padding:14px;box-shadow:0 40px 80px -24px rgba(0,0,0,.85),inset 0 0 0 3px #3A3A3A}
+.ph .in{position:absolute;inset:14px;border-radius:46px;overflow:hidden;background:#F4F4F2}
+.ch-top{position:absolute;left:0;right:0;top:0;height:120px;background:#FFFFFF;display:flex;align-items:center;gap:18px;padding:30px 30px 0;
+  box-shadow:0 2px 0 #E2E2E2;color:#1F1F1F;font:800 36px/1 "Montserrat",sans-serif}
+.ch-top i{width:58px;height:58px;border-radius:50%;background:#1F1F1F;display:grid;place-items:center;font-style:normal;font-size:30px;color:#FFC107}
+.ch-top small{display:block;margin-top:6px;font:500 25px/1 "Inter",sans-serif;color:#5E5E5E}
+.ch-clip{position:absolute;left:0;right:0;top:122px;bottom:118px;overflow:hidden}
+.ch-body{position:absolute;left:24px;right:24px;top:24px;display:flex;flex-direction:column;gap:20px}
+.bu{max-width:84%;padding:20px 24px;border-radius:30px;font:500 37px/1.3 "Inter",sans-serif;color:#1F1F1F}
+.bu.me{align-self:flex-end;background:#FFC107;border-bottom-right-radius:8px;font-weight:600}
+.bu.ai{align-self:flex-start;background:#FFFFFF;border-bottom-left-radius:8px;box-shadow:0 2px 0 #E0E0E0}
+.ch-in{position:absolute;left:20px;right:20px;bottom:22px;min-height:80px;border-radius:40px;background:#FFFFFF;box-shadow:inset 0 0 0 2px #DDD;
+  display:flex;align-items:center;padding:14px 100px 14px 30px;font:500 34px/1.3 "Inter",sans-serif;color:#1F1F1F}
+.ch-in:after{content:"➤";position:absolute;right:12px;top:50%;margin-top:-30px;width:60px;height:60px;border-radius:50%;background:#1F1F1F;color:#FFC107;
+  display:grid;place-items:center;font-size:28px}
+.ch-in .ph0{color:#6E6E6E}
+.typ{display:inline-block;overflow:hidden;white-space:nowrap;vertical-align:bottom}
+.card{position:absolute;border-radius:34px;background:#1F1F1F;box-shadow:inset 0 0 0 3px #3A3A3A,0 30px 60px -20px rgba(0,0,0,.8);color:#fff}
+.big{position:absolute;left:0;right:0;text-align:center;font:800 300px/1 "Montserrat",sans-serif;color:#FFC107;letter-spacing:-.04em;text-shadow:0 0 60px rgba(255,193,7,.45)}
+.h{position:absolute;left:60px;right:60px;text-align:center;font:800 76px/1.06 "Montserrat",sans-serif;letter-spacing:-.02em;color:#fff}
+.h em{font-style:normal;color:#FFC107}
+.pill{position:absolute;left:0;right:0;text-align:center}
+.pill span{display:inline-flex;align-items:center;gap:12px;padding:18px 32px;border-radius:999px;font:800 40px/1 "Montserrat",sans-serif;background:#FFC107;color:#1F1F1F}
+.pill.k span{background:#1F1F1F;color:#fff;box-shadow:inset 0 0 0 3px #FFC107}
+.endc{position:absolute;inset:0;background:#1F1F1F;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:44px}
+.endc img.f{width:250px;height:250px}
+.endc img.w{width:820px}
+
+
+.clk{position:absolute;left:0;right:0;top:520px;text-align:center}
+.clk .n{position:absolute;left:0;right:0;font:800 300px/1 "Montserrat",sans-serif;color:#fff;letter-spacing:-.04em}
+.clk .n.y{color:#FFC107;text-shadow:0 0 50px rgba(255,193,7,.45)}
+.clk small{position:absolute;left:0;right:0;top:330px;font:800 64px/1 "Montserrat",sans-serif;color:#E9E9E9}
+.ring{position:absolute;left:290px;top:430px;width:500px;height:500px}
+.nt{font:500 31px/1.45 "Inter",sans-serif}
+mark{background:#1F1F1F;color:#FFC107;padding:2px 8px;border-radius:8px;font-weight:700}
+.ac{position:absolute;left:70px;right:70px;top:360px;border-radius:24px;background:#fff;box-shadow:0 40px 80px -24px rgba(0,0,0,.85);padding:40px 44px;color:#1F1F1F}
+.ac h4{font:800 46px/1 "Montserrat",sans-serif;margin-bottom:18px}
+.ac .mt{font:500 31px/1.5 "Inter",sans-serif;color:#3A3A3A}
+.ac .mt b{font-weight:700;color:#1F1F1F}
+.ac h5{font:800 33px/1 "Montserrat",sans-serif;color:#8A6500;margin:26px 0 10px}
+.ac p{font:500 32px/1.4 "Inter",sans-serif}
+.ac table{width:100%;border-collapse:collapse;margin-top:10px;font:500 29px/1.3 "Inter",sans-serif}
+.ac th{background:#1F1F1F;color:#FFC107;text-align:left;padding:12px 12px;font:800 24px/1 "Montserrat",sans-serif}
+.ac td{padding:12px;border-bottom:2px solid #E6E6E6;vertical-align:middle}.ac td+td{white-space:nowrap}
+.ac .ok{display:inline-block;width:40px;height:40px;margin-left:8px;border-radius:50%;background:#FFC107;color:#1F1F1F;text-align:center;font:800 26px/40px "Montserrat",sans-serif;vertical-align:middle}
+.snd{position:absolute;left:0;right:0;top:1230px;text-align:center}
+.snd span{display:inline-block;padding:22px 46px;border-radius:999px;background:#FFC107;color:#1F1F1F;font:800 44px/1 "Montserrat",sans-serif;box-shadow:0 20px 40px -10px rgba(0,0,0,.8)}
+.kw{position:absolute;left:140px;right:140px;top:440px;height:640px;border-radius:40px;background:#1F1F1F;box-shadow:inset 0 0 0 4px #3A3A3A,0 30px 60px -20px rgba(0,0,0,.8)}
+.kwt{position:absolute;left:0;right:0;top:540px;text-align:center;font:800 54px/1.1 "Montserrat",sans-serif;color:#fff}
+.kwb{position:absolute;left:0;right:0;top:640px;text-align:center;font:800 230px/1 "Montserrat",sans-serif;color:#FFC107;letter-spacing:-.03em;text-shadow:0 0 50px rgba(255,193,7,.45)}
+.kws{position:absolute;left:190px;right:190px;top:910px;text-align:center;font:600 38px/1.3 "Inter",sans-serif;color:#E9E9E9}
+
+</style>
+<div id="root" data-composition-id="fj3" data-width="1080" data-height="1920">
+<div class="bg-dk"></div><div class="dots"></div><div id="fj3-ph" class="ph" style="left:150px;top:380px;width:780px;height:980px"><div class="in"><div class="ch-top"><i>✦</i><div>Asistente IA<small>en línea</small></div></div><div class="ch-clip"><div class="ch-body" id="fj3-ph-b"><div id="fj3-m1" class="bu me">📝 <b>Notas de la reunión</b> (8 líneas)</div><div id="fj3-m2" class="bu me">Con estas notas, arma el acta con fecha, asistentes, temas, decisiones, responsables y fechas de entrega. <mark id="fj3-mk">No agregues nada que no esté en las notas.</mark></div></div></div><div class="ch-in" id="fj3-ph-in"><span class="ph0">Escribe un mensaje…</span></div></div></div><img id="fj3-flw" class="flw" src="assets/brand/flower.svg" alt=""><div id="fj3-tt" class="tt"><span>2. Este pedido</span></div><p class="sb" id="fj3-sb0">Pídele: "Con estas notas,</p><p class="sb" id="fj3-sb1">arma el acta con fecha,</p><p class="sb" id="fj3-sb2">asistentes, temas, decisiones,</p><p class="sb" id="fj3-sb3">responsables y fechas de entrega."</p>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+tl.from("#fj3-tt span",{opacity:0,x:-40,duration:.25,ease:"power3.out"},0);
+tl.from("#fj3-m2",{opacity:0,y:60,duration:.35,ease:"power2.out"},.3);
+tl.from("#fj3-mk",{backgroundColor:"rgba(31,31,31,0)",color:"#1F1F1F",duration:.3},6.57);tl.set("#fj3-sb0",{opacity:1},0.15);
+tl.set("#fj3-sb0",{opacity:0},1.73);
+tl.set("#fj3-sb1",{opacity:1},1.73);
+tl.set("#fj3-sb1",{opacity:0},3.19);
+tl.set("#fj3-sb2",{opacity:1},3.19);
+tl.set("#fj3-sb2",{opacity:0},5.05);
+tl.set("#fj3-sb3",{opacity:1},5.05);
+tl.set("#fj3-sb3",{opacity:0},7.20);
+
+window.__timelines["fj3"] = tl;
+</script>
+</template>
+</body>
+</html>

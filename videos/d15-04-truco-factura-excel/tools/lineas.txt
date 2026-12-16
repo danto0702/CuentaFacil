@@ -3,3 +3,4 @@ d2|P|Sube la foto al chat y pídele: «Pasa esta factura a una tabla, con fecha,
 d3|P|Copias la tabla, la pegas en éksel, y listo.|Copias la tabla, la pegas en Excel y listo.
 d4|P|Eso sí: revisa los valores, porque una foto borrosa puede confundir un número.|Eso sí: revisa los valores, porque una foto borrosa puede confundir un número.
 d5|P|Truco número dos de siete. Mañana, el tres.|Truco número dos de siete. Mañana, el tres.
+c|P|Si quieres que te ayudemos a pasar tus facturas a éksel sin digitar, entra a pascalia punto lat, o escanea el código.|Si quieres que te ayudemos a pasar tus facturas a Excel sin digitar, entra a pascalia.lat o escanea el código.

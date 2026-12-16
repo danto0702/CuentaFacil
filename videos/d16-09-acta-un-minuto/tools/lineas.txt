@@ -1,0 +1,7 @@
+j1|P|Esta acta me tomaba una hora. Ahora, un minuto.|Esta acta me tomaba una hora. Ahora, un minuto.
+j2|P|Pega en el chat de IA las notas sueltas de la reunión, como las tengas, o la transcripción de la grabación.|Pega en el chat de IA las notas sueltas de la reunión, como las tengas, o la transcripción de la grabación.
+j3|P|Pídele: «Con estas notas, arma el acta con fecha, asistentes, temas, decisiones, responsables y fechas de entrega.»|Pídele: "Con estas notas, arma el acta con fecha, asistentes, temas, decisiones, responsables y fechas de entrega."
+j4|P|No agregues nada que no esté, en las notas.|"No agregues nada que no esté en las notas."
+j5|P|Revisa nombres y fechas, porque la IA ayuda, pero tú decides. Y la envías.|Revisa nombres y fechas, porque la IA ayuda pero tú decides, y la envías.
+j6|P|Comenta ACTA, y te paso la plantilla y el pedido que uso.|Comenta ACTA y te paso la plantilla y el pedido que uso.
+c|P|Si quieres que te ayudemos a automatizar las actas de tus reuniones, entra a pascalia punto lat, o escanea el código.|Si quieres que te ayudemos a automatizar las actas de tus reuniones, entra a pascalia.lat o escanea el código.

@@ -1,0 +1,170 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "filesScanned": 9
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 1,
+    "infoCount": 1,
+    "findings": [
+      {
+        "code": "escaped_container",
+        "severity": "warning",
+        "time": 37.467,
+        "selector": "#fc-ray",
+        "message": "Positioned element renders far outside its offset parent — its coordinates were likely computed in a different frame (canvas/viewport pixels).",
+        "rect": {
+          "left": -854.82,
+          "top": -588.43,
+          "right": 1934.82,
+          "bottom": 2201.21,
+          "width": 2789.63,
+          "height": 2789.63
+        },
+        "containerSelector": "#fc > div:nth-of-type(1)",
+        "text": "",
+        "fixHint": "Compute left/top in the offset parent's frame (subtract its rect), or mark intentional placement with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fc.html",
+        "bbox": {
+          "x": -854.82,
+          "y": -588.43,
+          "width": 2789.63,
+          "height": 2789.63
+        },
+        "firstSeen": 37.467,
+        "lastSeen": 42.462,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          37.467,
+          42.462
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 37.467,
+        "selector": "#fc-ray",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -854.82,
+          "top": -588.43,
+          "right": 1934.82,
+          "bottom": 2201.21,
+          "width": 2789.63,
+          "height": 2789.63
+        },
+        "containerSelector": "#fc > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "left": 854.82,
+          "right": 854.82,
+          "top": 588.43,
+          "bottom": 281.21
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fc.html",
+        "bbox": {
+          "x": -854.82,
+          "y": -588.43,
+          "width": 2789.63,
+          "height": 2789.63
+        },
+        "firstSeen": 37.467,
+        "lastSeen": 42.462,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          37.467,
+          42.462
+        ]
+      }
+    ],
+    "duration": 44.96,
+    "samples": [
+      2.498,
+      7.493,
+      12.489,
+      17.484,
+      22.48,
+      27.476,
+      32.471,
+      37.467,
+      42.462
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 2,
+    "truncated": false
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      2.498,
+      12.489,
+      22.48,
+      32.471,
+      42.462
+    ],
+    "checked": 41,
+    "passed": 41
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

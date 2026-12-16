@@ -20,11 +20,15 @@
   "ia-propia": "18 Video · Tu propia IA",
   "referidos-pascal": "19 Video · Referidos",
   "pwa-que-es": "24 Video · Qué es una PWA",
-  "d14-01-truco-preguntas": "Semana 14-20 dic/01 Lun 0700 Truco 1 Preguntas antes",
-  "d14-02-maps-gemini": "Semana 14-20 dic/02 Lun 1230 Google Maps con Gemini",
-  "d14-03-no-compres-chatbot": "Semana 14-20 dic/03 Lun 1930 No compres un chatbot",
+  "d14-01-truco-preguntas": "Semana 14-20 dic/01 Lun 0800 Truco 1 Preguntas antes",
+  "d14-02-maps-gemini": "Semana 14-20 dic/02 Lun 1300 Google Maps con Gemini",
+  "d14-03-no-compres-chatbot": "Semana 14-20 dic/03 Lun 1800 No compres un chatbot",
   "_semana": "Los videos de la semana del 14 al 20 de diciembre van en Semana 14-20 dic/NN Día Hora Título (ruta con /).",
-  "d15-04-truco-factura-excel": "Semana 14-20 dic/04 Mar 0700 Truco 2 Factura a Excel",
-  "d15-05-informe-actividades": "Semana 14-20 dic/05 Mar 1230 Informe de actividades",
-  "d15-06-cinco-mensajes-whatsapp": "Semana 14-20 dic/06 Mar 1930 5 mensajes de WhatsApp"
+  "d15-04-truco-factura-excel": "Semana 14-20 dic/04 Mar 0800 Truco 2 Factura a Excel",
+  "d15-05-informe-actividades": "Semana 14-20 dic/05 Mar 1300 Informe de actividades",
+  "d15-06-cinco-mensajes-whatsapp": "Semana 14-20 dic/06 Mar 1800 5 mensajes de WhatsApp",
+  "d16-07-truco-resumir-pdf": "Semana 14-20 dic/07 Mie 0800 Truco 3 Resumir PDF",
+  "d16-08-post-con-sin-ia": "Semana 14-20 dic/08 Mie 1300 Post con y sin IA",
+  "d16-09-acta-un-minuto": "Semana 14-20 dic/09 Mie 1800 Acta en 1 minuto",
+  "_horizontal": "renders/<proyecto>-horizontal.mp4 (16:9 para YouTube) se guarda como video-horizontal.mp4 en la misma subcarpeta que video.mp4."
 }

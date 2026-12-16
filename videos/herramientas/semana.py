@@ -3,7 +3,10 @@
 # subtitles for every voice line (white, graphite outline, bottom third, max 6 words); small PascalIA flower top right;
 # 1 s closing card with the flower and the wordmark. Each project's tools/build.py defines lines (tools/lineas.txt) and
 # scenes (id, bg, tail, top_text, css, body, jsf(D, s, d)); scene ids equal line ids, or start with "x" for silent scenes.
-import os, json, re, subprocess
+import os, json, re, shutil, subprocess
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+WEB = 'pascalia.lat'
 
 Y = '#FFC107'; G = '#1F1F1F'; LG = '#E9E9E9'; CR = '#FFF8E1'
 
@@ -69,6 +72,52 @@ def chat(id_, msgs, inp='<span class="ph0">Escribe un mensaje…</span>', title=
             f'<div class="ch-top"><i>✦</i><div>{title}<small>en línea</small></div></div>'
             f'<div class="ch-clip"><div class="ch-body" id="{id_}-b">{b}</div></div><div class="ch-in" id="{id_}-in">{inp}</div></div></div>')
 
+def contact_line(tema):
+    """lineas.txt row for the closing contact scene 'c'. Owner's rule: every video closes with PascalIA's page and its QR
+    (pascalia.lat), never with the phone number."""
+    tts = f'Si quieres que te ayudemos a {tema}, entra a pascalia punto lat, o escanea el código.'
+    shown = f'Si quieres que te ayudemos a {tema}, entra a {WEB} o escanea el código.'
+    return f'c|P|{tts}|{shown}'
+
+def contact_post(tema):
+    return f'¿Quieres que te ayudemos a {tema}? Entra a 👉 {WEB}'
+
+def contact(pascal=False, tt='¿Te ayudamos?', tail=.9):
+    """Closing scene 'c': graphite card with rays, PascalIA logo, QR to https://pascalia.lat and the address in yellow.
+    pascal=True adds the Pascal character (yellow PascalIA cap, phone in hand) on the right."""
+    L = 90 if pascal else 280
+    css = f'''
+.X-bg{{position:absolute;inset:0;background:radial-gradient(70% 45% at 50% 42%,#343434 0%,{G} 60%,#121212 100%)}}
+.X-ray{{position:absolute;left:50%;top:42%;width:2600px;height:2600px;margin:-1300px 0 0 -1300px;border-radius:50%;
+  background:repeating-conic-gradient(rgba(255,193,7,.075) 0 6deg,transparent 6deg 18deg)}}
+.X-lg{{position:absolute;left:{L if pascal else 260}px;top:300px;width:{520 if pascal else 560}px}}
+.X-qr{{position:absolute;left:{L}px;top:470px;width:520px;height:520px;border-radius:44px;background:#fff;padding:40px;
+  box-shadow:0 0 0 8px {Y},0 40px 80px -20px rgba(0,0,0,.8)}}
+.X-qr img{{width:440px;height:440px;display:block}}
+.X-sc{{position:absolute;left:{L}px;width:520px;top:1030px;text-align:center;font:600 40px/1 "Inter",sans-serif;color:#E9E9E9}}
+.X-wa{{position:absolute;left:{60 if pascal else 0}px;right:{'auto' if pascal else '0'};top:1110px;text-align:{'left' if pascal else 'center'}}}
+.X-wa b{{display:block;font:800 46px/1 "Montserrat",sans-serif;color:#fff;margin-bottom:18px;{'padding-left:30px' if pascal else ''}}}
+.X-wa span{{display:inline-block;padding:20px 30px;border-radius:28px;background:{G};box-shadow:inset 0 0 0 4px {Y};
+  font:800 {84 if pascal else 110}px/1 "Montserrat",sans-serif;color:{Y};letter-spacing:-.02em;white-space:nowrap}}
+.X-ps{{position:absolute;right:30px;top:640px;height:900px;filter:drop-shadow(0 30px 40px rgba(0,0,0,.6))}}
+''' + ('#root .sb{right:390px;left:50px}' if pascal else '')
+    body = ('<div class="X-bg"></div><div class="X-ray" id="X-ray"></div>'
+            '<img class="X-lg" id="X-lg" src="assets/brand/logo-horizontal-blanco.png" alt="PascalIA">'
+            '<div class="X-qr" id="X-qr"><img src="assets/brand/qr-pascalia.png" alt="Código QR a pascalia.lat"></div>'
+            '<div class="X-sc" id="X-sc">Escanéalo con tu celular</div>'
+            f'<div class="X-wa" id="X-wa"><b>Entra a</b><span id="X-num">{WEB}</span></div>'
+            + ('<img class="X-ps" id="X-ps" src="assets/chars/pascal-celular.webp" alt="Pascal">' if pascal else ''))
+    def js(D, s, d):
+        j = (f'tl.fromTo("#X-ray",{{rotation:0}},{{rotation:24,duration:{D},ease:"none"}},0);'
+             'tl.from("#X-lg",{opacity:0,y:-30,duration:.35},0);'
+             'tl.from("#X-qr",{opacity:0,scale:.7,duration:.45,ease:"back.out(1.7)"},.1);'
+             'tl.from("#X-sc",{opacity:0,duration:.3},.4);'
+             'tl.from("#X-wa",{opacity:0,y:40,duration:.4,ease:"power3.out"},.3);'
+             f'tl.to("#X-num",{{scale:1.06,duration:.25,yoyo:true,repeat:1}},{s + d * .55:.2f});')
+        if pascal: j += 'tl.from("#X-ps",{opacity:0,x:160,duration:.5,ease:"power3.out"},.25);'
+        return j
+    return ('c', 'none', tail, tt, css, body, js)
+
 def page(cid, css, body, js):
     return f'''<!doctype html>
 <html lang="es-CO">
@@ -125,6 +174,9 @@ class Project:
     def build(self, scenes, end_dur=1.0, music_vol=.32):
         """scenes: (id, bg, tail, top_text, css, body, jsf). Silent scenes: id starting with 'x' and tail = duration."""
         fr = os.path.join(self.root, 'compositions', 'frames'); os.makedirs(fr, exist_ok=True)
+        for src, dst in (('qr-pascalia.png', 'brand'), ('logo-horizontal-blanco.png', 'brand'), ('pascal-celular.webp', 'chars')):
+            os.makedirs(os.path.join(self.root, 'assets', dst), exist_ok=True)
+            shutil.copyfile(os.path.join(HERE, 'marca', src), os.path.join(self.root, 'assets', dst, src))
         for f in os.listdir(fr): os.remove(os.path.join(fr, f))
         t = 0.0; rows = []; timing = []
         all_sc = list(scenes) + [('xend', 'none', end_dur, '', '', '<div class="endc" id="X-e"><img class="w" id="X-ew" src="assets/brand/logo-horizontal-blanco.png" alt="PascalIA"></div>',

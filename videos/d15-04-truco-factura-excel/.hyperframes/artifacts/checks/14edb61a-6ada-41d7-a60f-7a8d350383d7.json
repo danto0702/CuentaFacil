@@ -1,0 +1,282 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "filesScanned": 8
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 1,
+    "infoCount": 4,
+    "findings": [
+      {
+        "code": "escaped_container",
+        "severity": "warning",
+        "time": 23.703,
+        "selector": "#fc-ray",
+        "message": "Positioned element renders far outside its offset parent — its coordinates were likely computed in a different frame (canvas/viewport pixels).",
+        "rect": {
+          "left": -870.37,
+          "top": -603.98,
+          "right": 1950.37,
+          "bottom": 2216.77,
+          "width": 2820.75,
+          "height": 2820.75
+        },
+        "containerSelector": "#fc > div:nth-of-type(1)",
+        "text": "",
+        "fixHint": "Compute left/top in the offset parent's frame (subtract its rect), or mark intentional placement with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fc.html",
+        "bbox": {
+          "x": -870.37,
+          "y": -603.98,
+          "width": 2820.75,
+          "height": 2820.75
+        },
+        "firstSeen": 23.703,
+        "lastSeen": 30.997,
+        "occurrences": 3,
+        "heldMs": 0,
+        "times": [
+          23.703,
+          27.35,
+          30.997
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "info",
+        "time": 0,
+        "selector": "#fd1-iv > h4:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 200.54,
+          "top": 1024.54,
+          "right": 727.46,
+          "bottom": 1180.44,
+          "width": 526.92,
+          "height": 155.9
+        },
+        "containerSelector": "p.sm",
+        "text": "FERRETERÍA EL TORNILLO",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd1.html",
+        "bbox": {
+          "x": 200.54,
+          "y": 1024.54,
+          "width": 526.92,
+          "height": 155.9
+        },
+        "firstSeen": 0,
+        "lastSeen": 0,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          0
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "info",
+        "time": 0,
+        "selector": "p.sm",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 231.39,
+          "top": 1081.34,
+          "right": 715.67,
+          "bottom": 1213.23,
+          "width": 484.28,
+          "height": 131.89
+        },
+        "containerSelector": "#fd1-iv > div:nth-of-type(1) > span:nth-of-type(2)",
+        "text": "Factura de venta N.º 0458 · 10/12/2026",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd1.html",
+        "bbox": {
+          "x": 231.39,
+          "y": 1081.34,
+          "width": 484.28,
+          "height": 131.89
+        },
+        "firstSeen": 0,
+        "lastSeen": 0,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          0
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 5.47,
+        "selector": "#fd2-ph-b",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 188,
+          "top": 540,
+          "right": 892,
+          "bottom": 1336.03,
+          "width": 704,
+          "height": 796.03
+        },
+        "containerSelector": "div.ch-clip",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 164,
+          "top": 516,
+          "right": 916,
+          "bottom": 1228,
+          "width": 752,
+          "height": 712
+        },
+        "overflow": {
+          "bottom": 108.03
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fd2.html",
+        "bbox": {
+          "x": 188,
+          "y": 540,
+          "width": 704,
+          "height": 796.03
+        },
+        "firstSeen": 5.47,
+        "lastSeen": 9.117,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          5.47,
+          9.117
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 23.703,
+        "selector": "#fc-ray",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -870.37,
+          "top": -603.98,
+          "right": 1950.37,
+          "bottom": 2216.77,
+          "width": 2820.75,
+          "height": 2820.75
+        },
+        "containerSelector": "#fc > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "left": 870.37,
+          "right": 870.37,
+          "top": 603.98,
+          "bottom": 296.77
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/frames/fc.html",
+        "bbox": {
+          "x": -870.37,
+          "y": -603.98,
+          "width": 2820.75,
+          "height": 2820.75
+        },
+        "firstSeen": 23.703,
+        "lastSeen": 30.997,
+        "occurrences": 3,
+        "heldMs": 0,
+        "times": [
+          23.703,
+          27.35,
+          30.997
+        ]
+      }
+    ],
+    "duration": 32.82,
+    "samples": [
+      1.823,
+      5.47,
+      9.117,
+      12.763,
+      16.41,
+      20.057,
+      23.703,
+      27.35,
+      30.997
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 5,
+    "truncated": false
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      1.823,
+      9.117,
+      16.41,
+      23.703,
+      30.997
+    ],
+    "checked": 96,
+    "passed": 96
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

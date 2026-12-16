@@ -1,0 +1,7 @@
+i1|P|Este post lo hice yo. Este, con IA. ¿Cuál vende más?|Este post lo hice yo. Este, con IA. ¿Cuál vende más?
+i2|P|El primero dice: «Hoy tenemos almuerzos. Los esperamos.» No dice qué hay, cuánto vale, ni hasta qué hora.|El primero dice: "Hoy tenemos almuerzos. Los esperamos." No dice qué hay, cuánto vale ni hasta qué hora.
+i3|P|Para el segundo le pedí a la IA: «Reescribe este post con el plato del día, el precio, y una razón para venir hoy.»|Para el segundo le pedí a la IA: "Reescribe este post con el plato del día, el precio y una razón para venir hoy."
+i4|P|Y quedó: «Hoy, sancocho de gallina con arroz y jugo natural, quince mil pesos, hasta las dos. Llega antes de que se acabe.»|Y quedó: "Hoy, sancocho de gallina con arroz y jugo natural, quince mil pesos, hasta las dos. Llega antes de que se acabe."
+i5|P|Plato, precio y hora. Eso es lo que hace que alguien decida venir.|Plato, precio y hora. Eso es lo que hace que alguien decida venir.
+i6|P|¿Cuál escogerías tú, el A o el B? Y si quieres vender más en cada mesa, mira Mesa Viva en nuestro perfil.|¿Cuál escogerías tú, el A o el B? Y si quieres vender más en cada mesa, mira MesaViva en nuestro perfil.
+c|P|Si quieres que te ayudemos a crear el contenido de redes de tu negocio con IA, entra a pascalia punto lat, o escanea el código.|Si quieres que te ayudemos a crear el contenido de redes de tu negocio con IA, entra a pascalia.lat o escanea el código.

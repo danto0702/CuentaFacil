@@ -102,5 +102,7 @@ tl.from("#X-cd",{{scale:.7,opacity:0,duration:.35,ease:"back.out(1.6)"}},0);
 tl.from("#X-n",{{scale:2.4,opacity:0,duration:.35,ease:"power4.in"}},.15);
 tl.from("#X-l",{{opacity:0,y:40,duration:.3}},{at(s, d, .4)});'''))
 
+S.append(sm.contact(pascal=True))
+
 if __name__ == '__main__':
     P.build(S)

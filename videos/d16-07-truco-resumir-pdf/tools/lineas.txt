@@ -1,0 +1,6 @@
+h1|P|Tengo que leer ochenta páginas, y no tengo tiempo.|Tengo que leer ochenta páginas y no tengo tiempo.
+h2|P|Súbelo a nout buk el em, o al chat de IA, y pídele: «Dame los tres puntos más importantes, y la página donde está cada uno.»|Súbelo a NotebookLM o al chat de IA y pídele: "Dame los tres puntos más importantes y la página donde está cada uno."
+h3|P|La página es la clave: abres una, y compruebas que sí dice eso.|La página es la clave: abres una y compruebas que sí dice eso.
+h4|P|Así no te quedas con un resumen inventado.|Así no te quedas con un resumen inventado.
+h5|P|Truco número tres. Mañana, el cuatro.|Truco número tres. Mañana, el cuatro.
+c|P|Si quieres que te ayudemos a resumir y organizar los documentos de tu trabajo con IA, entra a pascalia punto lat, o escanea el código.|Si quieres que te ayudemos a resumir y organizar los documentos de tu trabajo con IA, entra a pascalia.lat o escanea el código.
