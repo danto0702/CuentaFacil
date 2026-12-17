@@ -1,0 +1,6 @@
+t1|P|¿La IA le hace la tarea a tu hijo? Mejor, que le enseñe.|¿La IA le hace la tarea a tu hijo? Mejor que le enseñe.
+t2|P|Pídele: «Explícale paso a paso, con un ejemplo, pero no le des la respuesta.»|Pídele: "Explícale paso a paso, con un ejemplo, pero no le des la respuesta."
+t3|P|Que la IA le haga preguntas, y que tu hijo resuelva el ejercicio él mismo.|Que la IA le haga preguntas y que tu hijo resuelva el ejercicio él mismo.
+t4|P|Al final, pídele que te lo explique a ti. Si lo puede explicar, lo aprendió.|Al final, pídele que te lo explique a ti. Si lo puede explicar, lo aprendió.
+t5|P|Y revisa lo que dice la IA: también se equivoca.|Y revisa lo que dice la IA: también se equivoca.
+c|P|Si quieres que te ayudemos a sacarle provecho a la IA en tu casa y en tu negocio, entra a pascalia punto lat, o escanea el código.|Si quieres que te ayudemos a sacarle provecho a la IA en tu casa y en tu negocio, entra a pascalia.lat o escanea el código.
