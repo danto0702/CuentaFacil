@@ -1,0 +1,6 @@
+k1|P|¿Te llegó un mensaje así? Es una estafa.|¿Te llegó un mensaje así? Es una estafa.
+k2|P|Fíjate en tres señales: te apura, te pide tu clave, y el enlace no es el oficial.|Fíjate en tres señales: te apura, te pide tu clave y el enlace no es el oficial.
+k3|P|¿Ganaste un premio que no pediste, pero tienes que pagar para reclamarlo? Es estafa.|¿Ganaste un premio que no pediste, pero tienes que pagar para reclamarlo? Es estafa.
+k4|P|Truco: pégale el mensaje a la IA, y pregúntale qué señales de estafa tiene.|Truco: pégale el mensaje a la IA y pregúntale qué señales de estafa tiene.
+k5|P|Ante la duda, no abras el enlace: llama a la línea oficial de tu banco.|Ante la duda, no abras el enlace: llama a la línea oficial de tu banco.
+c|P|Si quieres que te ayudemos a usar la IA de forma segura en tu negocio, entra a pascalia punto lat, o escanea el código.|Si quieres que te ayudemos a usar la IA de forma segura en tu negocio, entra a pascalia.lat o escanea el código.
