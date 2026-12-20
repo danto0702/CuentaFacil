@@ -492,3 +492,9 @@
 
 - **Contexto:** una planilla pagada un domingo o festivo queda con fecha de pago del siguiente día hábil. Pascal descartaba cualquier soporte con fecha futura y mostraba la PILA como no cargada, aunque estuviera guardada y leída.
 - **Decisión:** la PILA se acepta con fecha de pago de hasta 5 días adelante. Los demás soportes con fecha futura siguen sin contar, porque suelen ser un error.
+
+## ADR-073 — El paquete usa el último soporte que se cargó (2026-12-20)
+
+- **Contexto:** al cargar de nuevo antecedentes o afiliaciones que aún no vencían, el paquete seguía con el archivo viejo. El generador escogía por fecha de expedición, y con la misma fecha, o con una fecha mal leída, ganaba el anterior.
+- **Decisión:** de cada tipo de soporte entra al paquete el último archivo cargado. Aplica a antecedentes, afiliaciones, firma y las fechas de los certificados del informe.
+- **Consecuencias:** si alguien carga por error un archivo más viejo después de uno nuevo, queda el más viejo. Basta cargar el correcto otra vez.

@@ -42,10 +42,15 @@ export interface GeneratorOptions {
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const upper = (s: string) => s.toLocaleUpperCase('es-CO');
 
-function latest(supports: SupportFile[], code: string): SupportFile | undefined {
+/**
+ * The support of a type that goes into the package: the last one the contractor sent (ADR-073). The issue date
+ * does not decide: two files of the same day, or a date read wrong, left the old file in place.
+ */
+export function latest(supports: SupportFile[], code: string): SupportFile | undefined {
   return supports
-    .filter((s) => s.code === code)
-    .sort((a, b) => ((a.issuedOn ?? a.receivedAt) < (b.issuedOn ?? b.receivedAt) ? 1 : -1))[0];
+    .map((s, i) => ({ s, i }))
+    .filter(({ s }) => s.code === code)
+    .sort((a, b) => Date.parse(b.s.receivedAt) - Date.parse(a.s.receivedAt) || b.i - a.i)[0]?.s;
 }
 
 function fill(pattern: string, period: Period): string {
