@@ -487,3 +487,8 @@
   - Al recibir el ajuste, Pascal avisa que lo sumó y dice el total del mes.
   - Cuando llega una segunda planilla de un mes, Pascal pregunta si es un ajuste o si reemplaza la anterior, y muestra los dos totales posibles. Mientras no responda, se suman. «Reemplaza la anterior» deja de contar las demás planillas del mes (`confirmed_at` vacío). Los archivos se conservan.
 - **Consecuencias:** si una cuenta ya se entregó, hay que rehacerla para que el cuadro se actualice.
+
+## ADR-072 — Una PILA pagada en fin de semana cuenta desde que se envía (2026-12-20)
+
+- **Contexto:** una planilla pagada un domingo o festivo queda con fecha de pago del siguiente día hábil. Pascal descartaba cualquier soporte con fecha futura y mostraba la PILA como no cargada, aunque estuviera guardada y leída.
+- **Decisión:** la PILA se acepta con fecha de pago de hasta 5 días adelante. Los demás soportes con fecha futura siguen sin contar, porque suelen ser un error.

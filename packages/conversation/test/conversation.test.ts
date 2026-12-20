@@ -407,6 +407,16 @@ describe('other flows', () => {
     expect(out[0]).toMatch(/^No encontré esa planilla/);
   });
 
+  it('a PILA paid on a weekend (dated the next business day) counts today (ADR-072)', async () => {
+    const status = async (issuedOn: string) => {
+      const h = harness();
+      h.store.data.supports = h.store.data.supports.map((x) => (x.code === 'PILA' ? { ...x, issuedOn } : x));
+      return show(await h.say('estado')).join('\n');
+    };
+    expect(await status('2026-09-29')).toMatch(/✅ Planilla PILA/);
+    expect(await status('2026-10-06')).toMatch(/❌ Planilla PILA/);
+  });
+
   it('blocks generation when a required support is missing, with links', async () => {
     const h = harness();
     // One EBS note, then the rest of the drafts quickly with default texts.

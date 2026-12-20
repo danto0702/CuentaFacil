@@ -179,6 +179,8 @@ const INTENT_TITLES: Record<Exclude<MessageIntentKind, 'activity' | 'unclear'>, 
 
 /** Certificates guide: one missing support at a time (ADR-035). */
 const GUIDE_FLOW = 'support_guide';
+/** How many days ahead a PILA payment date may be (weekend or holiday payments post the next business day). */
+const PILA_FUTURE_DAYS = 5;
 interface GuideCtx {
   contractId: string;
   total: number;
@@ -3112,8 +3114,11 @@ ${lines.join('\n')}${due.length ? '' : '\n\nNo tienes nada pendiente. 👍'}`,
       const limit = t.maxAgeDays ?? (t.bundle ? maxAge : undefined);
       const mine = supports.filter((s) => s.code === t.code);
       const issued = (s: SupportFile) => s.issuedOn ?? s.receivedAt.slice(0, 10);
+      // A PILA paid on a Sunday or holiday is dated the next business day: it counts from the day it is sent
+      // (ADR-072). Anything else dated in the future is still a mistake.
+      const latest = t.code === 'PILA' ? addDays(today, PILA_FUTURE_DAYS) : today;
       const ok = mine.some((s) => {
-        if (compareIso(issued(s), today) > 0) return false;
+        if (compareIso(issued(s), latest) > 0) return false;
         if (s.acceptedExpired) return true;
         if (limit) return (Date.parse(today) - Date.parse(issued(s))) / 86_400_000 <= limit;
         return compareIso(issued(s), p.from) >= 0;
