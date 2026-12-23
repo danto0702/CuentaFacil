@@ -198,6 +198,7 @@ function place(o, t) {
   const r = o.r * (WIDE ? (o.wide ?? 1.12) : 1), d = r / hw; const ce = Math.cos(o.el);
   const p = V(Math.sin(o.az) * ce, Math.sin(o.el), Math.cos(o.az) * ce).multiplyScalar(d).add(o.t); if (p.y < .5) p.y = .5;
   cam.position.copy(p); cam.up.set(Math.sin(o.roll ?? 0), Math.cos(o.roll ?? 0), 0); cam.lookAt(o.t); cam.updateMatrixWorld();
+  cam.near = d > 110 ? .3 + (d - 110) * .12 : .3; cam.updateProjectionMatrix(); // far shots need depth precision (no flicker on the road)
   scene.fog.near = Math.max(60, d * 1.35); scene.fog.far = d * 3.2 + 260;
   const R0 = o.sh ?? r * 2.4; const c = sun.shadow.camera; c.left = c.bottom = -R0; c.right = c.top = R0; c.near = 1; c.far = R0 * 6 + 80; c.updateProjectionMatrix();
   sun.target.position.copy(o.t); sun.position.copy(o.t).addScaledVector(SUN, R0 * 3); sun.target.updateMatrixWorld(); sky.position.copy(p);
