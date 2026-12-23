@@ -1,0 +1,10 @@
+p1|P|Se acabó la ruta, cuentas la plata, y no cuadra.|Se acabó la ruta, cuentas la plata, y no cuadra.
+p2|P|¿Quién pagó? ¿Cuánto se gastó? ¿Quedó anotado en el cuaderno?|¿Quién pagó? ¿Cuánto se gastó? ¿Quedó anotado en el cuaderno?
+p3|P|Con Cuadra, de Pascalia, cobras en ruta y cuadras la caja.|Con Kuadra, de PascalIA, cobras en ruta y cuadras la caja.
+p4|P|El cobrador abre su ruta en el celular, y ve a quién visitar y cuánto cobrar.|El cobrador abre su ruta en el celular, y ve a quién visitar y cuánto cobrar.
+p5|P|Toca cobrar, elige efectivo, confirma, y listo: cobro registrado.|Toca cobrar, elige efectivo, confirma, y listo: cobro registrado.
+p6|P|¿Se fue la señal? Sigue cobrando. Todo se envía cuando vuelve la conexión.|¿Se fue la señal? Sigue cobrando. Todo se envía cuando vuelve la conexión.
+p7|P|Con cada cobro, la caja se actualiza. Ya sabes cuánto efectivo debe haber.|Con cada cobro, la caja se actualiza. Ya sabes cuánto efectivo debe haber.
+p8|P|Y el dueño lo ve todo en un solo lugar: qué ruta va bien, y en cuál falta plata.|Y el dueño lo ve todo en un solo lugar: qué ruta va bien, y en cuál falta plata.
+p9|P|También verifica los pagos digitales, y revisa sus reportes.|También verifica los pagos digitales, y revisa sus reportes.
+c|P|¿Quieres que te ayudemos a cuadrar tu cobranza? Entra a pascalia punto lat, o escanea el código.|¿Quieres que te ayudemos a cuadrar tu cobranza? Entra a pascalia.lat o escanea el código.
