@@ -1,5 +1,5 @@
 {
- "total": 44.28,
+ "total": 54.4,
  "scenes": [
   {
    "id": "p1",
@@ -257,38 +257,100 @@
    ]
   },
   {
-   "id": "c",
+   "id": "p11",
    "start": 37.4,
-   "dur": 6.88,
+   "dur": 3.56,
    "vo": [
     37.52,
+    3.24
+   ],
+   "caps": [
+    [
+     "El proceso de gestión",
+     37.52,
+     38.59
+    ],
+    [
+     "lo puede llevar un técnico",
+     38.59,
+     39.87
+    ],
+    [
+     "o un profesional.",
+     39.87,
+     40.76
+    ]
+   ]
+  },
+  {
+   "id": "p12",
+   "start": 40.96,
+   "dur": 6.56,
+   "vo": [
+    41.08,
+    6.09
+   ],
+   "caps": [
+    [
+     "Y PascalIA te acompaña",
+     41.08,
+     42.38
+    ],
+    [
+     "con profesionales",
+     42.38,
+     43.42
+    ],
+    [
+     "especializados",
+     43.42,
+     44.31
+    ],
+    [
+     "y con licencia en seguridad",
+     44.31,
+     45.87
+    ],
+    [
+     "y salud en el trabajo.",
+     45.87,
+     47.17
+    ]
+   ]
+  },
+  {
+   "id": "c",
+   "start": 47.52,
+   "dur": 6.88,
+   "vo": [
+    47.64,
     5.36
    ],
    "caps": [
     [
      "¿Quieres que te ayudemos",
-     37.52,
-     38.98
+     47.64,
+     49.1
     ],
     [
      "a darle vida a tu plan?",
-     38.98,
-     40.39
+     49.1,
+     50.51
     ],
     [
      "Entra a pascalia.lat",
-     40.39,
-     41.63
+     50.51,
+     51.75
     ],
     [
      "o escanea el código.",
-     41.63,
-     42.88
+     51.75,
+     53.0
     ]
    ]
   }
  ],
- "video": 37.4,
+ "video": 47.52,
  "speech": [
   [
    0.12,
@@ -332,6 +394,14 @@
   ],
   [
    37.52,
+   3.24
+  ],
+  [
+   41.08,
+   6.09
+  ],
+  [
+   47.64,
    5.36
   ]
  ]

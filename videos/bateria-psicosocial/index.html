@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es-CO"><head><meta charset="utf-8"><title>Batería de riesgo psicosocial</title>
+<!-- 3D explainer rendered frame by frame with tools/render.js (window.seek(t)); works at 1080x1920 and 1920x1080. -->
+<style>
+@font-face{font-family:M;font-weight:800;src:url(assets/fonts/montserrat-latin-800-normal.woff2)}
+@font-face{font-family:I;font-weight:600;src:url(assets/fonts/inter-latin-600-normal.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#1F1F1F;font-family:M;font-weight:800;color:#fff}
+#gl,.full{position:absolute;inset:0;width:100%;height:100%}
+#fl{background:#FFF3D0;opacity:0}
+#vig{background:radial-gradient(75% 60% at 50% 50%,transparent 45%,rgba(10,14,20,.8) 100%);opacity:0}
+.flw{position:absolute;width:84px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
+.tall .flw{right:44px;top:150px}.wide .flw{right:56px;top:48px}
+#tag{position:absolute;display:flex;align-items:center;gap:22px;padding:22px 34px;border-radius:26px;background:#1F1F1F;box-shadow:0 0 0 4px #FFC107,0 20px 40px -10px rgba(0,0,0,.5);transform-origin:0 0}
+.tall #tag{left:56px;top:150px}.wide #tag{left:72px;top:60px}
+#tagN{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;color:#1F1F1F;font-size:54px;line-height:1}
+#tagT{font-size:58px;line-height:1.08;color:#fff;letter-spacing:-.02em}#tagT b{color:#FFC107}
+#cap{position:absolute;left:0;right:0;text-align:center}
+.tall #cap{top:1500px;padding:0 20px}.wide #cap{bottom:64px;padding:0 200px}
+#cap span{display:inline-block;white-space:nowrap;padding:16px 30px;border-radius:22px;background:rgba(31,31,31,.92);font-size:54px;line-height:1.15;letter-spacing:-.01em}
+#tagN{color:#fff!important}
+#endB{background:#161616}
+.row{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.tall .row{flex-direction:column;gap:56px;padding-bottom:330px}.wide .row{gap:110px;padding-bottom:90px}
+#eL{width:640px}.wide #eL{width:560px;order:0}
+.qr{background:#fff;border-radius:44px;padding:36px;box-shadow:0 0 0 9px #FFC107}.qr img{width:440px;display:block}.wide .qr img{width:400px}
+#eU{text-align:center}#eU small{display:block;font:600 42px/1 I;margin-bottom:24px;color:#F1F1F1}
+#eU b{display:inline-block;padding:20px 34px 26px;border-radius:30px;background:#1F1F1F;box-shadow:inset 0 0 0 5px #FFC107;color:#FFC107;font-size:112px;line-height:1;letter-spacing:-.03em}
+.wide #eU b{font-size:84px}
+</style>
+<script type="importmap">{"imports":{"three":"./assets/vendor/three.module.min.js"}}</script></head>
+<body><canvas id="gl"></canvas><div id="vig" class="full"></div>
+<div id="tag"><span id="tagN"></span><span id="tagT"></span></div>
+<div id="end"><div id="endB" class="full"></div><div class="row"><img id="eL" src="assets/brand/logo-horizontal-blanco.png" alt="PascalIA"><div id="eQ" class="qr"><img src="assets/brand/qr-pascalia.png" alt="Código QR a pascalia.lat"></div><div id="eU"><small>Escanéalo o entra a</small><b>pascalia.lat</b></div></div></div>
+<img class="flw" src="assets/brand/flower.svg" alt=""><div id="cap"></div><div id="fl" class="full"></div>
+<script type="module" src="escena.js"></script></body></html>

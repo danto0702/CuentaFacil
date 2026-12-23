@@ -1,0 +1,10 @@
+p1|P|Si tu equipo de trabajo fuera un celular, ¿cuánta batería le quedaría?|Si tu equipo de trabajo fuera un celular, ¿cuánta batería le quedaría?
+p2|P|Jornadas pesadas, mala comunicación, cero descanso. Todo eso desgasta, y se puede medir.|Jornadas pesadas, mala comunicación, cero descanso. Todo eso desgasta, y se puede medir.
+p3|P|Para eso existe la batería de riesgo psicosocial: los cuestionarios oficiales que adoptó el Ministerio del Trabajo.|Para eso existe la batería de riesgo psicosocial: los cuestionarios oficiales que adoptó el Ministerio del Trabajo.
+p4|P|Miran tres cosas. Lo que pasa dentro del trabajo, lo que pasa fuera de él, y las señales de estrés.|Miran tres cosas. Lo que pasa dentro del trabajo, lo que pasa fuera de él, y las señales de estrés.
+p5|P|¿Y es obligatoria? Sí. Para empleadores públicos y privados.|¿Y es obligatoria? Sí. Para empleadores públicos y privados.
+p6|P|Si el riesgo sale alto, se repite cada año. Si sale medio o bajo, cada dos años.|Si el riesgo sale alto, se repite cada año. Si sale medio o bajo, cada 2 años.
+p7|P|Pero no la aplica cualquiera. Debe ser un psicólogo con posgrado en seguridad y salud en el trabajo, y con licencia vigente.|Pero no la aplica cualquiera. Debe ser un psicólogo con posgrado en seguridad y salud en el trabajo, y con licencia vigente.
+p8|P|Y las respuestas son reservadas: tu jefe no puede ver lo que contestaste.|Y las respuestas son reservadas: tu jefe no puede ver lo que contestaste.
+p9|P|Eso sí, medir no basta. Toca actuar, para que tu gente recupere la energía.|Eso sí, medir no basta. Toca actuar, para que tu gente recupere la energía.
+c|P|¿Quieres que te ayudemos con la seguridad y salud en el trabajo de tu empresa? Entra a pascalia punto lat, o escanea el código.|¿Quieres que te ayudemos con la seguridad y salud en el trabajo de tu empresa? Entra a pascalia.lat o escanea el código.

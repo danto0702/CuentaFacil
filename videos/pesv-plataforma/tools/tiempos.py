@@ -15,7 +15,7 @@ def phrases(text, mx=27):  # caption phrases on one line: at most mx characters,
     out = []; j = len(w)
     while j: out.append(' '.join(w[prev[j]:j]).replace('_', ' ')); j = prev[j]
     return out[::-1]
-LEAD, TAIL = .12, {'p2': .3, 'p3': .35, 'p7': .45, 'p10': .35, 'c': 1.4}
+LEAD, TAIL = .12, {'p2': .3, 'p3': .35, 'p7': .45, 'p10': .35, 'p12': .35, 'c': 1.4}
 t = 0.0; sc = []
 for row in open(os.path.join(ROOT, 'tools', 'lineas.txt'), encoding='utf8').read().strip().splitlines():
     n, _, _, shown = row.split('|')

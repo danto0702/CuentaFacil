@@ -8,4 +8,6 @@ p7|P|¿Fallan los frenos? Ese vehículo se queda en el parqueadero.|¿Fallan los
 p8|P|Y el líder lo ve de una vez en su tablero.|Y el líder lo ve de una vez en su tablero.
 p9|P|Con los datos de tu empresa se arma el documento, listo para que tu profesional lo revise y lo firme.|Con los datos de tu empresa se arma el documento, listo para que tu profesional lo revise y lo firme.
 p10|P|Y cada día ves cuánto has avanzado y qué te falta.|Y cada día ves cuánto has avanzado y qué te falta.
+p11|P|El proceso de gestión lo puede llevar un técnico o un profesional.|El proceso de gestión lo puede llevar un técnico o un profesional.
+p12|P|Y Pascalia te acompaña con profesionales especializados, y con licencia en seguridad y salud en el trabajo.|Y PascalIA te acompaña con profesionales especializados y con licencia en seguridad y salud en el trabajo.
 c|P|¿Quieres que te ayudemos a darle vida a tu plan? Entra a pascalia punto lat, o escanea el código.|¿Quieres que te ayudemos a darle vida a tu plan? Entra a pascalia.lat o escanea el código.
