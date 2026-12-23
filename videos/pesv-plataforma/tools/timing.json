@@ -1,0 +1,338 @@
+{
+ "total": 44.28,
+ "scenes": [
+  {
+   "id": "p1",
+   "start": 0.0,
+   "dur": 3.56,
+   "vo": [
+    0.12,
+    3.24
+   ],
+   "caps": [
+    [
+     "¿Cuánto pagaste por",
+     0.12,
+     1.17
+    ],
+    [
+     "un plan de seguridad",
+     1.17,
+     2.26
+    ],
+    [
+     "vial que nadie abre?",
+     2.26,
+     3.36
+    ]
+   ]
+  },
+  {
+   "id": "p2",
+   "start": 3.56,
+   "dur": 3.54,
+   "vo": [
+    3.68,
+    3.12
+   ],
+   "caps": [
+    [
+     "Te lo entregaron,",
+     3.68,
+     4.63
+    ],
+    [
+     "lo archivaste,",
+     4.63,
+     5.43
+    ],
+    [
+     "y ahí quedó, en el olvido.",
+     5.43,
+     6.8
+    ]
+   ]
+  },
+  {
+   "id": "p3",
+   "start": 7.1,
+   "dur": 2.87,
+   "vo": [
+    7.22,
+    2.4
+   ],
+   "caps": [
+    [
+     "No botes más la plata",
+     7.22,
+     8.4
+    ],
+    [
+     "en documentos muertos.",
+     8.4,
+     9.62
+    ]
+   ]
+  },
+  {
+   "id": "p4",
+   "start": 9.97,
+   "dur": 4.01,
+   "vo": [
+    10.09,
+    3.69
+   ],
+   "caps": [
+    [
+     "Con PascalIA, tu PESV",
+     10.09,
+     11.94
+    ],
+    [
+     "es un documento vivo.",
+     11.94,
+     13.78
+    ]
+   ]
+  },
+  {
+   "id": "p5",
+   "start": 13.98,
+   "dur": 4.66,
+   "vo": [
+    14.1,
+    4.34
+   ],
+   "caps": [
+    [
+     "Cada actividad",
+     14.1,
+     14.97
+    ],
+    [
+     "tiene responsable,",
+     14.97,
+     16.04
+    ],
+    [
+     "fecha y estado.",
+     16.04,
+     16.96
+    ],
+    [
+     "Si algo se atrasa, lo ves.",
+     16.96,
+     18.44
+    ]
+   ]
+  },
+  {
+   "id": "p6",
+   "start": 18.64,
+   "dur": 3.76,
+   "vo": [
+    18.76,
+    3.44
+   ],
+   "caps": [
+    [
+     "Antes de salir,",
+     18.76,
+     19.6
+    ],
+    [
+     "el conductor",
+     19.6,
+     20.29
+    ],
+    [
+     "revisa el vehículo",
+     20.29,
+     21.27
+    ],
+    [
+     "desde su celular.",
+     21.27,
+     22.2
+    ]
+   ]
+  },
+  {
+   "id": "p7",
+   "start": 22.4,
+   "dur": 3.54,
+   "vo": [
+    22.52,
+    2.97
+   ],
+   "caps": [
+    [
+     "¿Fallan los frenos?",
+     22.52,
+     23.5
+    ],
+    [
+     "Ese vehículo se queda",
+     23.5,
+     24.56
+    ],
+    [
+     "en el parqueadero.",
+     24.56,
+     25.49
+    ]
+   ]
+  },
+  {
+   "id": "p8",
+   "start": 25.94,
+   "dur": 2.81,
+   "vo": [
+    26.06,
+    2.49
+   ],
+   "caps": [
+    [
+     "Y el líder lo ve",
+     26.06,
+     27.07
+    ],
+    [
+     "de una vez en su tablero.",
+     27.07,
+     28.55
+    ]
+   ]
+  },
+  {
+   "id": "p9",
+   "start": 28.75,
+   "dur": 5.21,
+   "vo": [
+    28.87,
+    4.89
+   ],
+   "caps": [
+    [
+     "Con los datos de tu empresa",
+     28.87,
+     30.2
+    ],
+    [
+     "se arma el documento, listo",
+     30.2,
+     31.54
+    ],
+    [
+     "para que tu profesional",
+     31.54,
+     32.69
+    ],
+    [
+     "lo revise y lo firme.",
+     32.69,
+     33.76
+    ]
+   ]
+  },
+  {
+   "id": "p10",
+   "start": 33.96,
+   "dur": 3.44,
+   "vo": [
+    34.08,
+    2.97
+   ],
+   "caps": [
+    [
+     "Y cada día ves cuánto has",
+     34.08,
+     35.59
+    ],
+    [
+     "avanzado y qué te falta.",
+     35.59,
+     37.05
+    ]
+   ]
+  },
+  {
+   "id": "c",
+   "start": 37.4,
+   "dur": 6.88,
+   "vo": [
+    37.52,
+    5.36
+   ],
+   "caps": [
+    [
+     "¿Quieres que te ayudemos",
+     37.52,
+     38.98
+    ],
+    [
+     "a darle vida a tu plan?",
+     38.98,
+     40.39
+    ],
+    [
+     "Entra a pascalia.lat",
+     40.39,
+     41.63
+    ],
+    [
+     "o escanea el código.",
+     41.63,
+     42.88
+    ]
+   ]
+  }
+ ],
+ "video": 37.4,
+ "speech": [
+  [
+   0.12,
+   3.24
+  ],
+  [
+   3.68,
+   3.12
+  ],
+  [
+   7.22,
+   2.4
+  ],
+  [
+   10.09,
+   3.69
+  ],
+  [
+   14.1,
+   4.34
+  ],
+  [
+   18.76,
+   3.44
+  ],
+  [
+   22.52,
+   2.97
+  ],
+  [
+   26.06,
+   2.49
+  ],
+  [
+   28.87,
+   4.89
+  ],
+  [
+   34.08,
+   2.97
+  ],
+  [
+   37.52,
+   5.36
+  ]
+ ]
+}

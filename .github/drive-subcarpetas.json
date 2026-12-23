@@ -33,5 +33,6 @@
   "_horizontal": "renders/<proyecto>-horizontal.mp4 (16:9 para YouTube) se guarda como video-horizontal.mp4 en la misma subcarpeta que video.mp4.",
   "short-estafas": "25 Short · Detecta estafas",
   "short-tareas-hijos": "26 Short · Tareas con IA sin hacérselas",
-  "pesv-3d": "27 Video 3D · Plan Estratégico de Seguridad Vial"
+  "pesv-3d": "27 Video 3D · Plan Estratégico de Seguridad Vial",
+  "pesv-plataforma": "28 Video 3D · PESV documento vivo"
 }

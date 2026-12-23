@@ -1,0 +1,11 @@
+p1|P|¿Cuánto pagaste por un plan de seguridad vial que nadie abre?|¿Cuánto pagaste por un plan de seguridad vial que nadie abre?
+p2|P|Te lo entregaron, lo archivaste, y ahí quedó, en el olvido.|Te lo entregaron, lo archivaste, y ahí quedó, en el olvido.
+p3|P|No botes más la plata en documentos muertos.|No botes más la plata en documentos muertos.
+p4|P|Con Pascalia, tu pe, e, ese, ve es un documento vivo.|Con PascalIA, tu PESV es un documento vivo.
+p5|P|Cada actividad tiene responsable, fecha y estado. Si algo se atrasa, lo ves.|Cada actividad tiene responsable, fecha y estado. Si algo se atrasa, lo ves.
+p6|P|Antes de salir, el conductor revisa el vehículo desde su celular.|Antes de salir, el conductor revisa el vehículo desde su celular.
+p7|P|¿Fallan los frenos? Ese vehículo se queda en el parqueadero.|¿Fallan los frenos? Ese vehículo se queda en el parqueadero.
+p8|P|Y el líder lo ve de una vez en su tablero.|Y el líder lo ve de una vez en su tablero.
+p9|P|Con los datos de tu empresa se arma el documento, listo para que tu profesional lo revise y lo firme.|Con los datos de tu empresa se arma el documento, listo para que tu profesional lo revise y lo firme.
+p10|P|Y cada día ves cuánto has avanzado y qué te falta.|Y cada día ves cuánto has avanzado y qué te falta.
+c|P|¿Quieres que te ayudemos a darle vida a tu plan? Entra a pascalia punto lat, o escanea el código.|¿Quieres que te ayudemos a darle vida a tu plan? Entra a pascalia.lat o escanea el código.
