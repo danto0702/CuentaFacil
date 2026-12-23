@@ -1,0 +1,358 @@
+{
+ "total": 56.12,
+ "scenes": [
+  {
+   "id": "p1",
+   "start": 0.0,
+   "dur": 5.96,
+   "vo": [
+    0.12,
+    5.84
+   ],
+   "caps": [
+    [
+     "Este conductor miró",
+     0.12,
+     1.47
+    ],
+    [
+     "el celular 2 segundos.",
+     1.47,
+     3.01
+    ],
+    [
+     "A 60 por hora, recorrió",
+     3.01,
+     4.61
+    ],
+    [
+     "33 metros a ciegas.",
+     4.61,
+     5.96
+    ]
+   ]
+  },
+  {
+   "id": "p1b",
+   "start": 5.96,
+   "dur": 2.39,
+   "vo": [
+    6.08,
+    1.72
+   ],
+   "caps": [
+    [
+     "¿Y si trabaja",
+     6.08,
+     6.91
+    ],
+    [
+     "en tu empresa?",
+     6.91,
+     7.8
+    ]
+   ]
+  },
+  {
+   "id": "p2",
+   "start": 8.35,
+   "dur": 5.21,
+   "vo": [
+    8.47,
+    4.74
+   ],
+   "caps": [
+    [
+     "Para evitarlo",
+     8.47,
+     9.45
+    ],
+    [
+     "existe el PESV:",
+     9.45,
+     10.56
+    ],
+    [
+     "el Plan Estratégico",
+     10.56,
+     11.92
+    ],
+    [
+     "de Seguridad Vial.",
+     11.92,
+     13.21
+    ]
+   ]
+  },
+  {
+   "id": "p3",
+   "start": 13.56,
+   "dur": 6.63,
+   "vo": [
+    13.68,
+    6.16
+   ],
+   "caps": [
+    [
+     "¿Quién debe tenerlo?",
+     13.68,
+     14.86
+    ],
+    [
+     "Toda empresa o entidad",
+     14.86,
+     16.14
+    ],
+    [
+     "con más de 10 vehículos,",
+     16.14,
+     17.53
+    ],
+    [
+     "o que contrate",
+     17.53,
+     18.4
+    ],
+    [
+     "o administre conductores.",
+     18.4,
+     19.84
+    ]
+   ]
+  },
+  {
+   "id": "p4",
+   "start": 20.19,
+   "dur": 5.89,
+   "vo": [
+    20.31,
+    5.57
+   ],
+   "caps": [
+    [
+     "Tiene 4 fases. Uno:",
+     20.31,
+     21.56
+    ],
+    [
+     "planear. Nombras un líder,",
+     21.56,
+     23.21
+    ],
+    [
+     "defines la política",
+     23.21,
+     24.46
+    ],
+    [
+     "y revisas tus riesgos.",
+     24.46,
+     25.88
+    ]
+   ]
+  },
+  {
+   "id": "p5",
+   "start": 26.08,
+   "dur": 5.2,
+   "vo": [
+    26.2,
+    4.88
+   ],
+   "caps": [
+    [
+     "Dos: hacer.",
+     26.2,
+     27.0
+    ],
+    [
+     "Capacitas a tu gente,",
+     27.0,
+     28.38
+    ],
+    [
+     "revisas los vehículos",
+     28.38,
+     29.76
+    ],
+    [
+     "y planeas las rutas.",
+     29.76,
+     31.08
+    ]
+   ]
+  },
+  {
+   "id": "p6",
+   "start": 31.28,
+   "dur": 4.69,
+   "vo": [
+    31.4,
+    4.37
+   ],
+   "caps": [
+    [
+     "Tres: verificar. Mides",
+     31.4,
+     32.82
+    ],
+    [
+     "con indicadores y haces",
+     32.82,
+     34.29
+    ],
+    [
+     "una auditoría cada año.",
+     34.29,
+     35.77
+    ]
+   ]
+  },
+  {
+   "id": "p7",
+   "start": 35.97,
+   "dur": 4.38,
+   "vo": [
+    36.09,
+    4.06
+   ],
+   "caps": [
+    [
+     "Y cuatro: mejorar.",
+     36.09,
+     37.29
+    ],
+    [
+     "Corriges lo que falló",
+     37.29,
+     38.66
+    ],
+    [
+     "y escuchas a tu equipo.",
+     38.66,
+     40.15
+    ]
+   ]
+  },
+  {
+   "id": "p8",
+   "start": 40.35,
+   "dur": 8.07,
+   "vo": [
+    40.47,
+    7.55
+   ],
+   "caps": [
+    [
+     "En total son hasta",
+     40.47,
+     41.6
+    ],
+    [
+     "24 pasos, según",
+     41.6,
+     42.57
+    ],
+    [
+     "el tamaño de tu empresa,",
+     42.57,
+     44.03
+    ],
+    [
+     "y van de la mano",
+     44.03,
+     45.05
+    ],
+    [
+     "con tu sistema de seguridad",
+     45.05,
+     46.67
+    ],
+    [
+     "y salud en el trabajo.",
+     46.67,
+     48.02
+    ]
+   ]
+  },
+  {
+   "id": "c",
+   "start": 48.42,
+   "dur": 7.7,
+   "vo": [
+    48.54,
+    6.18
+   ],
+   "caps": [
+    [
+     "Si quieres que te ayudemos",
+     48.54,
+     49.94
+    ],
+    [
+     "a organizar los documentos",
+     49.94,
+     51.34
+    ],
+    [
+     "de tu empresa con IA,",
+     51.34,
+     52.5
+    ],
+    [
+     "entra a pascalia.lat",
+     52.5,
+     53.61
+    ],
+    [
+     "o escanea el código.",
+     53.61,
+     54.72
+    ]
+   ]
+  }
+ ],
+ "video": 48.42,
+ "speech": [
+  [
+   0.12,
+   5.84
+  ],
+  [
+   6.08,
+   1.72
+  ],
+  [
+   8.47,
+   4.74
+  ],
+  [
+   13.68,
+   6.16
+  ],
+  [
+   20.31,
+   5.57
+  ],
+  [
+   26.2,
+   4.88
+  ],
+  [
+   31.4,
+   4.37
+  ],
+  [
+   36.09,
+   4.06
+  ],
+  [
+   40.47,
+   7.55
+  ],
+  [
+   48.54,
+   6.18
+  ]
+ ]
+}

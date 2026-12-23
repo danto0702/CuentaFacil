@@ -1,0 +1,10 @@
+p1|P|Este conductor miró el celular dos segundos. A sesenta por hora, recorrió treinta y tres metros a ciegas.|Este conductor miró el celular 2 segundos. A 60 por hora, recorrió 33 metros a ciegas.
+p1b|P|¿Y si trabaja en tu empresa?|¿Y si trabaja en tu empresa?
+p2|P|Para evitarlo existe el pe, e, ese, ve: el Plan Estratégico de Seguridad Vial.|Para evitarlo existe el PESV: el Plan Estratégico de Seguridad Vial.
+p3|P|¿Quién debe tenerlo? Toda empresa o entidad con más de diez vehículos, o que contrate o administre conductores.|¿Quién debe tenerlo? Toda empresa o entidad con más de 10 vehículos, o que contrate o administre conductores.
+p4|P|Tiene cuatro fases. Uno: planear. Nombras un líder, defines la política y revisas tus riesgos.|Tiene 4 fases. Uno: planear. Nombras un líder, defines la política y revisas tus riesgos.
+p5|P|Dos: hacer. Capacitas a tu gente, revisas los vehículos y planeas las rutas.|Dos: hacer. Capacitas a tu gente, revisas los vehículos y planeas las rutas.
+p6|P|Tres: verificar. Mides con indicadores y haces una auditoría cada año.|Tres: verificar. Mides con indicadores y haces una auditoría cada año.
+p7|P|Y cuatro: mejorar. Corriges lo que falló y escuchas a tu equipo.|Y cuatro: mejorar. Corriges lo que falló y escuchas a tu equipo.
+p8|P|En total son hasta veinticuatro pasos, según el tamaño de tu empresa, y van de la mano con tu sistema de seguridad y salud en el trabajo.|En total son hasta 24 pasos, según el tamaño de tu empresa, y van de la mano con tu sistema de seguridad y salud en el trabajo.
+c|P|Si quieres que te ayudemos a organizar los documentos de tu empresa con IA, entra a pascalia punto lat, o escanea el código.|Si quieres que te ayudemos a organizar los documentos de tu empresa con IA, entra a pascalia.lat o escanea el código.
