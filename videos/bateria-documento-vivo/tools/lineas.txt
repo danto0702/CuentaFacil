@@ -1,0 +1,13 @@
+p1|P|¿Cuánto pagó tu empresa por un informe que terminó en un cajón?|¿Cuánto pagó tu empresa por un informe que terminó en un cajón?
+p2|P|Así puede acabar la batería de riesgo psicosocial. Se aplica, se imprime, y se archiva.|Así puede acabar la batería de riesgo psicosocial. Se aplica, se imprime, y se archiva.
+p3|P|Y es obligatoria, para empleadores públicos y privados.|Y es obligatoria, para empleadores públicos y privados.
+p4|P|Mide lo que pasa dentro del trabajo, lo que pasa fuera de él, y las señales de estrés.|Mide lo que pasa dentro del trabajo, lo que pasa fuera de él, y las señales de estrés.
+p5|P|Si el riesgo sale alto, se repite cada año. Si sale medio o bajo, cada dos años.|Si el riesgo sale alto, se repite cada año. Si sale medio o bajo, cada 2 años.
+p6|P|Con Pascalia, deja de ser papel guardado, y se vuelve un documento vivo.|Con PascalIA, deja de ser papel guardado, y se vuelve un documento vivo.
+p7|P|Un psicólogo especialista, con licencia, lee cada pregunta y registra la respuesta.|Un psicólogo especialista, con licencia, lee cada pregunta y registra la respuesta.
+p8|P|La plataforma califica, y muestra el riesgo por grupos, sin exponer a nadie.|La plataforma califica, y muestra el riesgo por grupos, sin exponer a nadie.
+p9|P|El informe queda firmado, y lo consultas cuando lo necesites.|El informe queda firmado, y lo consultas cuando lo necesites.
+p10|P|El Comité de Convivencia sigue ahí mismo sus casos y sus actas.|El Comité de Convivencia sigue ahí mismo sus casos y sus actas.
+p11|P|Y cuando la vuelves a aplicar, tienes a la mano cada resultado, para evaluar qué cambió.|Y cuando la vuelves a aplicar, tienes a la mano cada resultado, para evaluar qué cambió.
+p12|P|Que lo que inviertes no se quede en el archivo. Que le sirva a tu gente.|Que lo que inviertes no se quede en el archivo. Que le sirva a tu gente.
+c|P|¿Quieres que te ayudemos con la batería de tu empresa? Entra a pascalia punto lat, o escanea el código.|¿Quieres que te ayudemos con la batería de tu empresa? Entra a pascalia.lat o escanea el código.
