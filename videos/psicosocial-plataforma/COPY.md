@@ -14,10 +14,10 @@ Aplica, analiza y gestiona la batería de riesgo psicosocial en un solo lugar, c
 Sugerido: "En tu empresa, ¿qué pasa después de aplicar la batería? Cuéntanos sin dar nombres."
 
 ## Cuidados
-- **Pendiente antes de publicar:** según extractos de la Resolución 2764 de 2022, la aplicación virtual solo se puede hacer con la herramienta del Ministerio del Trabajo. No se sabe si la sesión asistida cuenta como aplicación virtual. Un profesional en SST debe confirmarlo con el texto completo.
-- La app describe hoy la sesión asistida como la opción «para quien no puede responder solo». El video no muestra ese texto.
+- **Pendientes antes de publicar:** (a) que la versión corregida de la plataforma esté publicada, porque el video muestra esa y pascalia.lat/sgsst todavía tiene la anterior; (b) confirmar con un profesional en SST, un abogado o el Ministerio si el psicólogo puede registrar las respuestas en pantalla con un software privado. Según extractos de la Resolución 2764 de 2022, la aplicación virtual solo se puede hacer con la herramienta del Ministerio; no se pudo leer el texto completo.
+- La plataforma también permite digitar un formato ya diligenciado en papel. No hace plan de intervención ni seguimiento de acciones: no prometerlo.
 - No decir que el Ministerio avala la plataforma ni prometer cumplimiento. No mostrar enlaces en línea.
-- Las pantallas son de la app real, corrida en local con empresa, personas y resultados inventados. Las preguntas son de ejemplo: no se muestran ítems de la batería.
+- Las pantallas son de la app real, (commit a34c145 de pascalia-web, versión corregida), corrida en local con empresa, personas y resultados inventados. Las preguntas son de ejemplo: no se muestran ítems de la batería.
 
 ## Publicación
 No se publica ni se programa desde aquí: pasa por el flujo de n8n con aprobación de Danilo.
