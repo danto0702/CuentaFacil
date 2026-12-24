@@ -163,9 +163,19 @@ const ov = document.getElementById('ov'), X = ov.getContext('2d'); const bl = do
 const ids = T.scenes.map(s => s.id), PH = { n1: ['Gracias por confiar', 'en nosotros este año'], n2: ['Que esta noche', 'sobren los abrazos'], n3: ['Que el trabajo descanse', 'y la familia se junte'], n4: ['Y que el Niño Dios', 'llene tu hogar de paz'] };
 const write = (s, x, y, size, u, col = '#fff') => { if (u <= 0) return; TX.clearRect(0, 0, 1080, 1920); TX.globalCompositeOperation = 'source-over'; TX.font = size + 'px K'; TX.textAlign = 'center'; TX.textBaseline = 'alphabetic'; TX.fillStyle = col; TX.shadowColor = 'rgba(0,0,0,.55)'; TX.shadowBlur = 22; TX.fillText(s, x, y); TX.shadowBlur = 0; const w = TX.measureText(s).width; if (u < 1) { const e = x - w / 2 - 90 + (w + 260) * u, g = TX.createLinearGradient(e - 90, 0, e, 0); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); TX.globalCompositeOperation = 'destination-in'; TX.fillStyle = g; TX.fillRect(0, 0, 1080, 1920); } X.drawImage(tc, 0, 0); };
 const say = (s, y, size, a, dy = 0, f = '800 ' + size + 'px M', col = '#fff') => { if (a <= 0) return; X.save(); X.globalAlpha = clamp(a); X.font = f; X.textAlign = 'center'; X.textBaseline = 'alphabetic'; X.shadowColor = 'rgba(0,0,0,.75)'; X.shadowBlur = 20; X.fillStyle = col; X.fillText(s, 540, y + dy); X.restore(); };
+// second version: the owner's own photo as background (index.html?fondo=foto), no characters; lights, candle and fire flicker on top
+const photo = new URLSearchParams(location.search).get('fondo') === 'foto' ? await pic('assets/fondo/foto.jpg') : null;
+const BULB = [[153, 40, 1], [148, 117, 1.2], [70, 228, 1.1], [234, 208, .9], [204, 370, 1.1], [312, 409, 1], [343, 467, 1.1], [298, 487, 1], [208, 527, 1.1], [118, 733, 1], [445, 244, 1.2], [501, 268, 1.1], [573, 255, 1.1], [637, 203, 1.1], [463, 382, 1.1], [482, 351, 1.1], [718, 296, 1.1], [782, 259, 1.1], [841, 235, 1.1], [843, 274, 1.2], [880, 298, 1.1], [291, 297, .8]];
+function backdrop(t) { // photo coordinates are on a 900 px wide image
+  const z = 1 + .07 * ss(t / T.total), k = 1.2 * z, ox = 540 - 540 * z, oy = 760 - 790 * z, P = (x, y) => [ox + x * k, oy + y * k]; X.globalCompositeOperation = 'source-over'; X.globalAlpha = 1; X.imageSmoothingQuality = 'high'; X.drawImage(photo, ox, oy, 900 * k, 900 * k * photo.height / photo.width);
+  X.globalCompositeOperation = 'lighter'; const gl = (x, y, r, a) => { const [u, v] = P(x, y); X.globalAlpha = clamp(a); X.drawImage(dot[1], u - r, v - r, 2 * r, 2 * r); };
+  BULB.forEach(([x, y, q], i) => gl(x, y, 62 * q, .12 + .55 * Math.max(0, Math.sin(t * (1.3 + (i % 5) * .3) + i * 2.1)) ** 2)); const f = .5 + .2 * Math.sin(t * 9) + .15 * Math.sin(t * 14.7) + .1 * Math.sin(t * 23); gl(98, 1218, 250 + 20 * f, .2 + .4 * f); gl(98, 1218, 90, .25 + .5 * f); gl(850, 910, 210, .1 + .35 * (1 - f)); gl(828, 838, 110, .1 + .3 * f);
+  X.globalCompositeOperation = 'source-over'; X.globalAlpha = 1; const foc = io((t - .35) / 1.3), v = X.createRadialGradient(540, 740, 80, 540, 740, 620); v.addColorStop(0, `rgba(12,5,3,${.66 * foc})`); v.addColorStop(.6, `rgba(12,5,3,${.45 * foc})`); v.addColorStop(1, 'rgba(12,5,3,0)'); X.fillStyle = v; X.fillRect(0, 0, 1080, 1400);
+}
 window.DUR = T.total; const LAP = S.n3.vo[0] + S.n3.vo[1] * .35, HUG = S.n2.vo[0] + .3, JOY = S.c.start + .5;
 window.seek = t => {
   let k = T.scenes.length - 1; while (k > 0 && t < T.scenes[k].start) k--; const s = T.scenes[k], id = s.id, lt = t - s.start, g = (t0, w = .5) => clamp((t - t0) / w);
+  if (photo) backdrop(t); else {
   // room
   flakes.forEach(o => { const [a, b, c] = o.userData; o.position.x = (a - .5) * 2.9 + Math.sin(t + b * 6) * .1; o.position.y = 1.9 - ((b + t * (.07 + c * .06)) % 1) * 3.8; });
   bulbs.forEach(o => { o.material.emissiveIntensity = 1.2 + 1.8 * (.5 + .5 * Math.sin(t * 3 + o.userData.p)); }); flames.forEach(o => { const i = o.userData.i, f = .75 + .3 * Math.sin(t * 11 + i * 1.7) + .15 * Math.sin(t * 17 + i * 3); o.scale.set(1, f * (1.25 - Math.abs(i - 4) * .16), 1); o.position.y = .8 + .75 * o.scale.y; }); fireL.intensity = 85 + 14 * Math.sin(t * 9) + 8 * Math.sin(t * 15.3); cand.forEach((o, i) => { o.scale.x = .9 + .15 * Math.sin(t * 9 + i); }); topper.rotation.z = .06 * Math.sin(t * 1.4);
@@ -176,6 +186,7 @@ window.seek = t => {
   const foc = io(g(.35, 1.3)); X.globalCompositeOperation = 'source-over'; X.globalAlpha = 1; X.drawImage(cv, 0, 0, 1080, 1920);
   if (foc > 0) { BX.globalCompositeOperation = 'source-over'; BX.filter = `blur(${7 * foc}px) brightness(${1 - .32 * foc})`; BX.drawImage(cv, 0, 0, 540, 960); BX.filter = 'none'; const m = BX.createLinearGradient(0, 580, 0, 690); m.addColorStop(0, '#000'); m.addColorStop(1, 'rgba(0,0,0,0)'); BX.globalCompositeOperation = 'destination-in'; BX.fillStyle = m; BX.fillRect(0, 0, 540, 960); X.drawImage(bl, 0, 0, 1080, 1920);
     const v = X.createRadialGradient(540, 720, 60, 540, 720, 640); v.addColorStop(0, `rgba(20,6,4,${.5 * foc})`); v.addColorStop(1, 'rgba(20,6,4,0)'); X.fillStyle = v; X.fillRect(0, 0, 1080, 1400); const b = X.createLinearGradient(0, 1600, 0, 1920); b.addColorStop(0, 'rgba(10,4,3,0)'); b.addColorStop(1, 'rgba(10,4,3,.7)'); X.fillStyle = b; X.fillRect(0, 1600, 1080, 320); }
+  }
   // sparks
   if (id === 'c') { X.globalAlpha = ss((lt - .9) / .7) * .95; X.drawImage(flower, 540 - 175, 262 - 175, 350, 350); X.globalAlpha = 1; }
   X.globalCompositeOperation = 'lighter'; const cur = SH[id], prev = k ? SH[ids[k - 1]] : null, draw0 = clamp((t - .35) / 2);

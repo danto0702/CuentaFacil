@@ -1,6 +1,7 @@
 # Video · Feliz Navidad de PascalIA
 
 Video vertical: `renders/feliz-navidad.mp4` (27 s, 1080×1920, sin voz) · Miniatura: `portada/miniatura.png`
+Versión con foto de fondo, sin personajes: `renders/feliz-navidad-foto.mp4` · Miniatura: `portada/miniatura-foto.png`
 Carpeta en Drive: Plan de difusión / 33 Video · Feliz Navidad de PascalIA
 Pedido del dueño (24 dic 2026): video de Feliz Navidad en vertical, inspirado en unas capturas de referencia; sin voces, solo música navideña.
 
@@ -17,6 +18,7 @@ Sugerido: "¿Con quién vas a compartir esta noche? Etiqueta a esa persona. 🎁
 - Publicar el 24 o el 25 de diciembre.
 - La música es «Noche de paz» (Franz Xaver Gruber, 1818), de dominio público, en un arreglo propio generado con `tools/audio.py`. No usa grabaciones de terceros.
 - Escena, frases y figuras son propias; no se usó el fondo ni el texto de la cuenta de referencia.
+- Versión con foto: el fondo es la imagen que envió el dueño (`assets/fondo/foto.jpg`). Su origen y licencia no están confirmados.
 - Letra del título: Kaushan Script (licencia OFL, incluida en `assets/fonts`).
 
 ## Publicación
