@@ -1,0 +1,10 @@
+p1|P|Estoy bien, responde todo el equipo. ¿Y si no es cierto?|Estoy bien, responde todo el equipo. ¿Y si no es cierto?
+p2|P|La batería de riesgo psicosocial ayuda a verlo. Y con Pascalia, la gestionas en un solo lugar.|La batería de riesgo psicosocial ayuda a verlo. Y con PascalIA, la gestionas en un solo lugar.
+p3|P|El psicólogo lee cada pregunta, y registra la respuesta en la plataforma.|El psicólogo lee cada pregunta, y registra la respuesta en la plataforma.
+p4|P|En cada momento sabe quién ya terminó, y quién falta.|En cada momento sabe quién ya terminó, y quién falta.
+p5|P|Después, la plataforma califica y muestra los niveles de riesgo por grupos.|Después, la plataforma califica y muestra los niveles de riesgo por grupos.
+p6|P|Y si un grupo tiene menos de cinco personas, no se muestra. Así se cuida la reserva.|Y si un grupo tiene menos de cinco personas, no se muestra. Así se cuida la reserva.
+p7|P|El psicólogo revisa y firma los informes. El individual es reservado: se entrega solo al trabajador.|El psicólogo revisa y firma los informes. El individual es reservado: se entrega solo al trabajador.
+p8|P|Y el Comité de Convivencia lleva ahí mismo sus casos, sus actas y sus miembros.|Y el Comité de Convivencia lleva ahí mismo sus casos, sus actas y sus miembros.
+p9|P|Porque medir es apenas el comienzo. Lo importante es actuar.|Porque medir es apenas el comienzo. Lo importante es actuar.
+c|P|¿Quieres que te ayudemos con el riesgo psicosocial de tu empresa? Entra a pascalia punto lat, o escanea el código.|¿Quieres que te ayudemos con el riesgo psicosocial de tu empresa? Entra a pascalia.lat o escanea el código.

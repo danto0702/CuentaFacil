@@ -1,0 +1,348 @@
+{
+ "total": 49.65,
+ "scenes": [
+  {
+   "id": "p1",
+   "start": 0.0,
+   "dur": 3.57,
+   "vo": [
+    0.12,
+    2.9
+   ],
+   "caps": [
+    [
+     "Estoy bien,",
+     0.12,
+     0.76
+    ],
+    [
+     "responde todo el equipo.",
+     0.76,
+     2.01
+    ],
+    [
+     "¿Y si no es cierto?",
+     2.01,
+     3.02
+    ]
+   ]
+  },
+  {
+   "id": "p2",
+   "start": 3.57,
+   "dur": 6.5,
+   "vo": [
+    3.69,
+    5.98
+   ],
+   "caps": [
+    [
+     "La batería de riesgo",
+     3.69,
+     5.0
+    ],
+    [
+     "psicosocial ayuda a verlo.",
+     5.0,
+     6.65
+    ],
+    [
+     "Y con PascalIA,",
+     6.65,
+     7.68
+    ],
+    [
+     "la gestionas",
+     7.68,
+     8.53
+    ],
+    [
+     "en un solo lugar.",
+     8.53,
+     9.67
+    ]
+   ]
+  },
+  {
+   "id": "p3",
+   "start": 10.07,
+   "dur": 4.3,
+   "vo": [
+    10.19,
+    3.98
+   ],
+   "caps": [
+    [
+     "El psicólogo lee",
+     10.19,
+     11.11
+    ],
+    [
+     "cada pregunta,",
+     11.11,
+     11.94
+    ],
+    [
+     "y registra la respuesta",
+     11.94,
+     13.2
+    ],
+    [
+     "en la plataforma.",
+     13.2,
+     14.17
+    ]
+   ]
+  },
+  {
+   "id": "p4",
+   "start": 14.37,
+   "dur": 3.64,
+   "vo": [
+    14.49,
+    3.12
+   ],
+   "caps": [
+    [
+     "En cada momento sabe quién",
+     14.49,
+     16.05
+    ],
+    [
+     "ya terminó, y quién falta.",
+     16.05,
+     17.61
+    ]
+   ]
+  },
+  {
+   "id": "p5",
+   "start": 18.01,
+   "dur": 4.88,
+   "vo": [
+    18.13,
+    4.26
+   ],
+   "caps": [
+    [
+     "Después,",
+     18.13,
+     18.69
+    ],
+    [
+     "la plataforma califica",
+     18.69,
+     19.96
+    ],
+    [
+     "y muestra los niveles",
+     19.96,
+     21.17
+    ],
+    [
+     "de riesgo por grupos.",
+     21.17,
+     22.39
+    ]
+   ]
+  },
+  {
+   "id": "p6",
+   "start": 22.89,
+   "dur": 4.66,
+   "vo": [
+    23.01,
+    4.34
+   ],
+   "caps": [
+    [
+     "Y si un grupo tiene",
+     23.01,
+     24.04
+    ],
+    [
+     "menos de cinco personas,",
+     24.04,
+     25.3
+    ],
+    [
+     "no se muestra.",
+     25.3,
+     26.09
+    ],
+    [
+     "Así se cuida la reserva.",
+     26.09,
+     27.35
+    ]
+   ]
+  },
+  {
+   "id": "p7",
+   "start": 27.55,
+   "dur": 5.62,
+   "vo": [
+    27.67,
+    5.3
+   ],
+   "caps": [
+    [
+     "El psicólogo revisa",
+     27.67,
+     28.72
+    ],
+    [
+     "y firma los informes.",
+     28.72,
+     29.87
+    ],
+    [
+     "El individual es reservado:",
+     29.87,
+     31.3
+    ],
+    [
+     "se entrega solo",
+     31.3,
+     32.16
+    ],
+    [
+     "al trabajador.",
+     32.16,
+     32.97
+    ]
+   ]
+  },
+  {
+   "id": "p8",
+   "start": 33.17,
+   "dur": 4.82,
+   "vo": [
+    33.29,
+    4.5
+   ],
+   "caps": [
+    [
+     "Y el Comité de Convivencia",
+     33.29,
+     34.81
+    ],
+    [
+     "lleva ahí mismo sus casos,",
+     34.81,
+     36.32
+    ],
+    [
+     "sus actas y sus miembros.",
+     36.32,
+     37.79
+    ]
+   ]
+  },
+  {
+   "id": "p9",
+   "start": 37.99,
+   "dur": 4.37,
+   "vo": [
+    38.11,
+    3.85
+   ],
+   "caps": [
+    [
+     "Porque medir es",
+     38.11,
+     39.14
+    ],
+    [
+     "apenas el comienzo.",
+     39.14,
+     40.41
+    ],
+    [
+     "Lo importante es actuar.",
+     40.41,
+     41.96
+    ]
+   ]
+  },
+  {
+   "id": "c",
+   "start": 42.36,
+   "dur": 7.29,
+   "vo": [
+    42.48,
+    5.77
+   ],
+   "caps": [
+    [
+     "¿Quieres que te ayudemos",
+     42.48,
+     43.8
+    ],
+    [
+     "con el riesgo psicosocial",
+     43.8,
+     45.17
+    ],
+    [
+     "de tu empresa?",
+     45.17,
+     46.0
+    ],
+    [
+     "Entra a pascalia.lat",
+     46.0,
+     47.13
+    ],
+    [
+     "o escanea el código.",
+     47.13,
+     48.25
+    ]
+   ]
+  }
+ ],
+ "video": 42.36,
+ "speech": [
+  [
+   0.12,
+   2.9
+  ],
+  [
+   3.69,
+   5.98
+  ],
+  [
+   10.19,
+   3.98
+  ],
+  [
+   14.49,
+   3.12
+  ],
+  [
+   18.13,
+   4.26
+  ],
+  [
+   23.01,
+   4.34
+  ],
+  [
+   27.67,
+   5.3
+  ],
+  [
+   33.29,
+   4.5
+  ],
+  [
+   38.11,
+   3.85
+  ],
+  [
+   42.48,
+   5.77
+  ]
+ ]
+}
