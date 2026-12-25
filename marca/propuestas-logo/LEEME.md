@@ -7,6 +7,7 @@ Pedido del dueño: rehacer el logo de la marca. Son propuestas: el kit de marca 
 - `A/` La flor-red, afinada · `B/` La flor Pascalina · `C/` La P que florece · `D/` El triángulo de Pascal · `E/` La flor que conversa · `F/` La IA que florece: SVG horizontal, blanco, una tinta y símbolo.
 - `comparacion-3.png`: el logo actual mejor estilizado, en tres versiones (`actual-1/` fiel, `actual-2/` más ligera, `actual-3/` con volumen). El dueño prefirió conservar el logo actual. Cada carpeta trae `simbolo-pequeno.svg`, simplificado para 32 px o menos. Se generan con `fuente/actual.py`.
 - `comparacion-4.png`: tres versiones más del logo actual (`actual-4/` en línea, `actual-5/` con transparencias, `actual-6/` con la red en grafito). `las-seis.png` las reúne todas.
+- `comparacion-5.png`: versiones simples, fáciles de replicar, como pidió el dueño (`simple-7/` seis pétalos, `simple-8/` flor y punto, `simple-9/` siete círculos). Solo círculos y arcos, sin máscaras. Se generan con `fuente/simple.py`.
 - `fuente/build.py` genera los SVG y las láminas; `fuente/png.cjs` las pasa a PNG.
 
 Letra: Montserrat 800 convertida a curvas (licencia OFL). No se hizo búsqueda de antecedentes marcarios.
