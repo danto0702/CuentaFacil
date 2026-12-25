@@ -68,7 +68,7 @@ for k in 'abcdef':
     for name, s in (('logo-horizontal', horiz(k, G)), ('logo-horizontal-blanco', horiz(k, W)), ('logo-una-tinta', horiz(k, G, G, W)), ('simbolo', icon(k, G)), ('simbolo-sobre-oscuro', icon(k, W))): open(f'{o}/{name}.svg', 'w').write(s + '\n')
 CSS = '''@font-face{font-family:M;font-weight:800;src:url("../kit-marca-pascalia/fuentes/montserrat-latin-800-normal.woff2")}@font-face{font-family:I;src:url("../kit-marca-pascalia/fuentes/inter-latin-400-normal.woff2")}
 *{margin:0;box-sizing:border-box}body{width:1600px;background:#fff;color:#1F1F1F;font:400 27px/1.45 I}svg{display:block}h1{font:800 54px/1.1 M;letter-spacing:-.02em}
-.top{display:flex;gap:30px;align-items:center;padding:56px 70px 40px}.n{flex:none;width:92px;height:92px;border-radius:50%;background:#FFC107;display:grid;place-items:center;font:800 50px/1 M}.top p{max-width:1220px;color:#5C5C5C;margin-top:10px}
+.top{display:flex;gap:30px;align-items:center;padding:56px 70px 40px}.n{flex:none;width:92px;height:92px;border-radius:50%;background:#FFC107;display:grid;place-items:center;font:800 46px/1 M}.top p{max-width:1220px;color:#5C5C5C;margin-top:10px}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:0 70px 60px}.c{height:330px;border-radius:28px;display:flex;align-items:center;justify-content:center;gap:36px}.l{border:2px solid #E9E9E9}.d{background:#1F1F1F}.k{background:#FFF8E1}.t{flex:none}.c .h{width:560px}.t{font-size:22px;color:#5C5C5C;text-align:center}.app{width:180px;height:180px;border-radius:42px;padding:26px}'''
 def tile(k):
     app = lambda bg, ink: f'<div class="app" style="background:{bg};{"border:2px solid #E9E9E9" if bg == W else ""}">{icon(k, ink)}</div>'
