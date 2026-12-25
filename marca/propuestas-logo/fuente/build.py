@@ -28,7 +28,7 @@ def mark_c(ink, y=Y):
     return f'<defs><mask id="{i}" maskUnits="userSpaceOnUse" x="-120" y="-120" width="260" height="260"><rect x="-120" y="-120" width="260" height="260" fill="#fff"/><rect x="-120" y="-120" width="99" height="240"/><circle cx="32" cy="-26" r="17"/></mask></defs><g mask="url(#{i})"><g transform="translate(32 -26) rotate(30)" fill="{y}">{six(petal)}</g></g><path d="M-76,-103 H-30 V103 H-76Z" fill="{ink}"/>'
 MARK = {'a': mark_a, 'b': mark_b, 'c': mark_c}
 def svg(body, w, h, vb=None): return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb or f"0 0 {w:.1f} {h:.1f}"}" role="img" aria-label="PascalIA">{body}</svg>'
-def icon(k, ink, y=Y): return svg(MARK[k](ink, y), 224, 224, '-112 -112 224 224')
+def icon(k, ink, y=Y): return svg(MARK[k](ink, y), 224, 224, '-92 -112 224 224' if k == 'c' else '-112 -112 224 224')
 def horiz(k, ink, y=Y, on=G):
     S = 72
     if k == 'c':  # the mark is the first letter of the word
