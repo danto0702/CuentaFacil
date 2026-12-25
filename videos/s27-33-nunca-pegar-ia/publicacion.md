@@ -1,0 +1,26 @@
+# Lo que nunca debes pegar en una IA
+
+Turno sugerido: domingo 27, 6 p. m.
+
+## Texto de la publicación (opción principal)
+Privacidad y datos personales: lo que nunca debes pegar en ChatGPT ni en otra IA 🔒
+
+1️⃣ Claves y códigos.
+2️⃣ Números de cédula, cuentas y tarjetas.
+3️⃣ Historias clínicas y datos de tus clientes.
+
+¿Necesitas ayuda con un documento? Cambia los datos reales por palabras como "cliente" o "valor". La ayuda es la misma y tus datos se quedan contigo.
+
+En el trabajo, pregunta primero qué herramientas están autorizadas.
+
+¿Quieres usar la IA de forma segura? Entra a 👉 pascalia.lat
+
+#Privacidad #DatosPersonales #SeguridadDigital #ChatGPT #PascalIA
+
+## Opción corta
+Nunca pegues esto en ChatGPT: claves, cédulas, tarjetas ni datos de clientes. Cuida tu privacidad 👉 pascalia.lat
+
+#Privacidad #DatosPersonales #SeguridadDigital
+
+## Comentario fijado
+¿Ya habías pegado alguno de estos datos? Cuéntanos sin escribir el dato 😉

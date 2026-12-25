@@ -1,0 +1,7 @@
+e1|P|Nunca le des esto a chat yi pi tí.|Nunca le des esto a ChatGPT.
+e2|P|Antes de subir un documento a la inteligencia artificial, mira este video.|Antes de subir un documento a la inteligencia artificial, mira este video.
+e3|P|Uno: claves y códigos. Dos: números de cédula, cuentas y tarjetas. Tres: historias clínicas y datos de tus clientes.|Uno: claves y códigos. Dos: números de cédula, cuentas y tarjetas. Tres: historias clínicas y datos de tus clientes.
+e4|P|¿Necesitas ayuda con un documento? Cambia los datos reales por palabras como «cliente» o «valor».|¿Necesitas ayuda con un documento? Cambia los datos reales por palabras como "cliente" o "valor".
+e5|P|La IA te ayuda igual, y tus datos se quedan contigo.|La IA te ayuda igual, y tus datos se quedan contigo.
+e6|P|Y en el trabajo, pregunta primero qué herramientas están autorizadas.|Y en el trabajo, pregunta primero qué herramientas están autorizadas.
+c|P|¿Quieres que te ayudemos a usar la IA de forma segura? Entra a pascalia punto lat, o escanea el código.|¿Quieres que te ayudemos a usar la IA de forma segura? Entra a pascalia.lat o escanea el código.

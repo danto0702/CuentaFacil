@@ -1,0 +1,8 @@
+a1|P|Enero llega con la billetera flaca. Haz esto hoy.|Enero llega con la billetera flaca. Haz esto hoy.
+a2|P|Antes de gastarte la prima, mira esto.|Antes de gastarte la prima, mira esto.
+a3|P|Escríbele a la inteligencia artificial:|Escríbele a la inteligencia artificial:
+a4|P|«Tengo un millón quinientos mil pesos para enero. Arriendo, mercado, útiles y transporte. Repártelo en una tabla y deja algo para imprevistos.»|"Tengo 1.500.000 pesos para enero. Arriendo, mercado, útiles y transporte. Repártelo en una tabla y deja algo para imprevistos."
+a5|P|Te queda un presupuesto claro, y sabes cuánto va para cada cosa.|Te queda un presupuesto claro, y sabes cuánto va para cada cosa.
+a6|P|Los valores son una guía. Ajústalos con tus recibos.|Los valores son una guía. Ajústalos con tus recibos.
+a7|P|Truco número seis. Mañana, el siete.|Truco número seis. Mañana, el siete.
+c|P|¿Quieres que te ayudemos a organizar tus cuentas con IA? Entra a pascalia punto lat, o escanea el código.|¿Quieres que te ayudemos a organizar tus cuentas con IA? Entra a pascalia.lat o escanea el código.
