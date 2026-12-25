@@ -147,12 +147,13 @@ def subs(text, max_words=6):
     """Split a line into subtitle phrases of at most max_words, cutting at punctuation when possible."""
     words = text.split(); out = []; cur = []
     for w in words:
+        if cur and len(' '.join(cur + [w])) > 40: out.append(' '.join(cur)); cur = []   # at most two lines on screen
         cur.append(w)
         if len(cur) >= max_words or (re.search(r'[.!?…:;,]$', w) and len(cur) >= 3):
             out.append(' '.join(cur)); cur = []
     if cur:
         prev = out[-1].split() if out else []
-        if prev and len(cur) <= 2 and len(prev) + len(cur) <= max_words: out[-1] += ' ' + ' '.join(cur)
+        if prev and len(cur) <= 2 and len(prev) + len(cur) <= max_words and len(' '.join(prev + cur)) <= 40: out[-1] += ' ' + ' '.join(cur)
         elif prev and len(cur) <= 2 and not re.search(r'[.!?…:;,]$', prev[-1]):
             allw = prev + cur; h = (len(allw) + 1) // 2; out[-1] = ' '.join(allw[:h]); out.append(' '.join(allw[h:]))
         else: out.append(' '.join(cur))

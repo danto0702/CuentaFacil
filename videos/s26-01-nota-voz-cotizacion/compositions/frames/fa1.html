@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es-CO">
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+<style>
+
+@font-face{font-family:"Montserrat";font-weight:700;src:url("assets/fonts/montserrat-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"Montserrat";font-weight:800;src:url("assets/fonts/montserrat-latin-800-normal.woff2") format("woff2")}
+@font-face{font-family:"Inter";font-weight:500;src:url("assets/fonts/inter-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Inter";font-weight:600;src:url("assets/fonts/inter-latin-600-normal.woff2") format("woff2")}
+
+#root{position:absolute;inset:0;overflow:hidden}
+
+#root{font-family:"Inter",sans-serif;color:#fff}
+.bg-dk{position:absolute;inset:0;background:radial-gradient(90% 55% at 50% 38%,#2C2C2C 0%,#1F1F1F 55%,#141414 100%)}
+.bg-lt{position:absolute;inset:0;background:linear-gradient(180deg,#1F1F1F 0 330px,#E9E9E9 330px)}
+.bg-cr{position:absolute;inset:0;background:linear-gradient(180deg,#1F1F1F 0 330px,#FFF8E1 330px)}
+.dots{position:absolute;inset:0;background-image:radial-gradient(rgba(255,193,7,.09) 2px,transparent 2px);background-size:44px 44px}
+.flw{position:absolute;right:46px;top:52px;width:84px;height:84px}
+.tt{position:absolute;left:60px;right:150px;top:120px;display:flex;justify-content:flex-start}
+.tt span{display:inline-block;padding:18px 28px;border-radius:22px;background:#1F1F1F;box-shadow:inset 0 0 0 3px rgba(255,193,7,.55),0 18px 40px -16px rgba(0,0,0,.7);
+  color:#FFC107;font:800 64px/1.08 "Montserrat",sans-serif;letter-spacing:-.02em}
+.sb{position:absolute;left:60px;right:60px;bottom:330px;text-align:center;opacity:0;
+  font:800 60px/1.12 "Montserrat",sans-serif;color:#fff;letter-spacing:-.01em;
+  -webkit-text-stroke:12px #1F1F1F;paint-order:stroke fill;text-shadow:0 6px 18px rgba(0,0,0,.55)}
+.ph{position:absolute;border-radius:60px;background:#101010;padding:14px;box-shadow:0 40px 80px -24px rgba(0,0,0,.85),inset 0 0 0 3px #3A3A3A}
+.ph .in{position:absolute;inset:14px;border-radius:46px;overflow:hidden;background:#F4F4F2}
+.ch-top{position:absolute;left:0;right:0;top:0;height:120px;background:#FFFFFF;display:flex;align-items:center;gap:18px;padding:30px 30px 0;
+  box-shadow:0 2px 0 #E2E2E2;color:#1F1F1F;font:800 36px/1 "Montserrat",sans-serif}
+.ch-top i{width:58px;height:58px;border-radius:50%;background:#1F1F1F;display:grid;place-items:center;font-style:normal;font-size:30px;color:#FFC107}
+.ch-top small{display:block;margin-top:6px;font:500 25px/1 "Inter",sans-serif;color:#5E5E5E}
+.ch-clip{position:absolute;left:0;right:0;top:122px;bottom:118px;overflow:hidden}
+.ch-body{position:absolute;left:24px;right:24px;top:24px;display:flex;flex-direction:column;gap:20px}
+.bu{max-width:84%;padding:20px 24px;border-radius:30px;font:500 37px/1.3 "Inter",sans-serif;color:#1F1F1F}
+.bu.me{align-self:flex-end;background:#FFC107;border-bottom-right-radius:8px;font-weight:600}
+.bu.ai{align-self:flex-start;background:#FFFFFF;border-bottom-left-radius:8px;box-shadow:0 2px 0 #E0E0E0}
+.ch-in{position:absolute;left:20px;right:20px;bottom:22px;min-height:80px;border-radius:40px;background:#FFFFFF;box-shadow:inset 0 0 0 2px #DDD;
+  display:flex;align-items:center;padding:14px 100px 14px 30px;font:500 34px/1.3 "Inter",sans-serif;color:#1F1F1F}
+.ch-in:after{content:"➤";position:absolute;right:12px;top:50%;margin-top:-30px;width:60px;height:60px;border-radius:50%;background:#1F1F1F;color:#FFC107;
+  display:grid;place-items:center;font-size:28px}
+.ch-in .ph0{color:#6E6E6E}
+.typ{display:inline-block;overflow:hidden;white-space:nowrap;vertical-align:bottom}
+.card{position:absolute;border-radius:34px;background:#1F1F1F;box-shadow:inset 0 0 0 3px #3A3A3A,0 30px 60px -20px rgba(0,0,0,.8);color:#fff}
+.big{position:absolute;left:0;right:0;text-align:center;font:800 300px/1 "Montserrat",sans-serif;color:#FFC107;letter-spacing:-.04em;text-shadow:0 0 60px rgba(255,193,7,.45)}
+.h{position:absolute;left:60px;right:60px;text-align:center;font:800 76px/1.06 "Montserrat",sans-serif;letter-spacing:-.02em;color:#fff}
+.h em{font-style:normal;color:#FFC107}
+.pill{position:absolute;left:0;right:0;text-align:center}
+.pill span{display:inline-flex;align-items:center;gap:12px;padding:18px 32px;border-radius:999px;font:800 40px/1 "Montserrat",sans-serif;background:#FFC107;color:#1F1F1F}
+.pill.k span{background:#1F1F1F;color:#fff;box-shadow:inset 0 0 0 3px #FFC107}
+.endc{position:absolute;inset:0;background:#1F1F1F;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:44px}
+.endc img.f{width:250px;height:250px}
+.endc img.w{width:820px}
+
+
+.row{position:absolute;left:80px;right:80px;height:270px;border-radius:40px;background:#262626;box-shadow:inset 0 0 0 3px #454545,0 30px 60px -24px rgba(0,0,0,.9);display:flex;align-items:center;gap:40px;padding:0 46px;color:#fff}
+.row .ci{flex:none;width:170px;height:170px;border-radius:44px;background:#1F1F1F;box-shadow:inset 0 0 0 4px #FFC107;display:grid;place-items:center}
+.row b{display:block;font:800 60px/1.08 "Montserrat",sans-serif;letter-spacing:-.02em}.row small{display:block;margin-top:12px;font:500 38px/1.25 "Inter",sans-serif;color:#D8D8D8}
+.row.y{background:#FFC107;color:#1F1F1F;box-shadow:0 30px 60px -24px rgba(0,0,0,.9)}.row.y small{color:#3A3000}
+.big2{position:absolute;left:60px;right:60px;text-align:center;font:800 118px/1.02 "Montserrat",sans-serif;letter-spacing:-.03em;color:#fff}.big2 em{font-style:normal;color:#FFC107}
+.call{position:absolute;left:170px;top:390px;width:740px;height:1000px;border-radius:64px;background:linear-gradient(180deg,#3B4252,#1B1F29);box-shadow:0 0 0 14px #101010,0 0 0 17px #3A3A3A,0 50px 90px -20px rgba(0,0,0,.9);color:#fff;text-align:center;overflow:hidden}
+.call .av{position:absolute;left:260px;top:210px;width:220px;height:220px;border-radius:50%;background:#FFE7A0;color:#1F1F1F;display:grid;place-items:center;font:800 110px/1 "Montserrat",sans-serif}
+.call .rg{position:absolute;left:260px;top:210px;width:220px;height:220px;border-radius:50%;border:5px solid rgba(255,255,255,.55)}
+.call .st{position:absolute;left:0;right:0;top:80px;font:500 38px/1 "Inter",sans-serif;color:#D6DAE4}.call .nm2{position:absolute;left:0;right:0;top:480px;font:800 84px/1 "Montserrat",sans-serif}
+.call .bt{position:absolute;bottom:90px;width:150px;height:150px;border-radius:50%;display:grid;place-items:center}
+
+.bub{position:absolute;left:90px;right:90px;padding:38px 40px;border-radius:44px;background:#fff;color:#1F1F1F;text-align:center;font:800 62px/1.12 "Montserrat",sans-serif;box-shadow:0 30px 60px -20px rgba(0,0,0,.8)}
+.bub:after{content:"";position:absolute;left:470px;bottom:-46px;border:24px solid transparent;border-top-color:#fff}.bub em{font-style:normal;box-shadow:inset 0 -.36em 0 #FFC107}
+.bub.y{background:#FFC107}.bub.y:after{border-top-color:#FFC107}
+.tt span{text-wrap:balance}
+.w{opacity:0}
+.sheet{position:absolute;left:70px;right:70px;border-radius:40px;background:#fff;color:#1F1F1F;padding:44px 46px;font:500 42px/1.34 "Inter",sans-serif;box-shadow:0 40px 80px -24px rgba(0,0,0,.9)}
+.sheet h3{font:800 50px/1.1 "Montserrat",sans-serif;margin-bottom:24px}
+.tb{width:100%;border-collapse:collapse;font:600 40px/1.2 "Inter",sans-serif}.tb td{padding:19px 6px;border-bottom:3px solid #E6E6E6}.tb td:last-child{text-align:right;font-weight:600;white-space:nowrap}.tb tr.tot td{border:0;background:#FFC107;font:800 46px/1.1 "Montserrat",sans-serif;padding:24px 16px}
+.hl{background:linear-gradient(#FFC107,#FFC107) no-repeat 0 0/0% 100%;border-radius:8px;padding:0 5px}
+.num{position:absolute;left:140px;top:430px;width:800px;height:830px}
+
+</style>
+<div id="root" data-composition-id="fa1" data-width="1080" data-height="1920">
+<div class="bg-dk"></div><div class="dots"></div><div class="bub y" id="fa1-q" style="top:400px;padding:34px 40px"><svg width="572" height="140" viewBox="0 0 572 140"><rect class="br" x="0" y="38.21517527398791" width="12" height="63.56964945202417" rx="6" fill="#1F1F1F"/><rect class="br" x="22" y="24.289197889607756" width="12" height="91.42160422078449" rx="6" fill="#1F1F1F"/><rect class="br" x="44" y="30.119977920915005" width="12" height="79.76004415816999" rx="6" fill="#1F1F1F"/><rect class="br" x="66" y="57.915481381400554" width="12" height="24.169037237198896" rx="6" fill="#1F1F1F"/><rect class="br" x="88" y="27.33462334525627" width="12" height="85.33075330948746" rx="6" fill="#1F1F1F"/><rect class="br" x="110" y="7.378858217717905" width="12" height="125.24228356456419" rx="6" fill="#1F1F1F"/><rect class="br" x="132" y="14.555874817098974" width="12" height="110.88825036580205" rx="6" fill="#1F1F1F"/><rect class="br" x="154" y="42.67516746253792" width="12" height="54.64966507492416" rx="6" fill="#1F1F1F"/><rect class="br" x="176" y="47.91309893146793" width="12" height="44.17380213706414" rx="6" fill="#1F1F1F"/><rect class="br" x="198" y="35.15662030462781" width="12" height="69.68675939074438" rx="6" fill="#1F1F1F"/><rect class="br" x="220" y="42.10314240059577" width="12" height="55.79371519880845" rx="6" fill="#1F1F1F"/><rect class="br" x="242" y="56.01323175767026" width="12" height="27.97353648465948" rx="6" fill="#1F1F1F"/><rect class="br" x="264" y="59.841955920449976" width="12" height="20.316088159100044" rx="6" fill="#1F1F1F"/><rect class="br" x="286" y="48.476404412052524" width="12" height="43.04719117589495" rx="6" fill="#1F1F1F"/><rect class="br" x="308" y="31.041471044944544" width="12" height="77.91705791011091" rx="6" fill="#1F1F1F"/><rect class="br" x="330" y="25.811702739219363" width="12" height="88.37659452156127" rx="6" fill="#1F1F1F"/><rect class="br" x="352" y="43.33294108450717" width="12" height="53.334117830985655" rx="6" fill="#1F1F1F"/><rect class="br" x="374" y="43.11872551807655" width="12" height="53.762548963846896" rx="6" fill="#1F1F1F"/><rect class="br" x="396" y="13.726766954110246" width="12" height="112.54646609177951" rx="6" fill="#1F1F1F"/><rect class="br" x="418" y="7.374786069129399" width="12" height="125.2504278617412" rx="6" fill="#1F1F1F"/><rect class="br" x="440" y="27.489514371541" width="12" height="85.020971256918" rx="6" fill="#1F1F1F"/><rect class="br" x="462" y="59.649426666216804" width="12" height="20.70114666756639" rx="6" fill="#1F1F1F"/><rect class="br" x="484" y="37.19667896291834" width="12" height="65.60664207416332" rx="6" fill="#1F1F1F"/><rect class="br" x="506" y="34.84194924781013" width="12" height="70.31610150437974" rx="6" fill="#1F1F1F"/><rect class="br" x="528" y="47.817106246787795" width="12" height="44.36578750642441" rx="6" fill="#1F1F1F"/><rect class="br" x="550" y="59.3863851154086" width="12" height="21.227229769182802" rx="6" fill="#1F1F1F"/></svg></div><div id="fa1-p" style="position:absolute;left:-60px;width:1200px;top:700px;height:690px;text-align:center"><img src="assets/banco/julian-sale.webp" style="height:690px;filter:drop-shadow(0 30px 40px rgba(0,0,0,.6))"></div><img id="fa1-flw" class="flw" src="assets/brand/flower.svg" alt=""><div id="fa1-tt" class="tt"><span>IA para cotizar<br>en tu negocio</span></div><p class="sb" id="fa1-sb0">Dicta tu cotización mientras</p><p class="sb" id="fa1-sb1">vas en el bus.</p>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+tl.from("#fa1-p",{opacity:0,x:-200,duration:.4,ease:"power3.out"},0);tl.from("#fa1-q",{opacity:0,scale:.5,duration:.38,ease:"back.out(1.9)"},0.1);tl.fromTo("#fa1-q .br",{scaleY:.3,transformOrigin:"50% 50%"},{scaleY:1,duration:.22,stagger:{each:.03,repeat:6,yoyo:true}},.2);tl.set("#fa1-sb0",{opacity:1},0.10);
+tl.set("#fa1-sb0",{opacity:0},1.74);
+tl.set("#fa1-sb1",{opacity:1},1.74);
+tl.set("#fa1-sb1",{opacity:0},2.71);
+
+window.__timelines["fa1"] = tl;
+</script>
+</template>
+</body>
+</html>

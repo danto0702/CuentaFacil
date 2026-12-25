@@ -1,0 +1,8 @@
+a1|P|Dicta tu cotización mientras vas en el bus.|Dicta tu cotización mientras vas en el bus.
+a2|P|Antes de pasar otra noche armando cotizaciones, mira esto.|Antes de pasar otra noche armando cotizaciones, mira esto.
+a3|P|Abre tu asistente de inteligencia artificial, toca el micrófono y di:|Abre tu asistente de inteligencia artificial, toca el micrófono y di:
+a4|P|«Tres sillas a ciento veinte mil, una mesa a cuatrocientos mil y transporte, cincuenta mil. Arma la cotización en una tabla, con el total.»|"Tres sillas a 120.000, una mesa a 400.000 y transporte, 50.000. Arma la cotización en una tabla, con el total."
+a5|P|En segundos la tienes ordenada: ochocientos diez mil pesos.|En segundos la tienes ordenada: 810.000 pesos.
+a6|P|Revisa las sumas y los datos del cliente antes de enviarla. La IA arma, tú confirmas.|Revisa las sumas y los datos del cliente antes de enviarla. La IA arma, tú confirmas.
+a7|P|Truco número cuatro. Mañana, el cinco.|Truco número cuatro. Mañana, el cinco.
+c|P|¿Quieres que te ayudemos a cotizar más rápido con IA? Entra a pascalia punto lat, o escanea el código.|¿Quieres que te ayudemos a cotizar más rápido con IA? Entra a pascalia.lat o escanea el código.

@@ -8,6 +8,9 @@ Env: GDRIVE_CLIENT_ID, GDRIVE_CLIENT_SECRET, GDRIVE_REFRESH_TOKEN (OAuth of
 the Drive owner, scope drive) and DRIVE_ROOT_ID (the "Plan de difusión"
 folder). Each video is stored as "video.mp4" in its subfolder ("video-horizontal.mp4" for renders/*-horizontal.mp4); if one already
 exists it gets a new revision, unless the content is identical (md5).
+The project thumbnail (portada/miniatura.png) and the post text (publicacion.md, as
+the Google Doc "Texto de la publicación") go along with the video when they
+are not in the subfolder yet; existing ones are never overwritten.
 """
 
 import hashlib
@@ -18,6 +21,7 @@ import sys
 from pathlib import Path
 
 FOLDER_MIME = "application/vnd.google-apps.folder"
+DOC_MIME = "application/vnd.google-apps.document"
 APP_KEY = "pascalia_project"
 VIDEO_NAME = "video.mp4"
 HORIZONTAL_NAME = "video-horizontal.mp4"  # renders/*-horizontal.mp4 (16:9 para YouTube)
@@ -173,6 +177,26 @@ def upload(svc, folder_id, path):
     return verb
 
 
+def upload_extras(svc, folder_id, project_dir):
+    """Add miniatura.png and the post text next to the video, only if the folder has none."""
+    from googleapiclient.http import MediaFileUpload
+
+    extras = [
+        (project_dir / "portada" / "miniatura.png", "miniatura.png", "image/png", None),
+        (project_dir / "publicacion.md", "Texto de la publicación", "text/markdown", DOC_MIME),
+    ]
+    for path, name, source_mime, target_mime in extras:
+        if not path.is_file() or list_children(svc, folder_id, f" and name = '{q(name)}'"):
+            continue
+        body = {"name": name, "parents": [folder_id]}
+        if target_mime:
+            body["mimeType"] = target_mime
+        svc.files().create(
+            body=body, media_body=MediaFileUpload(str(path), mimetype=source_mime), fields="id"
+        ).execute()
+        print(f"  {name}: subido")
+
+
 def main(argv):
     dry = "--dry-run" in argv
     paths = [a for a in argv if a != "--dry-run"]
@@ -199,6 +223,7 @@ def main(argv):
         size = os.path.getsize(p) / 1e6
         print(f"{p} ({size:.1f} MB) -> {name}/{drive_name(p)}")
         print(f"  {upload(svc, folder_id, p)}")
+        upload_extras(svc, folder_id, Path(p).parent.parent)
     return 0
 
 

@@ -1,0 +1,7 @@
+b1|P|Así puede verse tu producto, con el celular y la IA.|Así puede verse tu producto, con el celular y la IA.
+b2|P|Antes de pagar un fotógrafo, mira esto.|Antes de pagar un fotógrafo, mira esto.
+b3|P|Uno: toma la foto junto a una ventana, de lado y sin flash.|Uno: toma la foto junto a una ventana, de lado y sin flash.
+b4|P|Dos: súbela a un editor con inteligencia artificial y pide: «Mejora la luz, limpia el fondo y deja el producto tal como es.»|Dos: súbela a un editor con inteligencia artificial y pide: "Mejora la luz, limpia el fondo y deja el producto tal como es."
+b5|P|Tres: compárala con el producto real. Si la foto promete de más, el cliente se siente engañado.|Tres: compárala con el producto real. Si la foto promete de más, el cliente se siente engañado.
+b6|P|Sirve para tu menú, tu tienda o tu catálogo.|Sirve para tu menú, tu tienda o tu catálogo.
+c|P|¿Quieres que te ayudemos a mejorar las fotos de tu negocio? Entra a pascalia punto lat, o escanea el código.|¿Quieres que te ayudemos a mejorar las fotos de tu negocio? Entra a pascalia.lat o escanea el código.

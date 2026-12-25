@@ -1,0 +1,7 @@
+e1|P|La IA no te va a quitar el trabajo. Alguien que la use, tal vez.|La IA no te va a quitar el trabajo. Alguien que la use, tal vez.
+e2|P|Antes de preocuparte por tu empleo, mira este video.|Antes de preocuparte por tu empleo, mira este video.
+e3|P|Estas tareas ya están cambiando: redactar correos, transcribir reuniones, hacer resúmenes y responder las mismas preguntas todo el día.|Estas tareas ya están cambiando: redactar correos, transcribir reuniones, hacer resúmenes y responder las mismas preguntas todo el día.
+e4|P|Y estas cambian más despacio: el trabajo con las manos, el trato con la gente y las decisiones donde alguien responde.|Y estas cambian más despacio: el trabajo con las manos, el trato con la gente y las decisiones donde alguien responde.
+e5|P|Por eso, esta semana aprende a usar la IA en una sola tarea de tu trabajo.|Por eso, esta semana aprende a usar la IA en una sola tarea de tu trabajo.
+e6|P|¿Tu trabajo en qué lista está? Cuéntame en los comentarios.|¿Tu trabajo en qué lista está? Cuéntame en los comentarios.
+c|P|¿Quieres que te ayudemos a usar la IA en tu trabajo? Entra a pascalia punto lat, o escanea el código.|¿Quieres que te ayudemos a usar la IA en tu trabajo? Entra a pascalia.lat o escanea el código.
