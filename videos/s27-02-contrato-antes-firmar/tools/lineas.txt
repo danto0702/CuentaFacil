@@ -1,0 +1,8 @@
+a1|P|No firmes ese contrato sin hacerle esta pregunta a la IA.|No firmes ese contrato sin hacerle esta pregunta a la IA.
+a2|P|Antes de firmar tu contrato de dos mil veintisiete, mira este video.|Antes de firmar tu contrato de 2027, mira este video.
+a3|P|Primero, quita nombres, cédulas y datos personales.|Primero, quita nombres, cédulas y datos personales.
+a4|P|Luego pega el texto y pide: «Explícame este contrato en palabras sencillas y dime qué cláusulas me pueden afectar.»|Luego pega el texto y pide: "Explícame este contrato en palabras sencillas y dime qué cláusulas me pueden afectar."
+a5|P|Te muestra el plazo, las multas y si se renueva solo. Así llegas con preguntas claras.|Te muestra el plazo, las multas y si se renueva solo. Así llegas con preguntas claras.
+a6|P|No reemplaza a un abogado. Si hay mucho en juego, consulta uno.|No reemplaza a un abogado. Si hay mucho en juego, consulta uno.
+a7|P|Truco número cinco. Mañana, el seis.|Truco número cinco. Mañana, el seis.
+c|P|¿Quieres que te ayudemos a usar la IA con tus documentos? Entra a pascalia punto lat, o escanea el código.|¿Quieres que te ayudemos a usar la IA con tus documentos? Entra a pascalia.lat o escanea el código.

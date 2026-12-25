@@ -1,0 +1,7 @@
+b1|P|¿Todo es urgente? Haz esto.|¿Todo es urgente? Haz esto.
+b2|P|Antes de abrir tu lista de pendientes, mira cómo organizar tu semana con IA.|Antes de abrir tu lista de pendientes, mira cómo organizar tu semana con IA.
+b3|P|Escribe todo lo que tienes pendiente, sin orden, como salga.|Escribe todo lo que tienes pendiente, sin orden, como salga.
+b4|P|Y pide: «Organízalo en tres grupos: hacer hoy, hacer esta semana, y puede esperar.»|Y pide: "Organízalo en tres grupos: hacer hoy, hacer esta semana, y puede esperar."
+b5|P|Eran ocho pendientes. Para hoy, solo quedan dos.|Eran ocho pendientes. Para hoy, solo quedan dos.
+b6|P|Revisa que estés de acuerdo, y pásalos a tu calendario.|Revisa que estés de acuerdo, y pásalos a tu calendario.
+c|P|¿Quieres que te ayudemos a organizar tu trabajo con IA? Entra a pascalia punto lat, o escanea el código.|¿Quieres que te ayudemos a organizar tu trabajo con IA? Entra a pascalia.lat o escanea el código.

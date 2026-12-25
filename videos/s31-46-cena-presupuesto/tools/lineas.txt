@@ -1,0 +1,7 @@
+b1|P|La cena del treinta y uno, sin pasarte de lo que tienes.|La cena del treinta y uno, sin pasarte de lo que tienes.
+b2|P|Antes de ir al mercado, mira esto.|Antes de ir al mercado, mira esto.
+b3|P|Escríbele a la IA: «Somos seis personas y tengo ciento ochenta mil pesos. Dame un menú sencillo para el treinta y uno, y la lista de mercado en una tabla.»|Escríbele a la IA: "Somos seis personas y tengo 180.000 pesos. Dame un menú sencillo para el treinta y uno, y la lista de mercado en una tabla."
+b4|P|Te da el menú, la lista y cuánto va en cada cosa.|Te da el menú, la lista y cuánto va en cada cosa.
+b5|P|Los precios son una guía. Compáralos en la plaza y ajusta.|Los precios son una guía. Compáralos en la plaza y ajusta.
+b6|P|¿Sobró comida? Pídele una receta para el primero de enero. ¡Feliz año!|¿Sobró comida? Pídele una receta para el primero de enero. ¡Feliz año!
+c|P|¿Quieres que te ayudemos a sacarle provecho a la IA? Entra a pascalia punto lat, o escanea el código.|¿Quieres que te ayudemos a sacarle provecho a la IA? Entra a pascalia.lat o escanea el código.

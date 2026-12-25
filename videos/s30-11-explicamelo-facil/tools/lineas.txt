@@ -1,0 +1,8 @@
+a1|P|¿No entendiste nada? Pídele esto a la IA.|¿No entendiste nada? Pídele esto a la IA.
+a2|P|Antes de rendirte con ese tema difícil, mira este truco.|Antes de rendirte con ese tema difícil, mira este truco.
+a3|P|Escribe: «Explícamelo como a un niño de diez años, con un ejemplo de la vida diaria.»|Escribe: "Explícamelo como a un niño de diez años, con un ejemplo de la vida diaria."
+a4|P|Por ejemplo, la inflación: «Imagina que con mil pesos comprabas dos dulces. Ahora, con los mismos mil, compras uno.»|Por ejemplo, la inflación: "Imagina que con mil pesos comprabas dos dulces. Ahora, con los mismos mil, compras uno."
+a5|P|Sirve para estudiar, para un trámite o para entender una noticia.|Sirve para estudiar, para un trámite o para entender una noticia.
+a6|P|Y si es algo importante, verifica la fuente.|Y si es algo importante, verifica la fuente.
+a7|P|Truco número ocho. Mañana, el nueve.|Truco número ocho. Mañana, el nueve.
+c|P|¿Quieres que te ayudemos a aprender a usar la IA? Entra a pascalia punto lat, o escanea el código.|¿Quieres que te ayudemos a aprender a usar la IA? Entra a pascalia.lat o escanea el código.

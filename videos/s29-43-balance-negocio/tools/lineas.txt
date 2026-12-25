@@ -1,0 +1,8 @@
+e1|P|Antes de brindar, hazle tres preguntas a tu negocio.|Antes de brindar, hazle tres preguntas a tu negocio.
+e2|P|Así haces el balance del año con inteligencia artificial.|Así haces el balance del año con inteligencia artificial.
+e3|P|Uno: ¿qué producto me dejó más ganancia? No el que más se vendió: el que más dejó.|Uno: ¿qué producto me dejó más ganancia? No el que más se vendió: el que más dejó.
+e4|P|Dos: ¿qué cliente volvió, y por qué?|Dos: ¿qué cliente volvió, y por qué?
+e5|P|Tres: ¿en qué se me fue el tiempo?|Tres: ¿en qué se me fue el tiempo?
+e6|P|Dale tus respuestas a la IA y pídele: «Resume mi año y dime tres cambios para dos mil veintisiete.»|Dale tus respuestas a la IA y pídele: "Resume mi año y dime tres cambios para 2027."
+e7|P|Tú conoces tu negocio. La IA te ayuda a verlo claro.|Tú conoces tu negocio. La IA te ayuda a verlo claro.
+c|P|¿Quieres que te ayudemos a hacer crecer tu negocio con IA? Entra a pascalia punto lat, o escanea el código.|¿Quieres que te ayudemos a hacer crecer tu negocio con IA? Entra a pascalia.lat o escanea el código.

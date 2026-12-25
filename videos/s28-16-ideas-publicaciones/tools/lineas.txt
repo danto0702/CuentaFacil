@@ -1,0 +1,7 @@
+b1|P|¿No sabes qué publicar mañana? Pregúntale esto a la IA.|¿No sabes qué publicar mañana? Pregúntale esto a la IA.
+b2|P|Antes de quedarte otra vez en blanco, mira este video.|Antes de quedarte otra vez en blanco, mira este video.
+b3|P|Escribe: «Tengo una peluquería de barrio. Dame diez ideas de publicaciones para esta semana, que se puedan grabar con el celular.»|Escribe: "Tengo una peluquería de barrio. Dame diez ideas de publicaciones para esta semana, que se puedan grabar con el celular."
+b4|P|Mira: un antes y después. El error más común al secarse el pelo. Un día en el salón.|Mira: un antes y después. El error más común al secarse el pelo. Un día en el salón.
+b5|P|Escoge tres, no diez. Y pídele el texto de cada una.|Escoge tres, no diez. Y pídele el texto de cada una.
+b6|P|Cambia peluquería por tu negocio, y guarda este video.|Cambia peluquería por tu negocio, y guarda este video.
+c|P|¿Quieres que te ayudemos a manejar tus redes con IA? Entra a pascalia punto lat, o escanea el código.|¿Quieres que te ayudemos a manejar tus redes con IA? Entra a pascalia.lat o escanea el código.

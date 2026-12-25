@@ -1,0 +1,8 @@
+a1|P|Tus propósitos de dos mil veintisiete, convertidos en un plan.|Tus propósitos de 2027, convertidos en un plan.
+a2|P|Antes de escribir tu lista de propósitos, mira esto.|Antes de escribir tu lista de propósitos, mira esto.
+a3|P|«Quiero hacer ejercicio» es un deseo. Con la IA, se vuelve un plan.|"Quiero hacer ejercicio" es un deseo. Con la IA, se vuelve un plan.
+a4|P|Pide: «Quiero caminar tres veces por semana. Hazme un plan de doce semanas, que empiece fácil.»|Pide: "Quiero caminar tres veces por semana. Hazme un plan de doce semanas, que empiece fácil."
+a5|P|Semana uno: quince minutos. Semana seis: treinta. Semana doce: cuarenta y cinco.|Semana uno: quince minutos. Semana seis: treinta. Semana doce: cuarenta y cinco.
+a6|P|Si tienes una condición de salud, consulta primero a tu médico.|Si tienes una condición de salud, consulta primero a tu médico.
+a7|P|Truco número nueve. ¿Cuál es tu propósito? Te leo.|Truco número nueve. ¿Cuál es tu propósito? Te leo.
+c|P|¿Quieres que te ayudemos a cumplir tus metas de trabajo, con inteligencia artificial? Entra a pascalia punto lat, o escanea el código.|¿Quieres que te ayudemos a cumplir tus metas de trabajo, con inteligencia artificial? Entra a pascalia.lat o escanea el código.

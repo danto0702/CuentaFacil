@@ -1,0 +1,7 @@
+e1|P|Los tres trucos de inteligencia artificial que más vieron en diciembre.|Los tres trucos de inteligencia artificial que más vieron en diciembre.
+e2|P|Antes de que termine el año, guarda estos tres.|Antes de que termine el año, guarda estos tres.
+e3|P|Uno: «Antes de responder, hazme tres preguntas.» Y la respuesta sí es para ti.|Uno: "Antes de responder, hazme tres preguntas." Y la respuesta sí es para ti.
+e4|P|Dos: para las tareas de los hijos, pídele que explique, no que las haga.|Dos: para las tareas de los hijos, pídele que explique, no que las haga.
+e5|P|Tres: ¿un mensaje raro del banco? Copia el texto en la IA, sin tus datos, y pregúntale qué señales de estafa tiene.|Tres: ¿un mensaje raro del banco? Copia el texto en la IA, sin tus datos, y pregúntale qué señales de estafa tiene.
+e6|P|Gracias por acompañarnos este año. ¿Cuál vas a usar primero?|Gracias por acompañarnos este año. ¿Cuál vas a usar primero?
+c|P|¿Quieres que te ayudemos a usar la IA en tu negocio? Entra a pascalia punto lat, o escanea el código.|¿Quieres que te ayudemos a usar la IA en tu negocio? Entra a pascalia.lat o escanea el código.

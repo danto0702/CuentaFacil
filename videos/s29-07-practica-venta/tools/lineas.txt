@@ -1,0 +1,8 @@
+a1|P|Practica tu venta con el cliente más pesado... que no existe.|Practica tu venta con el cliente más pesado… que no existe.
+a2|P|Antes de tu próxima reunión de ventas, haz este ensayo con la IA.|Antes de tu próxima reunión de ventas, haz este ensayo con la IA.
+a3|P|Escribe: «Actúa como un cliente difícil. Vendo tortas por encargo. Ponme objeciones, una por una, y espera mi respuesta.»|Escribe: "Actúa como un cliente difícil. Vendo tortas por encargo. Ponme objeciones, una por una, y espera mi respuesta."
+a4|P|Te va a decir: «Está muy caro». «En otra parte me lo dejan en menos».|Te va a decir: "Está muy caro". "En otra parte me lo dejan en menos".
+a5|P|Tú respondes. Y al final le pides: «Dime qué respondí bien y qué puedo mejorar.»|Tú respondes. Y al final le pides: "Dime qué respondí bien y qué puedo mejorar."
+a6|P|Así llegas a la venta de verdad con la respuesta lista.|Así llegas a la venta de verdad con la respuesta lista.
+a7|P|Truco número siete. Mañana, el ocho.|Truco número siete. Mañana, el ocho.
+c|P|¿Quieres que te ayudemos a vender mejor con IA? Entra a pascalia punto lat, o escanea el código.|¿Quieres que te ayudemos a vender mejor con IA? Entra a pascalia.lat o escanea el código.

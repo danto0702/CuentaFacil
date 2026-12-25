@@ -1,0 +1,7 @@
+e1|P|Tu plan de negocio dos mil veintisiete cabe en una página.|Tu plan de negocio 2027 cabe en una página.
+e2|P|Antes de que arranque enero, haz esto con la inteligencia artificial.|Antes de que arranque enero, haz esto con la inteligencia artificial.
+e3|P|Responde cuatro cosas: qué vendes, a quién, cuánto quieres vender y qué vas a cambiar.|Responde cuatro cosas: qué vendes, a quién, cuánto quieres vender y qué vas a cambiar.
+e4|P|Y pide: «Con esto, hazme un plan de negocio de una página, con una meta por trimestre.»|Y pide: "Con esto, hazme un plan de negocio de una página, con una meta por trimestre."
+e5|P|Una página que sí vas a leer. Imprímela y pégala donde la veas todos los días.|Una página que sí vas a leer. Imprímela y pégala donde la veas todos los días.
+e6|P|Y revísala cada mes. Un plan guardado no sirve.|Y revísala cada mes. Un plan guardado no sirve.
+c|P|¿Quieres que te ayudemos a planear tu negocio con IA? Entra a pascalia punto lat, o escanea el código.|¿Quieres que te ayudemos a planear tu negocio con IA? Entra a pascalia.lat o escanea el código.

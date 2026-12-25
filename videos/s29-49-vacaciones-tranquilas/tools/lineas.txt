@@ -1,0 +1,7 @@
+b1|P|Vete de vacaciones sin que el trabajo te persiga.|Vete de vacaciones sin que el trabajo te persiga.
+b2|P|Antes de salir de vacaciones, deja esto listo con la IA.|Antes de salir de vacaciones, deja esto listo con la IA.
+b3|P|Escríbele: «Escribe una respuesta automática. Estoy de vacaciones hasta el once de enero. Para urgencias, que le escriban a mi compañera.»|Escríbele: "Escribe una respuesta automática. Estoy de vacaciones hasta el 11 de enero. Para urgencias, que le escriban a mi compañera."
+b4|P|Úsala en tu correo, y en WhatsApp Business, como mensaje de ausencia.|Úsala en tu correo y en WhatsApp Business, como mensaje de ausencia.
+b5|P|Después pídele una lista de entrega: qué queda pendiente, quién responde y para cuándo.|Después pídele una lista de entrega: qué queda pendiente, quién responde y para cuándo.
+b6|P|Y ahora sí, a descansar.|Y ahora sí, a descansar.
+c|P|¿Quieres que te ayudemos a organizar tu trabajo con IA? Entra a pascalia punto lat, o escanea el código.|¿Quieres que te ayudemos a organizar tu trabajo con IA? Entra a pascalia.lat o escanea el código.

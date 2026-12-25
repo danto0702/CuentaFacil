@@ -1,0 +1,7 @@
+b1|P|«Se vende, en buen estado.» Así... no vende.|"Se vende, en buen estado". Así… no vende.
+b2|P|Antes de subir tu producto a Marketplace, mira esto.|Antes de subir tu producto a Marketplace, mira esto.
+b3|P|Dale a la inteligencia artificial tres datos: qué es, para quién sirve y qué lo hace diferente.|Dale a la inteligencia artificial tres datos: qué es, para quién sirve y qué lo hace diferente.
+b4|P|Y pide: «Escribe una descripción corta para vender esta bicicleta. Rin veintiséis, recién ajustada, ideal para ir al trabajo.»|Y pide: "Escribe una descripción corta para vender esta bicicleta. Rin 26, recién ajustada, ideal para ir al trabajo."
+b5|P|Mira el cambio. Ahora el cliente se imagina usándola.|Mira el cambio. Ahora el cliente se imagina usándola.
+b6|P|Eso sí: pon solo lo que es verdad, y agrega el precio y la zona de entrega.|Eso sí: pon solo lo que es verdad, y agrega el precio y la zona de entrega.
+c|P|¿Quieres que te ayudemos a vender mejor, con inteligencia artificial? Entra a pascalia punto lat, o escanea el código.|¿Quieres que te ayudemos a vender mejor, con inteligencia artificial? Entra a pascalia.lat o escanea el código.

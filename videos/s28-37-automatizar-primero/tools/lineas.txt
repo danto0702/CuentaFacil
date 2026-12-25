@@ -1,0 +1,7 @@
+e1|P|Si repites esto todos los días, una máquina puede hacerlo.|Si repites esto todos los días, una máquina puede hacerlo.
+e2|P|Antes de contratar más manos, mira qué automatizar primero en tu negocio.|Antes de contratar más manos, mira qué automatizar primero en tu negocio.
+e3|P|Uno: responder las mismas preguntas. Horario, precios y ubicación.|Uno: responder las mismas preguntas. Horario, precios y ubicación.
+e4|P|Dos: pasar datos de un lado a otro. Del papel al Excel, y del Excel al informe.|Dos: pasar datos de un lado a otro. Del papel al Excel, y del Excel al informe.
+e5|P|Tres: recordar. Citas, pagos y entregas.|Tres: recordar. Citas, pagos y entregas.
+e6|P|Empieza por una sola: la que más tiempo te quita cada semana.|Empieza por una sola: la que más tiempo te quita cada semana.
+c|P|¿Quieres que te ayudemos a automatizar tu negocio? Entra a pascalia punto lat, o escanea el código.|¿Quieres que te ayudemos a automatizar tu negocio? Entra a pascalia.lat o escanea el código.
