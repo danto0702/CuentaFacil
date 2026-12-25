@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es-CO">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="assets/vendor/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #1F1F1F; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="37.34" data-width="1080" data-height="1920">
+      <div id="fm1" class="clip" data-composition-id="fm1" data-composition-src="compositions/frames/fm1.html" data-start="0.00" data-duration="3.94" data-track-index="1" data-width="1080" data-height="1920"></div>
+      <audio id="vo-m1" src="assets/audio/vo/m1.wav" data-start="0.10" data-duration="3.74" data-track-index="3" data-volume="1"></audio>
+      <div id="fm2" class="clip" data-composition-id="fm2" data-composition-src="compositions/frames/fm2.html" data-start="3.94" data-duration="3.69" data-track-index="1" data-width="1080" data-height="1920"></div>
+      <audio id="vo-m2" src="assets/audio/vo/m2.wav" data-start="4.04" data-duration="3.49" data-track-index="3" data-volume="1"></audio>
+      <div id="fm3" class="clip" data-composition-id="fm3" data-composition-src="compositions/frames/fm3.html" data-start="7.63" data-duration="2.54" data-track-index="1" data-width="1080" data-height="1920"></div>
+      <audio id="vo-m3" src="assets/audio/vo/m3.wav" data-start="7.73" data-duration="2.39" data-track-index="3" data-volume="1"></audio>
+      <div id="fm4" class="clip" data-composition-id="fm4" data-composition-src="compositions/frames/fm4.html" data-start="10.17" data-duration="7.18" data-track-index="1" data-width="1080" data-height="1920"></div>
+      <audio id="vo-m4" src="assets/audio/vo/m4.wav" data-start="10.27" data-duration="6.78" data-track-index="3" data-volume="1"></audio>
+      <div id="fm5" class="clip" data-composition-id="fm5" data-composition-src="compositions/frames/fm5.html" data-start="17.35" data-duration="4.92" data-track-index="1" data-width="1080" data-height="1920"></div>
+      <audio id="vo-m5" src="assets/audio/vo/m5.wav" data-start="17.45" data-duration="4.32" data-track-index="3" data-volume="1"></audio>
+      <div id="fm6" class="clip" data-composition-id="fm6" data-composition-src="compositions/frames/fm6.html" data-start="22.27" data-duration="3.82" data-track-index="1" data-width="1080" data-height="1920"></div>
+      <audio id="vo-m6" src="assets/audio/vo/m6.wav" data-start="22.37" data-duration="3.42" data-track-index="3" data-volume="1"></audio>
+      <div id="fm7" class="clip" data-composition-id="fm7" data-composition-src="compositions/frames/fm7.html" data-start="26.09" data-duration="3.23" data-track-index="1" data-width="1080" data-height="1920"></div>
+      <audio id="vo-m7" src="assets/audio/vo/m7.wav" data-start="26.19" data-duration="2.83" data-track-index="3" data-volume="1"></audio>
+      <div id="fc" class="clip" data-composition-id="fc" data-composition-src="compositions/frames/fc.html" data-start="29.32" data-duration="7.02" data-track-index="1" data-width="1080" data-height="1920"></div>
+      <audio id="vo-c" src="assets/audio/vo/c.wav" data-start="29.42" data-duration="6.02" data-track-index="3" data-volume="1"></audio>
+      <div id="fxend" class="clip" data-composition-id="fxend" data-composition-src="compositions/frames/fxend.html" data-start="36.34" data-duration="1.00" data-track-index="1" data-width="1080" data-height="1920"></div>
+      <audio id="music" src="assets/audio/music.wav" data-start="0" data-duration="37.34" data-track-index="4" data-volume="0.32"></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

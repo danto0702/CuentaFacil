@@ -1,0 +1,8 @@
+m1|P|No mandes la misma cadena de Año Nuevo a todos tus clientes.|No mandes la misma cadena de Año Nuevo a todos tus clientes.
+m2|P|Antes de enviar tus saludos de fin de año, mira esto.|Antes de enviar tus saludos de fin de año, mira esto.
+m3|P|Escríbele esto a la inteligencia artificial.|Escríbele esto a la inteligencia artificial:
+m4|P|«Escribe un saludo de Año Nuevo para Marta. Me compra las tortas de cumpleaños de sus hijos. Que suene cercano, en tres líneas.»|"Escribe un saludo de Año Nuevo para Marta. Me compra las tortas de cumpleaños de sus hijos. Que suene cercano, en 3 líneas."
+m5|P|Mira la diferencia. Este mensaje habla de ella, no de todo el mundo.|Mira la diferencia. Este mensaje habla de ella, no de todo el mundo.
+m6|P|Cambia el nombre y el detalle, y te sirve para cada cliente.|Cambia el nombre y el detalle, y te sirve para cada cliente.
+m7|P|Revísalo antes de enviarlo, y guarda este video.|Revísalo antes de enviarlo y guarda este video.
+c|P|¿Quieres que te ayudemos a usar la IA con tus clientes? Entra a pascalia punto lat, o escanea el código.|¿Quieres que te ayudemos a usar la IA con tus clientes? Entra a pascalia.lat o escanea el código.

@@ -1,0 +1,7 @@
+p1|P|Esto hacemos en Pascalia, en treinta segundos.|Esto hacemos en PascalIA, en 30 segundos.
+p2|P|Antes de seguirnos, mira qué vas a aprender aquí.|Antes de seguirnos, mira qué vas a aprender aquí.
+p3|P|Trucos de inteligencia artificial para pequeños negocios, emprendedores y contratistas.|Trucos de inteligencia artificial para pequeños negocios, emprendedores y contratistas.
+p4|P|Cotizar más rápido. Escribirles mejor a tus clientes. Y entender un contrato antes de firmarlo.|Cotizar más rápido. Escribirles mejor a tus clientes. Y entender un contrato antes de firmarlo.
+p5|P|Y si necesitas ayuda, también construimos: páginas web, firma de documentos desde el celular, y asistentes por WhatsApp.|Y si necesitas ayuda, también construimos: páginas web, firma de documentos desde el celular y asistentes por WhatsApp.
+p6|P|Y una regla clara: la IA ayuda, pero tú decides.|Y una regla clara: la IA ayuda, pero tú decides.
+c|P|Síguenos, y entra a pascalia punto lat, o escanea el código.|Síguenos y entra a pascalia.lat o escanea el código.

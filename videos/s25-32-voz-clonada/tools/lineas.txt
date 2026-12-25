@@ -1,0 +1,8 @@
+v1|P|Si te llama un familiar pidiendo plata, cuelga y haz esto.|Si te llama un familiar pidiendo plata, cuelga y haz esto.
+v2|P|Antes de mandar plata por una llamada, mira este video.|Antes de mandar plata por una llamada, mira este video.
+v3|P|Con inteligencia artificial, un estafador puede copiar una voz a partir de un audio corto.|Con inteligencia artificial, un estafador puede copiar una voz a partir de un audio corto.
+v4|P|Suena igualita. Llora, te apura, y te pide que no le cuentes a nadie.|Suena igualita. Llora, te apura y te pide que no le cuentes a nadie.
+v5|P|Haz tres cosas. Uno: cuelga. Dos: llama tú, al número que ya tienes guardado. Y tres: pide la palabra clave de la familia.|Haz tres cosas. Uno: cuelga. Dos: llama tú, al número que ya tienes guardado. Y tres: pide la palabra clave de la familia.
+v6|P|¿No tienen una? Escójanla hoy mismo, y no la escriban en ningún chat.|¿No tienen una? Escójanla hoy mismo y no la escriban en ningún chat.
+v7|P|Mándale este video a tu familia.|Mándale este video a tu familia.
+c|P|¿Quieres usar la IA de forma segura en tu negocio? Entra a pascalia punto lat, o escanea el código.|¿Quieres usar la IA de forma segura en tu negocio? Entra a pascalia.lat o escanea el código.
