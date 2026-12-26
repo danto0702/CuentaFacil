@@ -14,6 +14,7 @@ Pedido del dueño: rehacer el logo de la marca. Son propuestas: el kit de marca 
 - `comparacion-9.png`: otras tres del 26 dic (`pro-19/` flor sobre flor, `pro-20/` conectada, `pro-21/` en grafito). Se generan con `fuente/pro3.py`. `las-nueve.png` reúne de la 13 a la 21.
 - `comparacion-10.png`: cinco acabados sobre la silueta original (`pro-22/` cruces, `pro-23/` degradado, `pro-24/` corazón en grafito, `pro-25/` contorno, `pro-26/` con servicios). Se generan con `fuente/pro4.py`.
 - `comparacion-11.png`: el logo actual sin cambios por fuera y con tres interiores nuevos (`pro-27/` ordenado, `pro-28/` hojitas llenas, `pro-29/` estambres). Se generan con `fuente/pro5.py`.
+- `comparacion-12.png`: otros tres interiores para el logo actual (`pro-30/` una sola línea, `pro-31/` gotas, `pro-32/` brotes). Se generan con `fuente/pro6.py`.
 - `fuente/build.py` genera los SVG y las láminas; `fuente/png.cjs` las pasa a PNG.
 
 Letra: Montserrat 800 convertida a curvas (licencia OFL). No se hizo búsqueda de antecedentes marcarios.

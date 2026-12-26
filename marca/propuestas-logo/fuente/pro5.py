@@ -37,4 +37,4 @@ pro2.M2 = IV
 pro2.N2 = {'27': ('Interior ordenado', 'Las mismas hojitas, ahora una por pétalo y todas al mismo ángulo, con el centro despejado y la línea más firme.'),
       '28': ('Hojitas llenas', 'Las hojitas pasan de línea a forma llena, con su nervadura, y cada nodo las corona. Se distingue desde más lejos.'),
       '29': ('Estambres', 'Del tallo suben cinco estambres, uno hacia cada pétalo: gruesos en la base y finos en la punta, como en una flor real.')}
-pro2.make('comparacion-11', 'Tu logo de hoy, con el interior mejorado')
+if __name__ == '__main__': pro2.make('comparacion-11', 'Tu logo de hoy, con el interior mejorado')
