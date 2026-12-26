@@ -275,6 +275,23 @@ export class SupabaseStore implements Store {
     name: string,
     kind: WalletAccount['kind'],
   ): Promise<WalletAccount> {
+    // Put away in the dashboard and named again in the chat: back in use (names are unique per person).
+    const away = must(
+      await this.sb
+        .from('wallet_accounts')
+        .select('id, name, kind')
+        .eq('user_id', userId)
+        .eq('archived', true),
+      'createWalletAccount.archived',
+    ) as { id: string; name: string; kind: WalletAccount['kind'] }[];
+    const same = away.find((a) => a.name.localeCompare(name, 'es', { sensitivity: 'base' }) === 0);
+    if (same) {
+      must(
+        await this.sb.from('wallet_accounts').update({ archived: false }).eq('id', same.id),
+        'createWalletAccount.restore',
+      );
+      return { id: same.id, name: same.name, kind: same.kind, isDefault: false };
+    }
     const r = must(
       await this.sb.from('wallet_accounts').insert({ user_id: userId, name, kind }).select('id').single(),
       'createWalletAccount',

@@ -599,3 +599,17 @@
 - **Contexto:** `system_settings.hey_pascal.enabled` enciende Hey Pascal para todos a la vez, y el plan pide probar Wallet primero con pocas personas.
 - **Decisión:** el mismo ajuste acepta `pilot`, una lista de ids de `users`: `{"enabled": false, "pilot": ["<id>"]}`. `getHeySettings(userId)` responde encendido si `enabled` es verdadero o si la persona está en la lista.
 - **Consecuencias:** quien no está en la lista no nota ningún cambio. Se agrega o se quita a alguien cambiando el ajuste, sin publicar código. Estar en el piloto no da acceso a Wallet: también hace falta la prueba o la suscripción.
+
+## ADR-080 — Tablero web de Pascal Wallet (2026-12-26)
+
+- **Contexto:** Wallet solo se veía en el chat. El plan (§3.4) pide `wallet.pascalia.lat`, pensado primero para el celular y personalizable.
+- **Decisión:**
+  - **Sitio:** `app/wallet` en la misma app del panel. `proxy.ts` lo sirve en `WALLET_HOST` (por defecto `wallet.pascalia.lat`), igual que el portal.
+  - **Entrada:** el mismo correo y contraseña de `cuenta.pascalia.lat`. Por ahora cada sitio pide entrar una vez; la sesión única (§6.5) llega con `hey.pascalia.lat`. Registrarse, recuperar la contraseña y vincular el WhatsApp siguen en `cuenta.`.
+  - **Personal:** `walletSession` usa siempre a la persona de la cuenta web, nunca a quien un gestor representa. Cada consulta filtra por `user_id` además de la RLS (ADR-067), y las acciones comprueban que la cuenta, la categoría y el movimiento sean suyos.
+  - **Acceso:** `hey_state`. En prueba o activo se puede escribir; vencido, solo ver; sin suscripción, se explica cómo empezar.
+  - **Pantallas:** resumen, movimientos con filtros, anotar y editar, préstamos, cuentas, y ajustes con categorías y reglas aprendidas. Borrar oculta el movimiento (`deleted_at`) y se puede deshacer.
+  - **«Saldo real hoy»** ajusta `opening_balance`; no inventa un movimiento.
+  - **Preferencias** (tema, color, densidad, orden de los bloques y día de pago) en la cookie `wl_prefs` de cada dispositivo, para no cambiar el esquema.
+  - **Periodo:** `payPeriod` (`packages/shared`) da el mes calendario o de pago a pago.
+- **Consecuencias:** faltan presupuestos, metas, pagos recurrentes, facturas y USD (H2). En el chat, los periodos siguen siendo por mes calendario.

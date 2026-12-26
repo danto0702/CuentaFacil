@@ -5,15 +5,20 @@ import { type NextRequest, NextResponse } from 'next/server';
  * next.config rewrites so it also applies to server-action redirects and client navigations, which the
  * host-based config rewrites missed (a 404 after «Crear cuenta»).
  */
-const PORTAL_HOST = process.env.PORTAL_HOST ?? 'cuenta.pascalia.lat';
+const SITES: Record<string, string> = {
+  [process.env.PORTAL_HOST ?? 'cuenta.pascalia.lat']: '/mi-cuenta',
+  // Pascal Wallet dashboard (app/wallet, ADR-080).
+  [process.env.WALLET_HOST ?? 'wallet.pascalia.lat']: '/wallet',
+};
 
 export function proxy(req: NextRequest) {
   const host = (req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '').split(':')[0];
-  if (host !== PORTAL_HOST) return NextResponse.next();
+  const base = host && Object.hasOwn(SITES, host) ? SITES[host] : undefined;
+  if (!base) return NextResponse.next();
   const { pathname } = req.nextUrl;
-  if (pathname === '/mi-cuenta' || pathname.startsWith('/mi-cuenta/')) return NextResponse.next();
+  if (pathname === base || pathname.startsWith(`${base}/`)) return NextResponse.next();
   const url = req.nextUrl.clone();
-  url.pathname = pathname === '/' ? '/mi-cuenta' : `/mi-cuenta${pathname}`;
+  url.pathname = pathname === '/' ? base : `${base}${pathname}`;
   return NextResponse.rewrite(url);
 }
 
