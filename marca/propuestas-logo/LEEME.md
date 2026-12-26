@@ -10,6 +10,7 @@ Pedido del dueño: rehacer el logo de la marca. Son propuestas: el kit de marca 
 - `comparacion-5.png`: versiones simples, fáciles de replicar, como pidió el dueño (`simple-7/` seis pétalos, `simple-8/` flor y punto, `simple-9/` siete círculos). Solo círculos y arcos, sin máscaras. Se generan con `fuente/simple.py`.
 - `comparacion-6.png`: tres versiones simples más (`simple-10/` tres pétalos, `simple-11/` sello, `simple-12/` un pétalo distinto). `simples.png` reúne las seis simples.
 - `comparacion-7.png`: tres versiones más parecidas al original y con acabado más profesional, pedidas el 26 dic (`pro-13/` calada, `pro-14/` que brota, `pro-15/` en dos capas). Se generan con `fuente/pro.py`.
+- `comparacion-8.png`: tres más del 26 dic (`pro-16/` con luz, `pro-17/` de trazo grueso, `pro-18/` emblema). Se generan con `fuente/pro2.py`.
 - `fuente/build.py` genera los SVG y las láminas; `fuente/png.cjs` las pasa a PNG.
 
 Letra: Montserrat 800 convertida a curvas (licencia OFL). No se hizo búsqueda de antecedentes marcarios.
