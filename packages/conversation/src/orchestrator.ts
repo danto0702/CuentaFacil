@@ -1134,6 +1134,29 @@ export class Orchestrator {
       }
       if (hey.handled) {
         turn.out.push(...hey.out);
+        if (hey.photo) {
+          // Always ask, even with another photo still waiting: the person just said it is for the report.
+          this.reset(turn);
+          const id = this.deps.newId();
+          await this.deps.store.addEvidence({ id, userId: turn.user.id, ...hey.photo });
+          await this.askPhotoActivity(turn, [
+            ...((turn.state.context.pendingEvidence as string[]) ?? []),
+            id,
+          ]);
+        }
+        return;
+      }
+    }
+    if ((msg.kind === 'image' || msg.kind === 'document') && msg.media && turn.state.flow === 'idle') {
+      const hey = await this.hey.file({
+        userId: turn.user.id,
+        data: msg.media.data,
+        mime: msg.media.mime,
+        caption: msg.text?.trim() || null,
+        forOther: this.forOther(turn),
+      });
+      if (hey.handled) {
+        turn.out.push(...hey.out);
         return;
       }
     }

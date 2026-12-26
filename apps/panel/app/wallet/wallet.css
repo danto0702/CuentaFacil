@@ -963,3 +963,20 @@
 .wl-tools2 details > form + form {
   margin-top: 18px;
 }
+
+/* Receipt of a movement (ADR-084) */
+.wl-receipt {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin: 8px 0 28px;
+}
+.wl-receipt img {
+  display: block;
+  max-width: 100%;
+  max-height: 340px;
+  border-radius: 10px;
+}
+.wl-receipt p {
+  overflow-wrap: anywhere;
+}

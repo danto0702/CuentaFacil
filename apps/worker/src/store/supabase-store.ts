@@ -38,6 +38,7 @@ import type {
   WalletCategory,
   WalletGoal,
   WalletLoan,
+  WalletReceipt,
   WalletRecurring,
   WalletTotals,
   WalletTx,
@@ -383,7 +384,9 @@ export class SupabaseStore implements Store {
       await this.sb.from('wallet_transactions').select('*').eq('id', id).maybeSingle(),
       'getWalletTx',
     ) as Row | null;
-    if (!r) return null;
+    return r ? this.toWalletTx(r) : null;
+  }
+  private toWalletTx(r: Row): WalletTx {
     return {
       id: r.id as string,
       userId: r.user_id as string,
@@ -395,7 +398,7 @@ export class SupabaseStore implements Store {
       counterpartyId: (r.counterparty_id as string | null) ?? null,
       description: (r.description as string) ?? '',
       occurredOn: r.occurred_on as string,
-      source: r.source === 'voice' ? 'voice' : 'text',
+      source: r.source as WalletTx['source'],
       deletedAt: (r.deleted_at as string | null) ?? null,
       recurringId: (r.recurring_id as string | null) ?? null,
       recurringDue: (r.recurring_due as string | null) ?? null,
@@ -437,6 +440,116 @@ export class SupabaseStore implements Store {
       }))
       .filter((l) => l.owedToMe !== 0 || l.iOwe !== 0);
   }
+  // Receipts (ADR-084)
+  async saveWalletReceipt(r: WalletReceipt, data: Buffer): Promise<void> {
+    const path = `${r.userId}/${r.id}.${extOf(r.mime)}`;
+    await this.upload('receipts', path, data, r.mime);
+    const saved = await this.sb.from('wallet_receipts').upsert({
+      id: r.id,
+      user_id: r.userId,
+      tx_id: r.txId,
+      file_path: path,
+      mime: r.mime,
+      sha256: r.sha256,
+      cufe: r.reading.cufe,
+      merchant: r.reading.merchant,
+      nit: r.reading.nit,
+      number: r.reading.number,
+      issued_on: r.reading.date,
+      amount: r.reading.amount,
+      reading: r.reading,
+    });
+    // Without its row nobody could find or delete the file.
+    if (saved.error) await this.sb.storage.from('receipts').remove([path]);
+    must(saved, 'saveWalletReceipt');
+  }
+  async moveWalletReceipt(userId: string, id: string, txId: string): Promise<void> {
+    must(
+      await this.sb.from('wallet_receipts').update({ tx_id: txId }).eq('user_id', userId).eq('id', id),
+      'moveWalletReceipt',
+    );
+  }
+  private toReceipt(r: Row | null): WalletReceipt | null {
+    if (!r) return null;
+    return {
+      id: r.id as string,
+      userId: r.user_id as string,
+      txId: r.tx_id as string,
+      sha256: r.sha256 as string,
+      mime: r.mime as string,
+      reading: r.reading as WalletReceipt['reading'],
+    };
+  }
+  private async receiptBy(userId: string, column: 'id' | 'tx_id', value: string): Promise<Row | null> {
+    return must(
+      await this.sb.from('wallet_receipts').select('*').eq('user_id', userId).eq(column, value).maybeSingle(),
+      'walletReceipt',
+    ) as Row | null;
+  }
+  async getWalletReceipt(userId: string, id: string): Promise<WalletReceipt | null> {
+    return this.toReceipt(await this.receiptBy(userId, 'id', id));
+  }
+  async walletReceiptOf(userId: string, txId: string): Promise<WalletReceipt | null> {
+    return this.toReceipt(await this.receiptBy(userId, 'tx_id', txId));
+  }
+  async walletReceiptFile(userId: string, id: string): Promise<Buffer | null> {
+    const r = await this.receiptBy(userId, 'id', id);
+    return r ? (await this.download('receipts', r.file_path as string)).data : null;
+  }
+  async findWalletReceipt(
+    userId: string,
+    sha256: string,
+    cufe: string | null,
+  ): Promise<WalletReceipt | null> {
+    const find = async (column: 'sha256' | 'cufe', value: string) =>
+      (
+        must(
+          await this.sb
+            .from('wallet_receipts')
+            .select('*, wallet_transactions!inner(deleted_at)')
+            .eq('user_id', userId)
+            .eq(column, value)
+            .is('wallet_transactions.deleted_at', null)
+            .limit(1),
+          'findWalletReceipt',
+        ) as Row[]
+      )[0] ?? null;
+    return this.toReceipt((await find('sha256', sha256)) ?? (cufe ? await find('cufe', cufe) : null));
+  }
+  async txsWithoutReceipt(
+    userId: string,
+    kind: WalletTx['kind'],
+    amount: number,
+    from: IsoDate,
+    to: IsoDate,
+  ): Promise<WalletTx[]> {
+    const rows = must(
+      await this.sb
+        .from('wallet_transactions')
+        .select('*, wallet_receipts(id)')
+        .eq('user_id', userId)
+        .is('deleted_at', null)
+        .eq('kind', kind)
+        .eq('amount', amount)
+        .gte('occurred_on', from)
+        .lte('occurred_on', to)
+        .order('occurred_on', { ascending: false })
+        .limit(10),
+      'txsWithoutReceipt',
+    ) as Row[];
+    // One receipt per movement: the API answers with an object or null (a list in older versions).
+    return rows.filter((r) => ![r.wallet_receipts].flat().some(Boolean)).map((r) => this.toWalletTx(r));
+  }
+  async deleteWalletReceipt(userId: string, id: string): Promise<void> {
+    const r = await this.receiptBy(userId, 'id', id);
+    if (!r) return;
+    must(await this.sb.storage.from('receipts').remove([r.file_path as string]), 'deleteWalletReceipt.file');
+    must(
+      await this.sb.from('wallet_receipts').delete().eq('user_id', userId).eq('id', id),
+      'deleteWalletReceipt',
+    );
+  }
+
   // Savings goals (ADR-082)
   async listWalletGoals(userId: string): Promise<WalletGoal[]> {
     const rows = must(await this.sb.rpc('wallet_goal_list', { p_user: userId }), 'listWalletGoals') as Row[];

@@ -115,6 +115,10 @@ describe('retention purge (data policy, section 7)', () => {
           { id: 'e-old', file_path: 'u/e-old.jpg', created_at: '2026-09-30' },
           { id: 'e-new', file_path: 'u/e-new.jpg', created_at: '2028-10-30' },
         ],
+        wallet_receipts: [
+          { id: 'r-old', file_path: 'u/r-old.jpg', created_at: '2026-09-30' },
+          { id: 'r-new', file_path: 'u/r-new.jpg', created_at: '2028-10-30' },
+        ],
       },
       {
         packages: [{ name: 'abc', created_at: '' }],
@@ -123,9 +127,9 @@ describe('retention purge (data policy, section 7)', () => {
       },
     );
     const r = await purgeExpiredFiles(sb, now, log);
-    expect(r).toEqual({ supports: 1, evidences: 1, documents: 1, requests: 2 });
+    expect(r).toEqual({ supports: 1, evidences: 1, receipts: 1, documents: 1, requests: 2 });
     expect(tables.delegations!.map((d) => d.id)).toEqual(['d-new', 'd-active']);
-    expect(removed).toEqual(['u/old.pdf', 'u/e-old.jpg', 'packages/abc/cuenta.zip']);
+    expect(removed).toEqual(['u/old.pdf', 'u/e-old.jpg', 'u/r-old.jpg', 'packages/abc/cuenta.zip']);
     expect(tables.supports!.map((s) => s.id)).toEqual(['s-sig', 's-new']);
     expect(tables.social_security_payments![0]!.support_id).toBeNull();
   });

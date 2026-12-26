@@ -114,7 +114,7 @@ export function describe(t: Tx, n: Names) {
   return {
     icon: cat?.icon ?? null,
     title: t.description || what[t.kind],
-    detail: t.description ? `${what[t.kind]} · ${place}` : place,
+    detail: `${t.description ? `${what[t.kind]} · ` : ''}${place}${t.receipt ? ' · con recibo' : ''}`,
     amount: t.kind === 'transfer' ? money(t.amount) : `${plus ? '+' : '−'}\u00a0${money(t.amount)}`,
     tone: t.kind === 'transfer' ? 'flat' : plus ? 'in' : 'out',
   };

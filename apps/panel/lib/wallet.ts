@@ -93,6 +93,7 @@ export interface Tx {
   counterpartyId: string | null;
   description: string;
   date: IsoDate;
+  receipt: boolean;
   source: string;
 }
 export interface Account {
@@ -121,7 +122,7 @@ export interface Loan extends Person {
 }
 
 const TX =
-  'id, kind, amount, account_id, to_account_id, category_id, counterparty_id, description, occurred_on, source';
+  'id, kind, amount, account_id, to_account_id, category_id, counterparty_id, description, occurred_on, source, wallet_receipts(id)';
 type TxRow = {
   id: string;
   kind: Kind;
@@ -133,6 +134,8 @@ type TxRow = {
   description: string;
   occurred_on: IsoDate;
   source: string;
+  /** One per movement: the API answers with an object or null (a list in older versions). */
+  wallet_receipts?: unknown;
 };
 const toTx = (r: TxRow): Tx => ({
   id: r.id,
@@ -145,6 +148,7 @@ const toTx = (r: TxRow): Tx => ({
   description: r.description,
   date: r.occurred_on,
   source: r.source,
+  receipt: [r.wallet_receipts].flat().some(Boolean),
 });
 
 /** Every movement between two dates, newest first (read in pages: the API returns at most 1000 rows). */
@@ -179,6 +183,38 @@ export async function getTx({ sb, me }: WalletSession, id: string): Promise<Tx |
     .maybeSingle();
   if (error) throw error;
   return data ? toTx(data as TxRow) : null;
+}
+
+export interface Receipt {
+  id: string;
+  /** Link to the photo for one hour; null when the file is gone. */
+  url: string | null;
+  image: boolean;
+  merchant: string | null;
+  nit: string | null;
+  number: string | null;
+  cufe: string | null;
+}
+
+export async function getReceipt({ sb, me }: WalletSession, txId: string): Promise<Receipt | null> {
+  const { data, error } = await sb
+    .from('wallet_receipts')
+    .select('id, file_path, mime, merchant, nit, number, cufe')
+    .eq('user_id', me)
+    .eq('tx_id', txId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const { data: signed } = await sb.storage.from('receipts').createSignedUrl(data.file_path, 3600);
+  return {
+    id: data.id,
+    url: signed?.signedUrl ?? null,
+    image: data.mime.startsWith('image/'),
+    merchant: data.merchant,
+    nit: data.nit,
+    number: data.number,
+    cufe: data.cufe,
+  };
 }
 
 export async function listAccounts({ sb, me }: WalletSession): Promise<Account[]> {

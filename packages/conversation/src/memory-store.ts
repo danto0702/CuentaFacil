@@ -30,6 +30,7 @@ import type {
   WalletCategory,
   WalletGoal,
   WalletLoan,
+  WalletReceipt,
   WalletRecurring,
   WalletTotals,
   WalletTx,
@@ -82,6 +83,7 @@ export interface MemoryData {
     rules: { userId: string; pattern: string; categoryId: string }[];
     counterparties: { id: string; userId: string; name: string }[];
     txs: WalletTx[];
+    receipts?: (WalletReceipt & { data: Buffer })[];
     startDays?: Record<string, number>;
     goals?: (Omit<WalletGoal, 'saved'> & { userId: string })[];
     goalMoves?: { id: string; goalId: string; userId: string; amount: number }[];
@@ -636,6 +638,74 @@ export class MemoryStore implements Store {
   async stopWalletRecurring(userId: string, id: string): Promise<void> {
     const r = this.w().recurring?.find((x) => x.id === id && x.userId === userId);
     if (r) r.active = false;
+  }
+
+  // Receipts (ADR-084)
+  private receipts() {
+    const w = this.w();
+    w.receipts ??= [];
+    return w.receipts;
+  }
+  private bare(r: (WalletReceipt & { data: Buffer }) | undefined): WalletReceipt | null {
+    if (!r) return null;
+    const { data: _, ...rest } = r;
+    return clone(rest);
+  }
+  async saveWalletReceipt(r: WalletReceipt, data: Buffer): Promise<void> {
+    const w = this.w();
+    w.receipts = [...this.receipts().filter((x) => x.id !== r.id), { ...r, data }];
+  }
+  async moveWalletReceipt(userId: string, id: string, txId: string): Promise<void> {
+    const r = this.receipts().find((x) => x.id === id && x.userId === userId);
+    if (r) r.txId = txId;
+  }
+  async getWalletReceipt(userId: string, id: string): Promise<WalletReceipt | null> {
+    return this.bare(this.receipts().find((x) => x.id === id && x.userId === userId));
+  }
+  async walletReceiptOf(userId: string, txId: string): Promise<WalletReceipt | null> {
+    return this.bare(this.receipts().find((x) => x.txId === txId && x.userId === userId));
+  }
+  async walletReceiptFile(userId: string, id: string): Promise<Buffer | null> {
+    return this.receipts().find((x) => x.id === id && x.userId === userId)?.data ?? null;
+  }
+  async findWalletReceipt(
+    userId: string,
+    sha256: string,
+    cufe: string | null,
+  ): Promise<WalletReceipt | null> {
+    const live = (id: string) => this.w().txs.some((t) => t.id === id && !t.deletedAt);
+    return this.bare(
+      this.receipts().find(
+        (x) =>
+          x.userId === userId &&
+          (x.sha256 === sha256 || (cufe !== null && x.reading.cufe === cufe)) &&
+          live(x.txId),
+      ),
+    );
+  }
+  async txsWithoutReceipt(
+    userId: string,
+    kind: WalletTx['kind'],
+    amount: number,
+    from: IsoDate,
+    to: IsoDate,
+  ): Promise<WalletTx[]> {
+    return this.w()
+      .txs.filter(
+        (t) =>
+          t.userId === userId &&
+          !t.deletedAt &&
+          t.kind === kind &&
+          t.amount === amount &&
+          t.occurredOn >= from &&
+          t.occurredOn <= to &&
+          !this.receipts().some((r) => r.txId === t.id),
+      )
+      .sort((a, b) => b.occurredOn.localeCompare(a.occurredOn))
+      .map(clone);
+  }
+  async deleteWalletReceipt(userId: string, id: string): Promise<void> {
+    this.w().receipts = this.receipts().filter((x) => !(x.id === id && x.userId === userId));
   }
 
   // Savings goals (ADR-082): same rules as 20261226000002_wallet_goals.sql.

@@ -497,3 +497,25 @@ export async function goalMove(form: FormData): Promise<void> {
         : `Apartaste plata para ${goal.name}.`,
   );
 }
+
+export async function deleteReceipt(form: FormData): Promise<void> {
+  const w = await writer();
+  const tx = s(form, 'tx');
+  if (!(await getTx(w, tx))) go('/movimientos', 'Ese movimiento ya no está.', 'error');
+  const back = `/movimientos/${encodeURIComponent(tx)}`;
+  const { data } = await w.sb
+    .from('wallet_receipts')
+    .select('id, file_path')
+    .eq('user_id', w.me)
+    .eq('tx_id', tx)
+    .maybeSingle();
+  if (data) {
+    // The file first: without its row nobody could find it to delete it.
+    const file = await w.sb.storage.from('receipts').remove([data.file_path]);
+    if (file.error) go(back, 'No pude quitar el recibo. Intenta de nuevo.', 'error');
+    const { error } = await w.sb.from('wallet_receipts').delete().eq('user_id', w.me).eq('id', data.id);
+    if (error) go(back, 'No pude quitar el recibo. Intenta de nuevo.', 'error');
+  }
+  revalidatePath('/wallet', 'layout');
+  go(back, 'Quité el recibo. El movimiento sigue anotado.');
+}

@@ -514,7 +514,7 @@ export interface WalletTx {
   counterpartyId: string | null;
   description: string;
   occurredOn: IsoDate;
-  source: 'voice' | 'text';
+  source: 'voice' | 'text' | 'receipt' | 'portal';
   deletedAt?: string | null;
   /** The recurring payment this movement pays, and which of its due dates (ADR-081). */
   recurringId?: string | null;
@@ -525,6 +525,32 @@ export interface WalletTx {
 export interface WalletBudget {
   categoryId: string | null;
   amount: number;
+}
+
+/** What a photo of a receipt or invoice says (ADR-084). */
+export interface ReceiptReading {
+  kind: 'expense' | 'income';
+  /** Total paid, whole COP; null when it cannot be read. */
+  amount: number | null;
+  /** 2-5 words: «mercado en Éxito». */
+  description: string;
+  merchant: string | null;
+  nit: string | null;
+  number: string | null;
+  date: IsoDate | null;
+  account: string | null;
+  category: string | null;
+  /** Code of the electronic invoice, only from its QR. */
+  cufe: string | null;
+}
+
+export interface WalletReceipt {
+  id: string;
+  userId: string;
+  txId: string;
+  sha256: string;
+  mime: string;
+  reading: ReceiptReading;
 }
 
 /** A savings goal and what is set aside for it (ADR-082). */

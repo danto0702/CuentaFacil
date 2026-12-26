@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   addDays,
   calendarDaysInclusive,
@@ -12,10 +13,12 @@ import {
   shiftPeriod,
 } from '@cuentasbot/shared';
 import type {
+  ReceiptReading,
   WalletAccount,
   WalletCategory,
   WalletGoal,
   WalletKind,
+  WalletReceipt,
   WalletRecurring,
   WalletTx,
 } from './domain.js';
@@ -181,7 +184,7 @@ export class WalletSkill {
 
   intro(): Outgoing {
     return txt(
-      '💰 *Pascal Wallet*: cuéntame tus gastos, ingresos y préstamos como me los dirías a mí, por texto o nota de voz.\n\nPor ejemplo: «gasté 2000 en un helado», «me pagaron 4 millones del trabajo», «le presté 50 mil a Pedro», «¿cuánto gasté en comida este mes?».\n\nTambién puedo cuidarte un tope («ponme un tope de 400 mil en comida») y recordarte tus pagos fijos («el arriendo de 800 mil lo pago los 5 de cada mes») y llevar tus metas («quiero ahorrar 3 millones para un viaje»).',
+      '💰 *Pascal Wallet*: cuéntame tus gastos, ingresos y préstamos como me los dirías a mí, por texto o nota de voz.\n\nPor ejemplo: «gasté 2000 en un helado», «me pagaron 4 millones del trabajo», «le presté 50 mil a Pedro», «¿cuánto gasté en comida este mes?». O mándame la foto de un recibo o una factura.\n\nTambién puedo cuidarte un tope («ponme un tope de 400 mil en comida») y recordarte tus pagos fijos («el arriendo de 800 mil lo pago los 5 de cada mes») y llevar tus metas («quiero ahorrar 3 millones para un viaje»).',
     );
   }
 
@@ -219,7 +222,7 @@ export class WalletSkill {
           userId,
           item,
           text,
-          fromVoice,
+          { source: fromVoice ? 'voice' : 'text' },
           accounts,
           categories,
           // With several movements in one message, each one is matched by its own words.
@@ -229,11 +232,141 @@ export class WalletSkill {
     return out;
   }
 
+  /**
+   * A photo or PDF of a receipt (ADR-084): joins it to a movement already told, or records it. Null when it is not
+   * a receipt. `contractor`: the person also sends photos for their reports.
+   */
+  async receipt(
+    userId: string,
+    file: { data: Buffer; mime: string; caption: string | null },
+    contractor: boolean,
+  ): Promise<Outgoing[] | null> {
+    const { store, ai, clock } = this.deps;
+    await store.walletBootstrap(userId);
+    const [accounts, categories] = await Promise.all([
+      store.listWalletAccounts(userId),
+      store.listWalletCategories(userId),
+    ]);
+    const today = clock.today();
+    const reading = await ai.readReceipt(
+      { label: 'recibo', data: file.data, mime: file.mime },
+      {
+        today,
+        accounts: accounts.map((a) => a.name),
+        categories: categories.map((c) => ({ kind: c.kind, name: c.name })),
+        caption: file.caption,
+        gate: contractor,
+      },
+    );
+    if (!reading) return null;
+    if (!reading.amount)
+      return [
+        txt(
+          `🧾 Vi el recibo${reading.merchant ? ` de *${reading.merchant}*` : ''}, pero no alcancé a leer el total en pesos. Envíame una foto más cerca y con buena luz, o escríbemelo: «gasté 45 mil en ${reading.description || 'mercado'}».`,
+        ),
+      ];
+    const id = this.deps.newId();
+    const sha256 = createHash('sha256').update(file.data).digest('hex');
+    const same = await store.findWalletReceipt(userId, sha256, reading.cufe);
+    // The same id is this very message, retried after a failure: go on.
+    if (same && same.id !== id) {
+      const tx = (await store.getWalletTx(same.txId))!;
+      return [txt(`🧾 Ese recibo ya lo tenía: ${this.oneLine(tx)}. No lo anoté otra vez.`)];
+    }
+    const receipt = { id, userId, sha256, mime: file.mime, reading };
+    const day = reading.date && reading.date <= today ? reading.date : today;
+    const told = (
+      await store.txsWithoutReceipt(userId, reading.kind, reading.amount, addDays(day, -3), addDays(day, 3))
+    )[0];
+    if (told) {
+      await store.saveWalletReceipt({ ...receipt, txId: told.id }, file.data);
+      return [
+        btns(`📎 Uní este recibo a lo que ya me habías contado: ${this.oneLine(told)}.`, [
+          { id: `wal:rnew:${id}`, title: reading.kind === 'income' ? 'Es otro ingreso' : 'Es otro gasto' },
+          { id: `wal:rdel:${id}`, title: 'Quitar la foto' },
+        ]),
+      ];
+    }
+    const txId = this.deps.newId();
+    const notes: string[] = [];
+    const out = await this.recordReceipt(userId, reading, txId, accounts, categories, notes, contractor);
+    try {
+      await store.saveWalletReceipt({ ...receipt, txId }, file.data);
+    } catch (e) {
+      this.deps.warn?.('wallet.receipt_save_failed', { userId, error: String(e) });
+      out.push(txt('El gasto quedó anotado, pero no pude guardar la foto.'));
+    }
+    return out;
+  }
+
+  private oneLine(tx: WalletTx): string {
+    return `${LABEL[tx.kind]} ${formatCOP(tx.amount)}${tx.description ? ` (${tx.description})` : ''} del ${shortDate(tx.occurredOn)}`;
+  }
+
+  private recordReceipt(
+    userId: string,
+    reading: ReceiptReading,
+    txId: string,
+    accounts: WalletAccount[],
+    categories: WalletCategory[],
+    notes: string[],
+    contractor: boolean,
+  ): Promise<Outgoing[]> {
+    const description = reading.description || reading.merchant || '';
+    const said = `${description} ${reading.merchant ?? ''}`;
+    if (reading.cufe) notes.push('🧾 Factura electrónica: tomé los datos de su código QR.');
+    return this.record(
+      userId,
+      { ...reading, description, toAccount: null, counterparty: null },
+      said,
+      {
+        source: 'receipt',
+        id: txId,
+        notes,
+        ...(contractor ? { action: { id: `wal:rcf:${txId}`, title: 'Es de mi informe' } } : {}),
+      },
+      accounts,
+      categories,
+      said,
+    );
+  }
+
+  /** «Es otro gasto»: the receipt leaves the movement it was joined to and gets its own. */
+  private async splitReceipt(userId: string, receipt: WalletReceipt): Promise<Outgoing[]> {
+    const { store } = this.deps;
+    const joined = await store.getWalletTx(receipt.txId);
+    if (joined?.source === 'receipt') return [txt(`Listo, ya quedó aparte: ${this.oneLine(joined)}.`)];
+    const [accounts, categories] = await Promise.all([
+      store.listWalletAccounts(userId),
+      store.listWalletCategories(userId),
+    ]);
+    const txId = this.deps.newId();
+    const out = await this.recordReceipt(userId, receipt.reading, txId, accounts, categories, [], false);
+    await store.moveWalletReceipt(userId, receipt.id, txId);
+    return out;
+  }
+
+  /** «Es de mi informe»: the photo goes back to CuentaFacil and the movement disappears. */
+  async takeBackPhoto(userId: string, txId: string): Promise<{ data: Buffer; mime: string } | null> {
+    const { store } = this.deps;
+    const receipt = await store.walletReceiptOf(userId, txId);
+    const data = receipt && (await store.walletReceiptFile(userId, receipt.id));
+    if (!receipt || !data) return null;
+    await store.deleteWalletTx(txId);
+    await store.deleteWalletReceipt(userId, receipt.id);
+    return { data, mime: receipt.mime };
+  }
+
   private async record(
     userId: string,
     item: MoneyItem,
     original: string,
-    fromVoice: boolean,
+    from: {
+      source: WalletTx['source'];
+      id?: string;
+      notes?: string[];
+      action?: { id: string; title: string };
+    },
     accounts: WalletAccount[],
     categories: WalletCategory[],
     said: string,
@@ -246,7 +379,7 @@ export class WalletSkill {
           `No entendí el valor${item.description ? ` de «${item.description}»` : ''}. Dímelo con el monto, por ejemplo: «gasté 2000 en un helado».`,
         ),
       ];
-    const notes: string[] = [];
+    const notes: string[] = [...(from.notes ?? [])];
     const account = (await this.account(userId, item.account, accounts, notes))!;
     const toAccount =
       item.kind === 'transfer' ? await this.account(userId, item.toAccount, accounts, notes, false) : null;
@@ -276,7 +409,7 @@ export class WalletSkill {
       counterpartyId = await store.counterpartyId(userId, who);
     }
     const tx: WalletTx = {
-      id: this.deps.newId(),
+      id: from.id ?? this.deps.newId(),
       userId,
       kind: item.kind,
       amount,
@@ -286,7 +419,7 @@ export class WalletSkill {
       counterpartyId,
       description: (item.description || '').slice(0, 200),
       occurredOn: item.date && item.date <= today ? item.date : today,
-      source: fromVoice ? 'voice' : 'text',
+      source: from.source,
       ...(bill ? { recurringId: bill.id, recurringDue: bill.nextDue } : {}),
     };
     await store.saveWalletTx(tx);
@@ -324,6 +457,7 @@ export class WalletSkill {
       { id: `wal:chg:${tx.id}`, title: 'Cambiar' },
       { id: `wal:undo:${tx.id}`, title: 'Deshacer' },
     ];
+    if (from.action) actions.push(from.action);
     if (tx.kind === 'loan_given') actions.unshift({ id: `wal:ask:${tx.id}`, title: 'Mensaje para cobrar' });
     const extra = notes.length ? `\n\n${notes.join('\n')}` : '';
     return [btns(`${line}${what}${extra}`, actions)];
@@ -565,7 +699,7 @@ export class WalletSkill {
         date: clock.today(),
       },
       bill.name,
-      false,
+      { source: 'text' },
       accounts,
       categories,
       bill.name,
@@ -688,6 +822,15 @@ export class WalletSkill {
   async onReply(userId: string, replyId: string): Promise<Outgoing[]> {
     const { store } = this.deps;
     const [, action, txId, other, value] = replyId.split(':');
+    if (action === 'rnew' || action === 'rdel') {
+      const receipt = await store.getWalletReceipt(userId, txId ?? '');
+      if (!receipt) return [txt('Esa foto ya no está guardada.')];
+      if (action === 'rdel') {
+        await store.deleteWalletReceipt(userId, receipt.id);
+        return [txt('🗑️ Borré la foto. El movimiento sigue anotado.')];
+      }
+      return this.splitReceipt(userId, receipt);
+    }
     if (action === 'gundo')
       return [
         txt(
@@ -719,6 +862,8 @@ export class WalletSkill {
     if (!tx || tx.userId !== userId || tx.deletedAt)
       return [txt('Ese movimiento ya no está. Escribe *wallet* para ver qué puedes hacer.')];
     if (action === 'undo') {
+      const receipt = await store.walletReceiptOf(userId, tx.id);
+      if (receipt) await store.deleteWalletReceipt(userId, receipt.id);
       await store.deleteWalletTx(tx.id);
       return [
         txt(

@@ -648,3 +648,16 @@
   - Sale una vez al mes, junto con los pagos fijos y en el mismo horario (8:00 a 21:00). No sale si la meta está cumplida, si la persona ya apartó en los últimos 7 días o si no tiene prueba ni suscripción activa.
   - Los avisos de un mismo momento van en un solo envío, así que fuera de la ventana de 24 horas se usa una sola plantilla.
 - **Consecuencias:** la migración `20261226000003_wallet_goal_reminders.sql` va antes de publicar el código. Las metas ya creadas quedan sin recordatorio.
+
+## ADR-084 — Fotos de recibos y facturas en Wallet (2026-12-26)
+
+- **Contexto:** el plan H2 pide anotar un gasto con la foto del recibo. Las fotos del mismo chat también son evidencias de los informes de CuentaFacil.
+- **Decisión:**
+  - **Quién recibe la foto:** solo se mira como recibo si la persona tiene Wallet activo, no está en medio de otra tarea y no actúa por otra persona. Si tiene contratos, primero un modelo económico dice si es un recibo; ante la duda es una foto de actividad. El botón *Es de mi informe* la devuelve a CuentaFacil y borra el gasto.
+  - **PDF:** solo se leen como factura los de personas sin contratos. Los de contratistas siguen siendo soportes de su cuenta.
+  - **Lectura:** el modelo copia total, comercio, fecha y categoría; si el total no se lee, Pascal pide otra foto y no anota nada. Si la foto trae el QR de la DIAN, sus datos mandan sobre lo leído por el modelo, y el CUFE solo sale del QR.
+  - **Sin duplicados:** la misma foto o el mismo CUFE no se anota dos veces. Si ya había un movimiento del mismo valor y tipo a tres días o menos, el recibo se une a ese; *Es otro gasto* lo separa.
+  - **Archivo:** bucket privado `receipts`, en la carpeta de la persona, y tabla `wallet_receipts` que solo lee su dueño. *Deshacer* en WhatsApp borra la foto. A los 24 meses se borra la foto y queda el movimiento.
+  - **Borrar en el tablero** conserva la foto con el movimiento oculto, para poder recuperarlo; se va a los 24 meses.
+  - **Tablero:** cada movimiento muestra su recibo, con enlace a la factura en la DIAN si hay CUFE, y permite quitarlo.
+- **Consecuencias:** la migración `20261226000004_wallet_receipts.sql` va antes de publicar el código. Cada foto de un contratista con Wallet cuesta una consulta corta más. Quedan para después el XML de la DIAN y subir recibos desde el tablero.

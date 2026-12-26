@@ -18,10 +18,14 @@
     "@cuentasbot/shared": "workspace:*",
     "@supabase/supabase-js": "^2.117.2",
     "exceljs": "^4.4.0",
+    "jsqr": "1.4.0",
     "openai": "^7.32.0",
+    "sharp": "^0.34.5",
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "jszip": "^3.10.1"
+    "@types/qrcode": "^1.5.6",
+    "jszip": "^3.10.1",
+    "qrcode": "^1.5.4"
   }
 }

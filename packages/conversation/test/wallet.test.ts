@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { ReceiptReading } from '../src/domain.js';
+import { FakeAI } from '../src/fakes.js';
 import type { Outgoing } from '../src/ports.js';
 import { harness, show } from './harness.js';
 
@@ -246,5 +248,92 @@ describe('monthly reminder to save (ADR-083)', () => {
     expect(await day()).toBe(15);
     expect(show(await h.press(button(set, 'wal:goff:')))[0]).toMatch(/^🔕 Listo/);
     expect(await day()).toBeNull();
+  });
+});
+
+describe('photos of receipts (ADR-084)', () => {
+  const reading = (x: Partial<ReceiptReading> = {}): ReceiptReading => ({
+    kind: 'expense',
+    amount: 45_900,
+    description: 'mercado en Éxito',
+    merchant: 'Éxito',
+    nit: '890900608-9',
+    number: 'FE123',
+    date: '2026-11-27',
+    account: null,
+    category: 'Mercado',
+    cufe: null,
+    ...x,
+  });
+  async function start(phone = PHONE) {
+    const ai = new FakeAI();
+    const h = harness({ phone, today: '2026-11-28', ai });
+    h.store.data.hey = { enabled: true };
+    if (phone === PHONE) await h.press('consent:yes');
+    await h.press('hey:trial');
+    const user = (await h.store.getUserByPhone(phone))!;
+    return { h, ai, user, txs: () => h.store.data.wallet!.txs.filter((t) => !t.deletedAt) };
+  }
+
+  it('records the receipt once and undoing deletes the photo', async () => {
+    const { h, ai, txs } = await start();
+    ai.receipt = reading();
+    const out = await h.photo();
+    expect(show(out)[0]).toBe(
+      '✅ Gasto $ 45.900 · 🛒 Mercado · Efectivo\nmercado en Éxito · 27 nov [Cambiar] [Deshacer]',
+    );
+    expect(txs()[0]).toMatchObject({ source: 'receipt', amount: 45_900 });
+    expect(show(await h.photo())[0]).toContain(
+      'Ese recibo ya lo tenía: Gasto $ 45.900 (mercado en Éxito) del 27 nov.',
+    );
+    expect(txs()).toHaveLength(1);
+    await h.press(button(out, 'wal:undo:'));
+    expect(h.store.data.wallet!.receipts).toHaveLength(0);
+    expect(txs()).toHaveLength(0);
+  });
+
+  it('joins it to what was already told, and can split it, also when tapped twice', async () => {
+    const { h, ai, txs } = await start();
+    await h.say('gasté 45900 en el mercado');
+    ai.receipt = reading();
+    const out = await h.photo();
+    expect(show(out)[0]).toMatch(/^📎 Uní este recibo a lo que ya me habías contado: Gasto \$ 45\.900/);
+    expect(txs()).toHaveLength(1);
+    const split = button(out, 'wal:rnew:');
+    expect(show(await h.press(split))[0]).toMatch(/^✅ Gasto \$ 45\.900/);
+    expect(show(await h.press(split))[0]).toMatch(/^Listo, ya quedó aparte/);
+    expect(txs()).toHaveLength(2);
+    expect(txs().find((t) => t.id === h.store.data.wallet!.receipts![0]!.txId)!.source).toBe('receipt');
+    expect(show(await h.press(button(out, 'wal:rdel:')))[0]).toMatch(/^🗑️ Borré la foto/);
+    expect(txs()).toHaveLength(2);
+  });
+
+  it('asks again when the total cannot be read, and says so when it is not a receipt', async () => {
+    const { h, ai, txs } = await start();
+    ai.receipt = reading({ amount: null });
+    expect(show(await h.photo())[0]).toContain('no alcancé a leer el total');
+    ai.receipt = null;
+    expect(show(await h.photo())[0]).toMatch(/^No veo un recibo/);
+    ai.receipt = reading({ cufe: 'abc' });
+    expect(show(await h.document('factura.pdf'))[0]).toContain('Factura electrónica');
+    expect(txs()).toHaveLength(1);
+  });
+
+  it('a contractor: work photos stay in CuentaFacil, and a receipt can go back to the report', async () => {
+    const { DEMO_PHONES } = await import('../src/demo.js');
+    const { h, ai, user, txs } = await start(DEMO_PHONES.maria);
+    ai.receipt = null;
+    expect(show(await h.photo())[0]).toMatch(/^📷 Recibí tu foto/);
+    expect(ai.receiptGate).toBe(true);
+    await h.say('menú');
+    const before = h.store.data.evidences.length;
+    ai.receipt = reading();
+    const out = await h.photo();
+    const back = await h.press(button(out, 'wal:rcf:'));
+    expect(show(back)[0]).toBe('↩️ Listo, no es un gasto.');
+    expect(show(back)[1]).toMatch(/^📷 Recibí tu foto/);
+    expect(h.store.data.evidences).toHaveLength(before + 1);
+    expect(txs().filter((t) => t.userId === user.id)).toHaveLength(0);
+    expect(h.store.data.wallet!.receipts).toHaveLength(0);
   });
 });

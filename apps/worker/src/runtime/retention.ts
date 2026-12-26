@@ -18,6 +18,7 @@ export const DELEGATION_DAYS = 30;
 export interface RetentionResult {
   supports: number;
   evidences: number;
+  receipts: number;
   documents: number;
   /** Gestor requests (delegations) declined or never answered. */
   requests: number;
@@ -35,7 +36,7 @@ export async function purgeExpiredFiles(
   log: Logger,
 ): Promise<RetentionResult> {
   const cutoff = retentionCutoff(now).toISOString();
-  const result: RetentionResult = { supports: 0, evidences: 0, documents: 0, requests: 0 };
+  const result: RetentionResult = { supports: 0, evidences: 0, receipts: 0, documents: 0, requests: 0 };
 
   // Supports (except the signature): free the rows that point to them, remove the files, delete.
   const { data: supports, error: e1 } = await sb
@@ -81,6 +82,27 @@ export async function purgeExpiredFiles(
     result.evidences = evidences.length;
   }
 
+  // Receipts of Pascal Wallet (ADR-084): the photo goes, the movement stays.
+  const { data: receipts, error: e3 } = await sb
+    .from('wallet_receipts')
+    .select('id, file_path')
+    .lt('created_at', cutoff)
+    .limit(BATCH);
+  if (e3) throw new Error(`retention receipts: ${e3.message}`);
+  if (receipts?.length) {
+    await must(sb.storage.from('receipts').remove(receipts.map((r) => r.file_path as string)));
+    await must(
+      sb
+        .from('wallet_receipts')
+        .delete()
+        .in(
+          'id',
+          receipts.map((r) => r.id as string),
+        ),
+    );
+    result.receipts = receipts.length;
+  }
+
   // Delivery copies (ZIP packages behind a 7-day link, messages held for the 24-hour window): they can
   // be generated again, so they go after a month.
   const outputsCutoff = new Date(now.getTime() - OUTPUTS_DAYS * 86_400_000).toISOString();
@@ -108,7 +130,7 @@ export async function purgeExpiredFiles(
     .select('id');
   result.requests = (declined?.length ?? 0) + (expired?.length ?? 0);
 
-  if (result.supports || result.evidences || result.documents || result.requests)
+  if (result.supports || result.evidences || result.receipts || result.documents || result.requests)
     log.info('retention.purged', { ...result, cutoff });
   return result;
 }

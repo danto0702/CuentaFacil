@@ -6,6 +6,7 @@ import type {
   Note,
   Obligation,
   PreviousReportReading,
+  ReceiptReading,
   SocialSecurity,
   SupportSegment,
   WalletKind,
@@ -107,6 +108,10 @@ export class FakeAI implements AI {
   /** The next PILAs read have no pension contribution (a pensioner's sheet). */
   pilaWithoutPension = false;
 
+  /** What the next photos say; null: not a receipt. */
+  receipt: ReceiptReading | null = null;
+  receiptGate: boolean | null = null;
+
   constructor(private readonly extraction: ContractExtraction = sampleExtraction()) {}
 
   async extractSocialSecurity(_doc: DocumentInput): Promise<Omit<SocialSecurity, 'userId'> | null> {
@@ -164,6 +169,14 @@ export class FakeAI implements AI {
 
   /** Rough stand-in for the intent model: requests about the report, acknowledgements, else an activity. */
   /** Keyword reading of money messages for tests and the simulator; the worker uses Claude (ADR-077). */
+  async readReceipt(
+    _doc: DocumentInput,
+    ctx: Parameters<AI['readReceipt']>[1],
+  ): Promise<ReceiptReading | null> {
+    this.receiptGate = ctx.gate;
+    return this.receipt;
+  }
+
   async extractMoney(
     text: string,
     ctx: { today: IsoDate; accounts: string[]; categories: { kind: 'expense' | 'income'; name: string }[] },

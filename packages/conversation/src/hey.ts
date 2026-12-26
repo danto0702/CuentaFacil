@@ -62,6 +62,8 @@ export interface HeyResult {
   out: Outgoing[];
   /** The person chose CuentaFacil from the Hey Pascal menu: start the contract setup. */
   startSetup?: boolean;
+  /** «Es de mi informe»: a photo Wallet took as a receipt goes on to CuentaFacil. */
+  photo?: { data: Buffer; mime: string };
 }
 
 const NOT_MINE: HeyResult = { handled: false, out: [] };
@@ -124,10 +126,51 @@ export class HeyPascal {
     };
   }
 
+  /** A photo (or, without contracts, a file) that arrives with nothing pending: a receipt for Wallet? (ADR-084) */
+  async file(input: {
+    userId: string;
+    data: Buffer;
+    mime: string;
+    caption: string | null;
+    forOther: boolean;
+  }): Promise<HeyResult> {
+    const { store } = this.deps;
+    if (input.forOther || !(await this.enabled(input.userId)) || !(await this.hasAccess(input.userId)))
+      return NOT_MINE;
+    const image = input.mime.startsWith('image/');
+    const contractor = (await store.listContracts(input.userId)).length > 0;
+    // Contractors' files are the supports of their account.
+    if (!image && (contractor || input.mime.split(';')[0] !== 'application/pdf')) return NOT_MINE;
+    try {
+      const out = await this.wallet.receipt(input.userId, input, contractor);
+      if (out) return { handled: true, out };
+    } catch (e) {
+      this.deps.warn?.('wallet.receipt_failed', { userId: input.userId, error: String(e) });
+      if (!contractor)
+        return {
+          handled: true,
+          out: [heyText('😕 No pude leer esa foto. Envíamela de nuevo en unos minutos.')],
+        };
+    }
+    if (contractor) return NOT_MINE;
+    return {
+      handled: true,
+      out: [
+        heyText('No veo un recibo ni una factura ahí. Envíame la foto completa, con el total a la vista.'),
+      ],
+    };
+  }
+
   async route(input: HeyInput): Promise<HeyResult> {
     if (input.forOther || !(await this.enabled(input.userId))) return NOT_MINE;
     if (input.replyId?.startsWith('wal:')) {
       if (!(await this.hasAccess(input.userId))) return this.skill(input.userId, 'wallet');
+      if (input.replyId.startsWith('wal:rcf:')) {
+        const photo = await this.wallet.takeBackPhoto(input.userId, input.replyId.slice(8));
+        return photo
+          ? { handled: true, out: [heyText('↩️ Listo, no es un gasto.')], photo }
+          : { handled: true, out: [heyText('Esa foto ya no está guardada. Envíamela de nuevo.')] };
+      }
       return { handled: true, out: await this.wallet.onReply(input.userId, input.replyId) };
     }
     const reply = input.replyId?.startsWith('hey:') ? input.replyId.slice(4) : null;
