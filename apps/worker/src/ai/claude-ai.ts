@@ -90,7 +90,7 @@ const moneySchema = z.object({
     .max(5),
   question: z
     .object({
-      kind: z.enum(['balance', 'loans', 'spending', 'income', 'budgets', 'bills']),
+      kind: z.enum(['balance', 'loans', 'spending', 'income', 'budgets', 'bills', 'goals']),
       category: z.string().nullable(),
       period: z.enum(['today', 'week', 'month', 'last_month']),
     })
@@ -98,28 +98,38 @@ const moneySchema = z.object({
     .describe('Only when the person asks about their money instead of recording'),
   plan: z
     .object({
-      kind: z.enum(['budget', 'recurring']),
+      kind: z.enum(['budget', 'recurring', 'goal', 'save']),
       name: z
         .string()
         .max(60)
-        .describe('recurring: short name of the payment («Arriendo», «Netflix»); budget: ""'),
+        .describe(
+          'recurring: short name of the payment («Arriendo», «Netflix»); goal: what they save for («Viaje»); save: the matching name from Goals, or what they say it is for, or ""; budget: ""',
+        ),
       category: z
         .string()
         .nullable()
         .describe('One of the expense categories, else null (budget: null = all spending)'),
       amount: z.number().int().nullable().describe('Whole Colombian pesos; null if the message gives none'),
       day: z.number().int().nullable().describe('recurring: day of the month it is paid (1-31), else null'),
-      everyMonths: z.number().int().describe('recurring: 1 monthly, 2 every two months, 3, 6, or 12 yearly'),
+      everyMonths: z
+        .number()
+        .int()
+        .describe('recurring: 1 monthly, 2 every two months, 3, 6, or 12 yearly; others: 1'),
+      date: z.string().nullable().describe('goal: YYYY-MM-DD they want to reach it by, else null'),
+      out: z.boolean().describe('save: true when they take money out of the goal; others: false'),
     })
     .nullable()
-    .describe('Only when the person sets a spending limit or a payment that repeats'),
+    .describe(
+      'Only when the person sets a spending limit, a payment that repeats or a savings goal, or saves for a goal',
+    ),
 });
 const MONEY_RULES = `A person in Colombia tells Pascal Wallet about their personal money, in Spanish, written or transcribed from a voice note. Return the movements to record, or the question they ask (then items is empty).
 Kinds: expense (gasté, pagué, compré), income (me pagaron, recibí, me consignaron, vendí), transfer (pasé plata de una cuenta a otra), loan_given (le presté a alguien), loan_received (alguien me prestó), repayment_in (alguien me pagó o devolvió lo que le presté), repayment_out (le pagué a alguien lo que le debía).
 Amounts are whole pesos: «2000» = 2000, «2.000» = 2000, «dos mil» = 2000, «cuatro millones» = 4000000, «50 lucas» = 50000, «un palo» = 1000000, «1,5 millones» = 1500000. Never invent an amount: null if there is none.
 Use only the listed categories (or null). Use an account name only if the person names one. A message can have several movements.
 Questions: budgets is about their limits (¿cómo voy con mis topes?, ¿cuánto me queda para comida?); bills is about upcoming payments (¿qué tengo que pagar?, ¿qué pagos vienen?).
-plan (then items is empty): budget when they set a monthly limit («ponme un tope de 400 mil en comida», «no quiero gastar más de un millón al mes»); recurring when they describe a payment that repeats («el arriendo de 800 mil lo pago los 5 de cada mes», «Netflix me llega cada mes el 12»). Something already paid once is an expense in items, not a plan.`;
+plan (then items is empty): budget when they set a monthly limit («ponme un tope de 400 mil en comida», «no quiero gastar más de un millón al mes»); recurring when they describe a payment that repeats («el arriendo de 800 mil lo pago los 5 de cada mes», «Netflix me llega cada mes el 12»). Something already paid once is an expense in items, not a plan. goal when they want to gather an amount («quiero ahorrar 3 millones para un viaje antes de junio»). save when they already set money aside for a goal or took it out («ahorré 100 mil para el viaje», «aparté 50 lucas», «saqué 200 mil del ahorro de la moto»); moving money between two accounts is a transfer in items.
+goals (question) is about their savings goals (¿cómo voy con mis metas?, ¿cuánto llevo para el viaje?).`;
 
 // Hey Pascal router (ADR-075): which skills a message is about. Meta forbids general-purpose assistants on
 // the WhatsApp Business API, so anything outside the skills is out_of_scope and gets a fixed answer.
@@ -134,7 +144,7 @@ const routeSchema = z.object({
 });
 const ROUTE_RULES = `A person writes in Spanish (Colombia) to Pascal, the WhatsApp assistant of PascalIA. Pascal only does these things; say which ones the message is about (several if it mixes them):
 - cuentafacil: monthly reports (cuentas de cobro, informes de actividades) of public-sector service contracts: activities done at work, obligations, contracts, PILA, supports, supervisor, SECOP.
-- wallet: personal money: expenses, income, salary or fees received, loans given or received, debts, savings, budgets, bills, receipts, bank statements, balances, spending limits (topes), payments that repeat (arriendo, servicios, suscripciones) and which ones are due.
+- wallet: personal money: expenses, income, salary or fees received, loans given or received, debts, savings, budgets, bills, receipts, bank statements, balances, spending limits (topes), payments that repeat (arriendo, servicios, suscripciones) and which ones are due, savings goals (metas de ahorro).
 - daily: agenda: meetings, appointments, reminders, tasks, lists, notes, meeting minutes (actas), delegating tasks to someone.
 - documents: PDF and Word files: sign a document, ask someone to sign, convert Word or photos to PDF, merge, split, compress.
 - account: the person's Hey Pascal subscription, trial, plan, payment of the subscription.
@@ -608,7 +618,12 @@ export class ClaudeAI implements AI {
 
   async extractMoney(
     text: string,
-    ctx: { today: string; accounts: string[]; categories: { kind: 'expense' | 'income'; name: string }[] },
+    ctx: {
+      today: string;
+      accounts: string[];
+      categories: { kind: 'expense' | 'income'; name: string }[];
+      goals?: string[];
+    },
   ): Promise<MoneyExtraction> {
     const r = await this.llm.structured({
       purpose: 'extract_money',
@@ -625,7 +640,7 @@ export class ClaudeAI implements AI {
             .join(', ')}\nIncome categories: ${ctx.categories
             .filter((c) => c.kind === 'income')
             .map((c) => c.name)
-            .join(', ')}\nMessage:\n${text}`,
+            .join(', ')}\nGoals: ${ctx.goals?.join(', ') || 'none'}\nMessage:\n${text}`,
         },
       ],
       schema: moneySchema,
@@ -643,14 +658,30 @@ export class ClaudeAI implements AI {
         ? null
         : r.plan.kind === 'budget'
           ? { kind: 'budget', category: r.plan.category, amount: positive(r.plan.amount) }
-          : {
-              kind: 'recurring',
-              name: r.plan.name.trim(),
-              category: r.plan.category,
-              amount: positive(r.plan.amount),
-              day: r.plan.day !== null && r.plan.day >= 1 && r.plan.day <= 31 ? r.plan.day : null,
-              everyMonths: ([2, 3, 6, 12] as number[]).includes(r.plan.everyMonths) ? r.plan.everyMonths : 1,
-            },
+          : r.plan.kind === 'goal'
+            ? {
+                kind: 'goal',
+                name: r.plan.name.trim(),
+                amount: positive(r.plan.amount),
+                date: ok(r.plan.date),
+              }
+            : r.plan.kind === 'save'
+              ? {
+                  kind: 'save',
+                  name: r.plan.name.trim() || null,
+                  amount: positive(r.plan.amount),
+                  out: r.plan.out,
+                }
+              : {
+                  kind: 'recurring',
+                  name: r.plan.name.trim(),
+                  category: r.plan.category,
+                  amount: positive(r.plan.amount),
+                  day: r.plan.day !== null && r.plan.day >= 1 && r.plan.day <= 31 ? r.plan.day : null,
+                  everyMonths: ([2, 3, 6, 12] as number[]).includes(r.plan.everyMonths)
+                    ? r.plan.everyMonths
+                    : 1,
+                },
     };
   }
 

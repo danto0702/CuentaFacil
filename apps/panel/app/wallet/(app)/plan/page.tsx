@@ -3,18 +3,20 @@ import {
   type Bill,
   budgetLines,
   type Category,
+  type Goal,
   listAccounts,
   listBills,
   listBudgets,
   listCategories,
+  listGoals,
   listTx,
   money,
   periodNav,
   summarize,
   walletSession,
 } from '@/lib/wallet';
-import { billState, deleteBudget, saveBill, saveBudget } from '../../actions';
-import { BudgetList, dueLabel, Flash, type Search, shortDay } from '../../parts';
+import { billState, deleteBudget, goalMove, saveBill, saveBudget, saveGoal } from '../../actions';
+import { BudgetList, dueLabel, Flash, GoalList, type Search, shortDay } from '../../parts';
 import { Pesos, Submit } from '../../ui';
 
 export const metadata = { title: 'Plan' };
@@ -31,12 +33,13 @@ export default async function PlanPage({ searchParams }: { searchParams: Search 
   const w = await walletSession();
   if (w.status === 'none') return null;
   const nav = periodNav(undefined, w.startDay);
-  const [txs, accounts, categories, budgets, bills] = await Promise.all([
+  const [txs, accounts, categories, budgets, bills, goals] = await Promise.all([
     listTx(w, nav.period.from, nav.period.to),
     listAccounts(w),
     listCategories(w),
     listBudgets(w),
     listBills(w),
+    listGoals(w),
   ]);
   const lines = budgetLines(budgets, summarize(txs, categories), categories);
   const free = categories.filter(
@@ -139,7 +142,87 @@ export default async function PlanPage({ searchParams }: { searchParams: Search 
           </details>
         )}
       </section>
+
+      <section className="wl-block" id="metas">
+        <header>
+          <h2>Metas de ahorro</h2>
+          {goals.some((g) => g.saved > 0) && (
+            <span className="wl-mute">{money(goals.reduce((n, g) => n + g.saved, 0))} apartados</span>
+          )}
+        </header>
+        {goals.length ? (
+          <GoalList
+            goals={goals}
+            today={nav.today}
+            edit={w.canWrite ? (g) => <GoalTools g={g} /> : undefined}
+          />
+        ) : (
+          <p className="wl-mute">
+            Un viaje, una moto, el fondo de emergencias. Apartar plata no la saca de tus cuentas: te muestra
+            cuánto te queda libre.
+          </p>
+        )}
+        {w.canWrite && (
+          <details open={!goals.length}>
+            <summary>Crear una meta</summary>
+            <GoalForm key={goals.length} />
+          </details>
+        )}
+      </section>
     </div>
+  );
+}
+
+function GoalTools({ g }: { g: Goal }) {
+  const id = <input type="hidden" name="id" value={g.id} />;
+  return (
+    <div className="wl-tools2 goal">
+      <details name={`goal-${g.id}`}>
+        <summary>Apartar</summary>
+        <form action={goalMove} className="wl-form">
+          {id}
+          <input type="hidden" name="to" value="in" />
+          <Pesos label="¿Cuánto apartas?" name="amount" required />
+          <Submit>Apartar</Submit>
+        </form>
+      </details>
+      <details name={`goal-${g.id}`}>
+        <summary>Editar</summary>
+        {g.saved > 0 && (
+          <form action={goalMove} className="wl-form">
+            {id}
+            <input type="hidden" name="to" value="out" />
+            <Pesos label="Sacar plata de la meta" name="amount" required />
+            <Submit className="wl-btn quiet">Sacar</Submit>
+          </form>
+        )}
+        <GoalForm g={g} />
+        <form action={goalMove}>
+          {id}
+          <input type="hidden" name="to" value="end" />
+          <Submit className="wl-link">Terminar meta</Submit>
+        </form>
+      </details>
+    </div>
+  );
+}
+
+function GoalForm({ g }: { g?: Goal }) {
+  return (
+    <form action={saveGoal} className="wl-form">
+      {g && <input type="hidden" name="id" value={g.id} />}
+      <label>
+        ¿Para qué?
+        <input name="name" defaultValue={g?.name} maxLength={60} required placeholder="Viaje" />
+      </label>
+      <Pesos label="¿Cuánto quieres reunir?" name="amount" value={g?.target} required />
+      <label>
+        ¿Para cuándo?
+        <input type="date" name="date" defaultValue={g?.targetDate ?? ''} />
+        <small>Opcional. Con fecha te digo cuánto apartar al mes.</small>
+      </label>
+      <Submit>Guardar meta</Submit>
+    </form>
   );
 }
 

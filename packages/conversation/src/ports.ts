@@ -35,6 +35,7 @@ import type {
   WalletBalance,
   WalletBudget,
   WalletCategory,
+  WalletGoal,
   WalletKind,
   WalletLoan,
   WalletRecurring,
@@ -150,7 +151,7 @@ export interface MoneyItem {
 export interface MoneyExtraction {
   items: MoneyItem[];
   question: {
-    kind: 'balance' | 'loans' | 'spending' | 'income' | 'budgets' | 'bills';
+    kind: 'balance' | 'loans' | 'spending' | 'income' | 'budgets' | 'bills' | 'goals';
     category: string | null;
     period: 'today' | 'week' | 'month' | 'last_month';
   } | null;
@@ -165,6 +166,9 @@ export interface MoneyExtraction {
         day: number | null;
         everyMonths: number;
       }
+    | { kind: 'goal'; name: string; amount: number | null; date: IsoDate | null }
+    /** Money set aside for a goal, or taken out of it. `name` is null when they do not say which. */
+    | { kind: 'save'; name: string | null; amount: number | null; out: boolean }
     | null;
 }
 
@@ -189,7 +193,12 @@ export interface AI {
   /** Pascal Wallet (ADR-077): the movements or the question in a message (cheapest model). */
   extractMoney(
     text: string,
-    ctx: { today: IsoDate; accounts: string[]; categories: { kind: 'expense' | 'income'; name: string }[] },
+    ctx: {
+      today: IsoDate;
+      accounts: string[];
+      categories: { kind: 'expense' | 'income'; name: string }[];
+      goals?: string[];
+    },
   ): Promise<MoneyExtraction>;
   /** Hey Pascal (ADR-075): which skills a free-text message is about (cheapest model). */
   routeMessage(text: string): Promise<RouteResult>;
@@ -342,6 +351,16 @@ export interface Store {
   /** «Este mes no»; false when that due date is no longer the pending one. */
   skipWalletRecurring(userId: string, id: string, due: IsoDate): Promise<boolean>;
   stopWalletRecurring(userId: string, id: string): Promise<void>;
+  // Savings goals (ADR-082)
+  listWalletGoals(userId: string): Promise<WalletGoal[]>;
+  /** Creates it, or updates the active one with the same name. */
+  saveWalletGoal(
+    userId: string,
+    g: { name: string; target: number; targetDate: IsoDate | null },
+  ): Promise<void>;
+  /** Sets aside or takes out; what the goal has now, or null when it cannot be done. */
+  moveWalletGoal(userId: string, goalId: string, moveId: string, amount: number): Promise<number | null>;
+  undoWalletGoalMove(userId: string, moveId: string): Promise<boolean>;
 
   // Hey Pascal (ADR-075)
   /** Whether Hey Pascal is on for this person: for everyone, or because they are in the pilot (ADR-079); null, someone not registered yet. */

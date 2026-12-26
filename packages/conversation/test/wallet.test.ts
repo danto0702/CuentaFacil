@@ -181,3 +181,51 @@ describe('limits and recurring payments in the chat (ADR-081)', () => {
     expect(show(await h.say('¿Cuánto gasté este mes?'))[0]).toContain('$ 9.000* este mes (15 nov – 14 dic)');
   });
 });
+
+describe('savings goals in the chat (ADR-082)', () => {
+  it('creates a goal, saves, takes out and undoes', async () => {
+    const { h, user } = await withTrial();
+    expect(show(await h.say('ahorré 100 mil para el viaje'))[0]).toContain('Aún no tienes metas');
+    expect(show(await h.say('quiero ahorrar 3 millones para un viaje antes de junio'))[0]).toMatch(
+      /^🎯 Meta \*Viaje\*: \$ 3\.000\.000 para el 1 jun 2027\. Te sale a \$ 429\.000 al mes\./,
+    );
+    const out = await h.say('ahorré 900 mil para el viaje');
+    expect(show(out)[0]).toMatch(
+      /^✅ Apartaste \$ 900\.000 para \*Viaje\*\.\n▓▓▓░░░░░░░ 30 % · \$ 900\.000 de \$ 3\.000\.000\nTe faltan \$ 2\.100\.000: \$ 300\.000 al mes/,
+    );
+    // Setting aside is not spending: the balance stays, with what is free apart.
+    expect(show(await h.say('¿Cuánto tengo?'))[0]).toContain(
+      '*Total: $ 0*\n🎯 Apartado en metas: $ 900.000\nLibre: -$ 900.000',
+    );
+    expect(h.store.data.wallet!.txs).toHaveLength(0);
+    expect(show(await h.say('saqué 2 millones del ahorro del viaje'))[0]).toBe(
+      'En *Viaje* solo tienes $ 900.000 apartados.',
+    );
+    const taken = await h.say('saqué 400 mil del ahorro del viaje');
+    expect(show(taken)[0]).toMatch(/^✅ Sacaste \$ 400\.000 de \*Viaje\*/);
+    // The first deposit cannot be undone while part of it is out.
+    expect(show(await h.press(button(out, 'wal:gundo:')))[0]).toMatch(/^No pude deshacerlo/);
+    expect(show(await h.press(button(taken, 'wal:gundo:')))[0]).toBe('↩️ Listo, lo deshice.');
+    expect((await h.store.listWalletGoals(user.id))[0]!.saved).toBe(900_000);
+    expect(show(await h.say('ahorré 2100000 para el viaje'))[0]).toContain('🎉 ¡Cumpliste la meta!');
+  });
+
+  it('asks which goal when it is not clear, and a repeated tap counts once', async () => {
+    const { h, user } = await withTrial();
+    await h.say('quiero ahorrar 3 millones para un viaje');
+    await h.say('quiero ahorrar 5 millones para una moto');
+    const ask = await h.say('aparté 50 mil');
+    expect(show(ask)[0]).toContain('¿Para qué meta apartaste $ 50.000?');
+    const moto = (await h.store.listWalletGoals(user.id)).find((g) => g.name === 'Moto')!;
+    const row = button(ask, `wal:goal:${moto.id}`);
+    await h.press(row);
+    await h.press(row);
+    expect((await h.store.listWalletGoals(user.id)).map((g) => [g.name, g.saved])).toEqual([
+      ['Viaje', 0],
+      ['Moto', 50_000],
+    ]);
+    expect(show(await h.say('¿cómo voy con mis metas?'))[0]).toContain(
+      '*Moto*\n░░░░░░░░░░ 1 % · $ 50.000 de $ 5.000.000',
+    );
+  });
+});

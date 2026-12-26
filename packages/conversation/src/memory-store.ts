@@ -28,6 +28,7 @@ import type {
   WalletBalance,
   WalletBudget,
   WalletCategory,
+  WalletGoal,
   WalletLoan,
   WalletRecurring,
   WalletTotals,
@@ -82,6 +83,8 @@ export interface MemoryData {
     counterparties: { id: string; userId: string; name: string }[];
     txs: WalletTx[];
     startDays?: Record<string, number>;
+    goals?: (Omit<WalletGoal, 'saved'> & { userId: string })[];
+    goalMoves?: { id: string; goalId: string; userId: string; amount: number }[];
     budgets?: (WalletBudget & { userId: string })[];
     recurring?: (Omit<WalletRecurring, 'nextDue'> & {
       userId: string;
@@ -633,6 +636,48 @@ export class MemoryStore implements Store {
   async stopWalletRecurring(userId: string, id: string): Promise<void> {
     const r = this.w().recurring?.find((x) => x.id === id && x.userId === userId);
     if (r) r.active = false;
+  }
+
+  // Savings goals (ADR-082): same rules as 20261226000002_wallet_goals.sql.
+  private savedIn(goalId: string): number {
+    return (this.w().goalMoves ?? []).filter((m) => m.goalId === goalId).reduce((n, m) => n + m.amount, 0);
+  }
+  async listWalletGoals(userId: string): Promise<WalletGoal[]> {
+    return (this.w().goals ?? [])
+      .filter((g) => g.userId === userId)
+      .map(({ userId: _, ...g }) => ({ ...g, saved: this.savedIn(g.id) }));
+  }
+  async saveWalletGoal(
+    userId: string,
+    g: { name: string; target: number; targetDate: IsoDate | null },
+  ): Promise<void> {
+    const w = this.w();
+    w.goals ??= [];
+    const found = w.goals.find((x) => x.userId === userId && x.name.toLowerCase() === g.name.toLowerCase());
+    if (found) Object.assign(found, g);
+    else w.goals.push({ ...g, id: randomUUID(), userId });
+  }
+  async moveWalletGoal(
+    userId: string,
+    goalId: string,
+    moveId: string,
+    amount: number,
+  ): Promise<number | null> {
+    const w = this.w();
+    w.goalMoves ??= [];
+    if (!w.goals?.some((g) => g.id === goalId && g.userId === userId)) return null;
+    const saved = this.savedIn(goalId);
+    if (w.goalMoves.some((m) => m.id === moveId)) return saved;
+    if (saved + amount < 0) return null;
+    w.goalMoves.push({ id: moveId, goalId, userId, amount });
+    return saved + amount;
+  }
+  async undoWalletGoalMove(userId: string, moveId: string): Promise<boolean> {
+    const w = this.w();
+    const m = w.goalMoves?.find((x) => x.id === moveId && x.userId === userId);
+    if (!m || this.savedIn(m.goalId) - m.amount < 0) return false;
+    w.goalMoves = w.goalMoves!.filter((x) => x.id !== moveId);
+    return true;
   }
 
   async getHeySettings(userId: string | null): Promise<HeySettings> {

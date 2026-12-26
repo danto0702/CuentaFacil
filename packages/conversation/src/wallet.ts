@@ -5,12 +5,20 @@ import {
   firstMonth,
   formatCOP,
   type IsoDate,
+  monthlySaving,
   parseCopAmount,
   payPeriod,
   periodKeyOf,
   shiftPeriod,
 } from '@cuentasbot/shared';
-import type { WalletAccount, WalletCategory, WalletKind, WalletRecurring, WalletTx } from './domain.js';
+import type {
+  WalletAccount,
+  WalletCategory,
+  WalletGoal,
+  WalletKind,
+  WalletRecurring,
+  WalletTx,
+} from './domain.js';
 import type { Deps, MoneyExtraction, MoneyItem, Outgoing } from './ports.js';
 import { normalize } from './text.js';
 
@@ -53,9 +61,16 @@ const WALLET_URL = 'https://wallet.pascalia.lat';
 
 const LOANS: WalletKind[] = ['loan_given', 'loan_received', 'repayment_in', 'repayment_out'];
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const longDate = (d: IsoDate) =>
+  `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
 const shortDate = (d: IsoDate) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
 
 const txt = (t: string): Outgoing => ({ type: 'text', text: t });
+/** «▓▓▓░░░░░░░ 30 %». */
+const progress = (saved: number, target: number) => {
+  const pct = Math.min(100, Math.floor((saved / target) * 100));
+  return `${'▓'.repeat(Math.floor(pct / 10))}${'░'.repeat(10 - Math.floor(pct / 10))} ${pct} %`;
+};
 const btns = (t: string, items: { id: string; title: string }[]): Outgoing => ({
   type: 'buttons',
   text: t,
@@ -149,16 +164,17 @@ export class WalletSkill {
 
   intro(): Outgoing {
     return txt(
-      '💰 *Pascal Wallet*: cuéntame tus gastos, ingresos y préstamos como me los dirías a mí, por texto o nota de voz.\n\nPor ejemplo: «gasté 2000 en un helado», «me pagaron 4 millones del trabajo», «le presté 50 mil a Pedro», «¿cuánto gasté en comida este mes?».\n\nTambién puedo cuidarte un tope («ponme un tope de 400 mil en comida») y recordarte tus pagos fijos («el arriendo de 800 mil lo pago los 5 de cada mes»).',
+      '💰 *Pascal Wallet*: cuéntame tus gastos, ingresos y préstamos como me los dirías a mí, por texto o nota de voz.\n\nPor ejemplo: «gasté 2000 en un helado», «me pagaron 4 millones del trabajo», «le presté 50 mil a Pedro», «¿cuánto gasté en comida este mes?».\n\nTambién puedo cuidarte un tope («ponme un tope de 400 mil en comida») y recordarte tus pagos fijos («el arriendo de 800 mil lo pago los 5 de cada mes») y llevar tus metas («quiero ahorrar 3 millones para un viaje»).',
     );
   }
 
   async handle(userId: string, text: string, fromVoice: boolean): Promise<Outgoing[]> {
     const { store, ai, clock } = this.deps;
     await store.walletBootstrap(userId);
-    const [accounts, categories] = await Promise.all([
+    const [accounts, categories, goals] = await Promise.all([
       store.listWalletAccounts(userId),
       store.listWalletCategories(userId),
+      store.listWalletGoals(userId),
     ]);
     let read: MoneyExtraction;
     try {
@@ -166,6 +182,7 @@ export class WalletSkill {
         today: clock.today(),
         accounts: accounts.map((a) => a.name),
         categories: categories.map((c) => ({ kind: c.kind, name: c.name })),
+        goals: goals.map((g) => g.name),
       });
     } catch (e) {
       this.deps.warn?.('wallet.extract_failed', { userId, error: String(e) });
@@ -330,9 +347,9 @@ export class WalletSkill {
     categories: WalletCategory[],
   ): Promise<Outgoing> {
     const { store, clock } = this.deps;
+    const wanted = 'category' in plan ? (plan.category ?? '') : '';
     const category =
-      categories.find((c) => c.kind === 'expense' && normalize(c.name) === normalize(plan.category ?? '')) ??
-      null;
+      categories.find((c) => c.kind === 'expense' && normalize(c.name) === normalize(wanted)) ?? null;
     if (plan.kind === 'budget') {
       if (!plan.amount)
         return txt('¿De cuánto es el tope? Dímelo así: «ponme un tope de 400 mil en comida».');
@@ -348,6 +365,8 @@ export class WalletSkill {
         `✅ Tope de *${formatCOP(plan.amount)}* al mes ${category ? `en ${category.icon} ${category.name}` : 'para todos tus gastos'}. Llevas ${formatCOP(spent)}. Te aviso cuando vayas en el 80 %.`,
       );
     }
+    if (plan.kind === 'goal') return this.newGoal(userId, plan);
+    if (plan.kind === 'save') return this.save(userId, plan);
     if (!plan.name || !plan.day)
       return txt(
         '¿Qué día del mes lo pagas? Dímelo así: «el arriendo de 800 mil lo pago los 5 de cada mes».',
@@ -372,6 +391,86 @@ export class WalletSkill {
     return btns(
       `✅ Pago fijo *${name}*${plan.amount ? ` de ${formatCOP(plan.amount)}` : ''}, ${every}. El próximo es el ${shortDate(dueDate(startsOn, plan.day, 1, 0))} y te aviso el día antes.\n\nCuando lo pagues, cuéntamelo como siempre: «pagué ${name.toLowerCase()}».`,
       saved ? [{ id: `wal:stop:${saved.id}`, title: 'Quitar pago fijo' }] : [],
+    );
+  }
+
+  /** «Quiero ahorrar 3 millones para un viaje» (ADR-082). */
+  private async newGoal(
+    userId: string,
+    plan: { name: string; amount: number | null; date: IsoDate | null },
+  ): Promise<Outgoing> {
+    const { store, clock } = this.deps;
+    if (!plan.name || !plan.amount)
+      return txt(
+        '¿Para qué quieres ahorrar y cuánto? Dímelo así: «quiero ahorrar 3 millones para un viaje antes de junio».',
+      );
+    const today = clock.today();
+    const date = plan.date && plan.date > today ? plan.date : null;
+    const name = plan.name.slice(0, 60);
+    await store.saveWalletGoal(userId, { name, target: plan.amount, targetDate: date });
+    const goal = (await store.listWalletGoals(userId)).find((g) => normalize(g.name) === normalize(name));
+    const pace = monthlySaving(plan.amount - (goal?.saved ?? 0), today, date);
+    return txt(
+      `🎯 Meta *${name}*: ${formatCOP(plan.amount)}${date ? ` para el ${longDate(date)}` : ''}.${pace ? ` Te sale a ${formatCOP(pace)} al mes.` : ''}\n\nCuando apartes plata, cuéntame: «ahorré 100 mil para ${name.toLowerCase()}».`,
+    );
+  }
+
+  /** «Ahorré 100 mil para el viaje», «saqué 50 mil del ahorro de la moto». */
+  private async save(
+    userId: string,
+    plan: { name: string | null; amount: number | null; out: boolean },
+  ): Promise<Outgoing> {
+    const goals = await this.deps.store.listWalletGoals(userId);
+    if (!goals.length)
+      return txt(
+        '🎯 Aún no tienes metas de ahorro. Crea una así: «quiero ahorrar 3 millones para un viaje antes de junio».',
+      );
+    if (!plan.amount)
+      return txt(
+        `¿Cuánto ${plan.out ? 'sacaste' : 'apartaste'}? Dímelo así: «ahorré 100 mil para ${goals[0]!.name.toLowerCase()}».`,
+      );
+    const said = normalize(plan.name ?? '');
+    const matches = said
+      ? goals.filter((g) => {
+          const name = normalize(g.name);
+          return name === said || ` ${name} `.includes(` ${said} `) || ` ${said} `.includes(` ${name} `);
+        })
+      : goals;
+    const amount = plan.out ? -plan.amount : plan.amount;
+    if (matches.length === 1) return this.moveGoal(userId, matches[0]!, this.deps.newId(), amount);
+    // Each row carries its move id: tapping it twice counts once.
+    return {
+      type: 'list',
+      text: `${plan.out ? '¿De qué meta sacaste' : '¿Para qué meta apartaste'} ${formatCOP(plan.amount)}?`,
+      button: 'Ver metas',
+      rows: (matches.length ? matches : goals)
+        .slice(0, 10)
+        .map((g) => ({ id: `wal:goal:${g.id}:${this.deps.newId()}:${amount}`, title: g.name.slice(0, 24) })),
+    };
+  }
+
+  private async moveGoal(
+    userId: string,
+    goal: WalletGoal,
+    moveId: string,
+    amount: number,
+  ): Promise<Outgoing> {
+    const { store, clock } = this.deps;
+    const saved = await store.moveWalletGoal(userId, goal.id, moveId, amount);
+    if (saved === null) return txt(`En *${goal.name}* solo tienes ${formatCOP(goal.saved)} apartados.`);
+    const missing = goal.target - saved;
+    const pace = monthlySaving(missing, clock.today(), goal.targetDate);
+    const head =
+      amount > 0
+        ? `✅ Apartaste ${formatCOP(amount)} para *${goal.name}*.`
+        : `✅ Sacaste ${formatCOP(-amount)} de *${goal.name}*.`;
+    const tail =
+      missing <= 0
+        ? '🎉 ¡Cumpliste la meta!'
+        : `Te faltan ${formatCOP(missing)}${pace ? `: ${formatCOP(pace)} al mes hasta el ${longDate(goal.targetDate!)}` : ''}.`;
+    return btns(
+      `${head}\n${progress(saved, goal.target)} · ${formatCOP(saved)} de ${formatCOP(goal.target)}\n${tail}`,
+      [{ id: `wal:gundo:${moveId}`, title: 'Deshacer' }],
     );
   }
 
@@ -448,8 +547,9 @@ export class WalletSkill {
     if (q.kind === 'balance') {
       const bs = await store.walletBalances(userId);
       const total = bs.reduce((n, b) => n + b.balance, 0);
+      const aside = (await store.listWalletGoals(userId)).reduce((n, g) => n + g.saved, 0);
       return txt(
-        `💰 Tus saldos:\n${bs.map((b) => `• ${b.name}: ${money(b.balance)}`).join('\n')}\n\n*Total: ${money(total)}*`,
+        `💰 Tus saldos:\n${bs.map((b) => `• ${b.name}: ${money(b.balance)}`).join('\n')}\n\n*Total: ${money(total)}*${aside ? `\n🎯 Apartado en metas: ${formatCOP(aside)}\nLibre: ${money(total - aside)}` : ''}`,
       );
     }
     if (q.kind === 'loans') {
@@ -463,6 +563,21 @@ export class WalletSkill {
       if (mine.length)
         parts.push(`💸 Debes:\n${mine.map((l) => `• ${l.name}: ${formatCOP(l.iOwe)}`).join('\n')}`);
       return txt(parts.join('\n\n'));
+    }
+    if (q.kind === 'goals') {
+      const goals = await store.listWalletGoals(userId);
+      if (!goals.length)
+        return txt(
+          '🎯 Aún no tienes metas de ahorro. Crea una así: «quiero ahorrar 3 millones para un viaje antes de junio».',
+        );
+      return txt(
+        `🎯 Tus metas:\n\n${goals
+          .map((g) => {
+            const pace = monthlySaving(g.target - g.saved, clock.today(), g.targetDate);
+            return `*${g.name}*\n${progress(g.saved, g.target)} · ${formatCOP(g.saved)} de ${formatCOP(g.target)}${g.saved >= g.target ? ' 🎉' : pace ? `\n${formatCOP(pace)} al mes hasta el ${longDate(g.targetDate!)}` : ''}`;
+          })
+          .join('\n\n')}`,
+      );
     }
     if (q.kind === 'bills') {
       const today = clock.today();
@@ -520,7 +635,22 @@ export class WalletSkill {
   /** Buttons and list rows of Wallet messages (`wal:*`). */
   async onReply(userId: string, replyId: string): Promise<Outgoing[]> {
     const { store } = this.deps;
-    const [, action, txId, other] = replyId.split(':');
+    const [, action, txId, other, value] = replyId.split(':');
+    if (action === 'gundo')
+      return [
+        txt(
+          (await store.undoWalletGoalMove(userId, txId ?? ''))
+            ? '↩️ Listo, lo deshice.'
+            : 'No pude deshacerlo: ya no está, o ya sacaste esa plata de la meta.',
+        ),
+      ];
+    if (action === 'goal') {
+      const goal = (await store.listWalletGoals(userId)).find((g) => g.id === txId);
+      const amount = Number(value);
+      if (!goal || !other || !Number.isSafeInteger(amount) || !amount)
+        return [txt('Esa meta ya no está en tu lista.')];
+      return [await this.moveGoal(userId, goal, other, amount)];
+    }
     if (action === 'paid' || action === 'skip' || action === 'stop')
       return this.onBill(userId, action, txId ?? '', other ?? '');
     const tx = txId ? await store.getWalletTx(txId) : null;

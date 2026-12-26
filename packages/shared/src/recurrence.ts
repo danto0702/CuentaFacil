@@ -18,3 +18,14 @@ export function firstMonth(today: IsoDate, day: number): IsoDate {
   const month = `${today.slice(0, 8)}01`;
   return dueDate(month, day, 1, 0) >= today ? month : `${dueDate(month, 1, 1, 1).slice(0, 8)}01`;
 }
+
+/**
+ * How much to save each month to reach a goal on its date, rounded up to thousands. Null without a date, once it
+ * has passed or when nothing is missing.
+ */
+export function monthlySaving(missing: number, today: IsoDate, date: IsoDate | null): number | null {
+  if (!date || date <= today || missing <= 0) return null;
+  const index = (d: IsoDate) => Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7));
+  const months = Math.max(1, index(date) - index(today));
+  return Math.ceil(missing / months / 1000) * 1000;
+}

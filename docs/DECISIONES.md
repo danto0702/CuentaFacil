@@ -626,3 +626,15 @@
   - **Día en que empieza el mes:** pasa de la cookie a `wallet_settings`, para que el chat y el tablero cuenten igual.
   - **Privacidad:** estas tablas solo las lee su dueño; no tienen política para el personal.
 - **Consecuencias:** la migración `20261226000001_wallet_plans.sql` va antes de publicar el código. Quien había elegido su día de pago en el tablero debe elegirlo otra vez. Quedan pendientes metas de ahorro, facturas y USD.
+
+## ADR-082 — Metas de ahorro en Pascal Wallet (2026-12-26)
+
+- **Contexto:** el plan (§3) pide metas de ahorro con avance, en el chat y en el tablero.
+- **Decisión:**
+  - **Apartar no es gastar:** ahorrar para una meta no crea un movimiento ni cambia el saldo de ninguna cuenta. Los saldos muestran aparte lo apartado en metas y lo que queda libre. Pasar plata de una cuenta a otra sigue siendo una transferencia.
+  - **Datos:** `wallet_goals` (nombre, valor y fecha opcional) y `wallet_goal_moves` (apartar o sacar). Lo ahorrado es la suma de los movimientos y nunca baja de cero; `wallet_goal_move` bloquea la meta y un botón tocado dos veces cuenta una sola vez.
+  - **Ritmo:** con fecha, se muestra cuánto apartar al mes, redondeado a miles hacia arriba.
+  - **En el chat:** si no es claro para qué meta es, Pascal pregunta con una lista.
+  - **Terminar** una meta la oculta y libera lo apartado.
+  - **Privacidad:** solo las lee su dueño.
+- **Consecuencias:** la migración `20261226000002_wallet_goals.sql` va antes de publicar el código. Pascal no recuerda aún apartar plata cada mes.

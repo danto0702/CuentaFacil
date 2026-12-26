@@ -7,6 +7,7 @@ export const BLOCKS = {
   cuentas: 'Saldos por cuenta',
   topes: 'Topes del mes',
   pagos: 'Próximos pagos',
+  metas: 'Metas de ahorro',
   categorias: 'En qué se te fue',
   tendencia: 'Últimos seis periodos',
   prestamos: 'Préstamos',

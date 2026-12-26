@@ -527,6 +527,15 @@ export interface WalletBudget {
   amount: number;
 }
 
+/** A savings goal and what is set aside for it (ADR-082). */
+export interface WalletGoal {
+  id: string;
+  name: string;
+  target: number;
+  targetDate: IsoDate | null;
+  saved: number;
+}
+
 /** A recurring payment with its next due date not paid yet (ADR-081). */
 export interface WalletRecurring {
   id: string;

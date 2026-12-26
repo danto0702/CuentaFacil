@@ -314,6 +314,26 @@ export async function listBills({ sb, me }: WalletSession): Promise<Bill[]> {
   }));
 }
 
+export interface Goal {
+  id: string;
+  name: string;
+  target: number;
+  targetDate: IsoDate | null;
+  saved: number;
+}
+
+export async function listGoals({ sb, me }: WalletSession): Promise<Goal[]> {
+  const { data, error } = await sb.rpc('wallet_goal_list', { p_user: me });
+  if (error) throw error;
+  return (data as Record<string, string | number | null>[]).map((r) => ({
+    id: String(r.id),
+    name: String(r.name),
+    target: Number(r.target),
+    targetDate: r.target_date as string | null,
+    saved: Number(r.saved),
+  }));
+}
+
 export interface PeriodNav {
   period: PayPeriod;
   prev: string;

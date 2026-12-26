@@ -4,7 +4,15 @@ import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { todayBogota } from '@/lib/portal';
-import { balances, getTx, type Kind, listBills, type WalletSession, walletSession } from '@/lib/wallet';
+import {
+  balances,
+  getTx,
+  type Kind,
+  listBills,
+  listGoals,
+  type WalletSession,
+  walletSession,
+} from '@/lib/wallet';
 import { BLOCKS, type BlockId, parsePrefs, WALLET_PREFS_COOKIE, type WalletPrefs } from '@/lib/wallet-prefs';
 
 /** Wallet dashboard actions (ADR-080). Paths are those of wallet.pascalia.lat (proxy.ts adds /wallet). */
@@ -425,4 +433,61 @@ export async function billState(form: FormData): Promise<void> {
     );
   revalidatePath('/wallet', 'layout');
   go('/plan', `Anoté el pago de ${bill.name}.`);
+}
+
+export async function saveGoal(form: FormData): Promise<void> {
+  const w = await writer();
+  const id = s(form, 'id');
+  const name = s(form, 'name').slice(0, 60);
+  const target = pesos(s(form, 'amount'));
+  const date = s(form, 'date');
+  if (!name) go('/plan', 'Escribe para qué es la meta.', 'error');
+  if (!target) go('/plan', 'Escribe cuánto quieres reunir.', 'error');
+  if (date && (!/^20\d{2}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))))
+    go('/plan', 'Revisa la fecha de la meta.', 'error');
+  const row = { name, target, target_date: date || null };
+  const { error } = id
+    ? await w.sb.from('wallet_goals').update(row).eq('user_id', w.me).eq('id', id)
+    : await w.sb.from('wallet_goals').insert({ ...row, user_id: w.me });
+  if (error)
+    go('/plan', duplicate(error) ? `Ya tienes una meta «${name}».` : 'No pude guardar la meta.', 'error');
+  revalidatePath('/wallet', 'layout');
+  go('/plan', `Guardé la meta ${name}.`);
+}
+
+/** «Apartar», «Sacar» and «Terminar». */
+export async function goalMove(form: FormData): Promise<void> {
+  const w = await writer();
+  const goal = (await listGoals(w)).find((g) => g.id === s(form, 'id'));
+  if (!goal) go('/plan', 'Esa meta ya no está.', 'error');
+  const to = s(form, 'to');
+  if (to === 'end') {
+    const { error } = await w.sb
+      .from('wallet_goals')
+      .update({ active: false })
+      .eq('user_id', w.me)
+      .eq('id', goal.id);
+    if (error) go('/plan', 'No pude terminar la meta.', 'error');
+    revalidatePath('/wallet', 'layout');
+    go('/plan', `Terminé la meta ${goal.name}. Lo que tenías apartado vuelve a estar libre.`);
+  }
+  const amount = pesos(s(form, 'amount'));
+  if (!amount) go('/plan', 'Escribe cuánto, en pesos.', 'error');
+  const { data, error } = await w.sb.rpc('wallet_goal_move', {
+    p_user: w.me,
+    p_goal: goal.id,
+    p_id: randomUUID(),
+    p_amount: to === 'out' ? -amount : amount,
+  });
+  if (error) go('/plan', 'No pude guardarlo. Intenta de nuevo.', 'error');
+  if (data === null) go('/plan', `En ${goal.name} no tienes tanto apartado.`, 'error');
+  revalidatePath('/wallet', 'layout');
+  go(
+    '/plan',
+    to === 'out'
+      ? `Sacaste plata de ${goal.name}.`
+      : Number(data) >= goal.target
+        ? `¡Cumpliste la meta ${goal.name}!`
+        : `Apartaste plata para ${goal.name}.`,
+  );
 }

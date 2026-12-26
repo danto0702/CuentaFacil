@@ -956,3 +956,10 @@
     display: none;
   }
 }
+
+.wl-tools2.goal {
+  grid-column: 1 / -1;
+}
+.wl-tools2 details > form + form {
+  margin-top: 18px;
+}

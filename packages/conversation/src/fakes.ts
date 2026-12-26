@@ -180,6 +180,25 @@ export class FakeAI implements AI {
           .replace(/[\u0300-\u036f]/g, ''),
       ),
     );
+    if (/mis metas|metas de ahorro/.test(t))
+      return { items: [], question: { kind: 'goals', category: null, period: 'month' } };
+    const saves = /\b(ahorre|aparte|saque)\b/.exec(t)?.[1];
+    if (saves || /quiero ahorrar/.test(t)) {
+      const name = /(?:para|del ahorro de) (?:el |la |un |una )?([a-záéíóúñ]+)/i.exec(text)?.[1] ?? null;
+      const amount = parseCopAmount(text);
+      return {
+        items: [],
+        question: null,
+        plan: saves
+          ? { kind: 'save', name, amount, out: saves === 'saque' }
+          : {
+              kind: 'goal',
+              name: name ? name.charAt(0).toUpperCase() + name.slice(1) : '',
+              amount,
+              date: /antes de junio/.test(t) ? '2027-06-01' : null,
+            },
+      };
+    }
     if (/mis topes|como voy con/.test(t))
       return { items: [], question: { kind: 'budgets', category: null, period: 'month' } };
     if (/que pagos|tengo que pagar/.test(t))
@@ -284,7 +303,7 @@ export class FakeAI implements AI {
       .replace(/[\u0300-\u036f]/g, '');
     const skills: HeySkill[] = [];
     if (
-      /\b(gaste|pague|compre|me pagaron|me pago|me devolvio|me abono|me presto|preste|me debe|le debo|ahorr|presupuesto|tope|que pagos|cada mes|saldo|nequi|daviplata|cuanto tengo|cuanto gaste|cuanto recibi)/.test(
+      /\b(gaste|pague|compre|me pagaron|me pago|me devolvio|me abono|me presto|preste|me debe|le debo|ahorr|aparte|saque|presupuesto|tope|que pagos|cada mes|saldo|nequi|daviplata|cuanto tengo|cuanto gaste|cuanto recibi)/.test(
         t,
       )
     )

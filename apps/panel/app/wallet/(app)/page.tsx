@@ -7,6 +7,7 @@ import {
   listBills,
   listBudgets,
   listCategories,
+  listGoals,
   listLoans,
   listPeople,
   listTx,
@@ -17,7 +18,18 @@ import {
 } from '@/lib/wallet';
 import type { BlockId } from '@/lib/wallet-prefs';
 import { Icon } from '../icons';
-import { BudgetList, dueLabel, Empty, Flash, one, PeriodPicker, type Search, TxList, waLink } from '../parts';
+import {
+  BudgetList,
+  dueLabel,
+  Empty,
+  Flash,
+  GoalList,
+  one,
+  PeriodPicker,
+  type Search,
+  TxList,
+  waLink,
+} from '../parts';
 
 export default async function SummaryPage({ searchParams }: { searchParams: Search }) {
   const w = await walletSession();
@@ -25,7 +37,7 @@ export default async function SummaryPage({ searchParams }: { searchParams: Sear
   const nav = periodNav(one((await searchParams).m), w.startDay);
   const { key, from, to } = nav.period;
   const months = [-5, -4, -3, -2, -1, 0].map((n) => payPeriod(shiftPeriod(key, n), w.startDay));
-  const [all, accounts, categories, people, bal, loans, budgets, bills] = await Promise.all([
+  const [all, accounts, categories, people, bal, loans, budgets, bills, goals] = await Promise.all([
     listTx(w, months[0]!.from, to),
     listAccounts(w),
     listCategories(w),
@@ -34,7 +46,9 @@ export default async function SummaryPage({ searchParams }: { searchParams: Sear
     listLoans(w),
     listBudgets(w),
     listBills(w),
+    listGoals(w),
   ]);
+  const aside = goals.reduce((n, g) => n + g.saved, 0);
   const txs = all.filter((t) => t.date >= from);
   const sum = summarize(txs, categories);
   const left = sum.income - sum.expense;
@@ -63,6 +77,17 @@ export default async function SummaryPage({ searchParams }: { searchParams: Sear
         ) : (
           <p className="wl-mute">
             Ponte un tope y Pascal te avisa cuando te acerques. <a href="/plan">Poner un tope</a>
+          </p>
+        )}
+      </Block>
+    ),
+    metas: (
+      <Block title="Metas de ahorro" more={['/plan#metas', 'Ver metas']}>
+        {goals.length ? (
+          <GoalList goals={goals} today={nav.today} />
+        ) : (
+          <p className="wl-mute">
+            Ponle nombre y valor a lo que quieres lograr. <a href="/plan#metas">Crear una meta</a>
           </p>
         )}
       </Block>
@@ -106,6 +131,18 @@ export default async function SummaryPage({ searchParams }: { searchParams: Sear
             <span>Total</span>
             <b className={total < 0 ? 'neg' : ''}>{money(total)}</b>
           </li>
+          {aside > 0 && (
+            <>
+              <li>
+                <span>Apartado en metas</span>
+                <b>{money(aside)}</b>
+              </li>
+              <li>
+                <span>Libre</span>
+                <b className={total < aside ? 'neg' : ''}>{money(total - aside)}</b>
+              </li>
+            </>
+          )}
         </ul>
       </Block>
     ),

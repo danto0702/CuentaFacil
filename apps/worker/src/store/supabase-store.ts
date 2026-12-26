@@ -36,6 +36,7 @@ import type {
   WalletBalance,
   WalletBudget,
   WalletCategory,
+  WalletGoal,
   WalletLoan,
   WalletRecurring,
   WalletTotals,
@@ -435,6 +436,62 @@ export class SupabaseStore implements Store {
         iOwe: Number(r.i_owe),
       }))
       .filter((l) => l.owedToMe !== 0 || l.iOwe !== 0);
+  }
+  // Savings goals (ADR-082)
+  async listWalletGoals(userId: string): Promise<WalletGoal[]> {
+    const rows = must(await this.sb.rpc('wallet_goal_list', { p_user: userId }), 'listWalletGoals') as Row[];
+    return rows.map((r) => ({
+      id: r.id as string,
+      name: r.name as string,
+      target: Number(r.target),
+      targetDate: (r.target_date as string | null) ?? null,
+      saved: Number(r.saved),
+    }));
+  }
+  async saveWalletGoal(
+    userId: string,
+    g: { name: string; target: number; targetDate: IsoDate | null },
+  ): Promise<void> {
+    const row = { name: g.name, target: g.target, target_date: g.targetDate };
+    const found = must(
+      await this.sb
+        .from('wallet_goals')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('active', true)
+        .ilike('name', likeExact(g.name))
+        .maybeSingle(),
+      'saveWalletGoal.find',
+    ) as { id: string } | null;
+    must(
+      found
+        ? await this.sb.from('wallet_goals').update(row).eq('id', found.id)
+        : await this.sb.from('wallet_goals').insert({ ...row, user_id: userId }),
+      'saveWalletGoal',
+    );
+  }
+  async moveWalletGoal(
+    userId: string,
+    goalId: string,
+    moveId: string,
+    amount: number,
+  ): Promise<number | null> {
+    const saved = must(
+      await this.sb.rpc('wallet_goal_move', {
+        p_user: userId,
+        p_goal: goalId,
+        p_id: moveId,
+        p_amount: amount,
+      }),
+      'moveWalletGoal',
+    ) as number | string | null;
+    return saved === null ? null : Number(saved);
+  }
+  async undoWalletGoalMove(userId: string, moveId: string): Promise<boolean> {
+    return (
+      must(await this.sb.rpc('wallet_goal_undo', { p_user: userId, p_id: moveId }), 'undoWalletGoalMove') ===
+      true
+    );
   }
   // Limits and recurring payments (ADR-081)
   async walletStartDay(userId: string): Promise<number> {

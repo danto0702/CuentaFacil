@@ -1,10 +1,11 @@
 import { dueIn } from '@cuentasbot/conversation';
-import { addDays, type IsoDate, MONTHS_ES } from '@cuentasbot/shared';
+import { addDays, type IsoDate, MONTHS_ES, monthlySaving } from '@cuentasbot/shared';
 import type { ReactNode } from 'react';
 import {
   type Account,
   type BudgetLine,
   type Category,
+  type Goal,
   money,
   type PeriodNav,
   type Person,
@@ -180,6 +181,40 @@ export function BudgetList({ lines, edit }: { lines: BudgetLine[]; edit?: (b: Bu
               {money(b.spent)} de {money(b.amount)}
             </small>
             {edit?.(b)}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export function GoalList({
+  goals,
+  today,
+  edit,
+}: {
+  goals: Goal[];
+  today: IsoDate;
+  edit?: (g: Goal) => ReactNode;
+}) {
+  return (
+    <ul className="wl-budgets">
+      {goals.map((g) => {
+        const pct = Math.min(100, Math.floor((g.saved / g.target) * 100));
+        const pace = monthlySaving(g.target - g.saved, today, g.targetDate);
+        return (
+          <li key={`${g.id}${g.saved}${g.target}${g.name}${g.targetDate}`}>
+            <span className="n">{g.name}</span>
+            <span>{g.saved >= g.target ? '¡Cumplida!' : `${pct} %`}</span>
+            <span className="bar" aria-hidden="true">
+              <i style={{ width: `${pct}%` }} />
+            </span>
+            <small>
+              {money(g.saved)} de {money(g.target)}
+              {g.targetDate && ` · para el ${shortDay(g.targetDate)} de ${g.targetDate.slice(0, 4)}`}
+              {pace && ` · ${money(pace)} al mes`}
+            </small>
+            {edit?.(g)}
           </li>
         );
       })}
