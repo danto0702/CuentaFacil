@@ -1,0 +1,2 @@
+const { chromium } = require('playwright'), path = require('path');
+(async () => { const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 2 }); for (const [f, o] of [['13', 'pro-13'], ['14', 'pro-14'], ['15', 'pro-15'], ['comparacion-7', 'comparacion-7']]) { await p.goto('file://' + path.join(__dirname, f + '.html')); await p.evaluate(() => document.fonts.ready); await p.screenshot({ path: path.join(__dirname, '..', o + '.png'), fullPage: true }); } await b.close(); })();
