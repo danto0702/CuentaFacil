@@ -10,6 +10,7 @@ import { docxToPdf, extractPages } from '@cuentasbot/docgen';
 import { formatCOP } from '@cuentasbot/shared';
 import { createClient } from '@supabase/supabase-js';
 import OpenAI from 'openai';
+import { ChunkedSTT } from './ai/chunked-stt.js';
 import { ClaudeAI } from './ai/claude-ai.js';
 import { Llm } from './ai/llm.js';
 import { OpenAISTT } from './ai/openai-stt.js';
@@ -20,6 +21,7 @@ import { SupabaseAlertDb, sendDailyAlert } from './runtime/alerts.js';
 import { loadConfig, sttSettings } from './runtime/config.js';
 import { DELEGATION_TEMPLATE_TAG, onDelegationTemplateFailed } from './runtime/delegation-failed.js';
 import { type DeliverDeps, deliver, flushHeld, SHOW_HELD, SupabaseHeldStore } from './runtime/held.js';
+import { isHeyReference, processHeyPayment } from './runtime/hey-payments.js';
 import { jsonLogger as log } from './runtime/log.js';
 import { InboundPipeline, type Logger, type Messenger } from './runtime/pipeline.js';
 import {
@@ -107,7 +109,8 @@ const orchestrator = new Orchestrator({
     { fast: cfg.AI_MODEL_FAST, smart: cfg.AI_MODEL_SMART, setup: cfg.AI_MODEL_SETUP },
     (doc) => docxToPdf(doc),
   ),
-  stt: new OpenAISTT(new OpenAI({ apiKey: stt.apiKey, baseURL: stt.baseURL }), stt.model),
+  // Long recordings are cut into 10-minute pieces before transcription (ADR-074).
+  stt: new ChunkedSTT(new OpenAISTT(new OpenAI({ apiKey: stt.apiKey, baseURL: stt.baseURL }), stt.model)),
   clock,
   generator: new AccountGenerator({ store, clock, templates: new StorageTemplateProvider(sb) }),
   newId: turnId,
@@ -343,6 +346,17 @@ async function processWompi(inboxId: number): Promise<void> {
   if (!tx) {
     log.error('wompi.bad_event', { inboxId });
     await pipelineDb.markInbox(inboxId, 'rejected', 'invalid or unverified event');
+    return;
+  }
+  // Hey Pascal subscription (ADR-078).
+  if (isHeyReference(tx.reference)) {
+    const r = await processHeyPayment(
+      { store, send: (u, out, what) => deliver(deliverDeps, recipient(u), out, what) },
+      tx,
+    );
+    if (r.status === 'failed')
+      log.error('wompi.hey_failed', { inboxId, reference: tx.reference, detail: r.detail });
+    await pipelineDb.markInbox(inboxId, r.status, r.detail);
     return;
   }
   const charge = await store.chargeByReference(tx.reference);

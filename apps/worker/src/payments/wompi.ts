@@ -15,7 +15,7 @@ export interface WompiConfig {
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 
-export function checkoutUrl(cfg: WompiConfig, charge: Charge): string {
+export function checkoutUrl(cfg: WompiConfig, charge: Pick<Charge, 'amount' | 'reference'>): string {
   const cents = charge.amount * 100;
   const params = new URLSearchParams({
     'public-key': cfg.publicKey,

@@ -467,7 +467,104 @@ export interface TransferAccount {
 }
 
 export type ChargeStatus = 'pending' | 'paid' | 'free' | 'pilot' | 'cancelled';
-export type ChargeMethod = 'wompi' | 'cash_code' | 'free_grant' | 'pilot' | 'transfer';
+export type ChargeMethod = 'wompi' | 'cash_code' | 'free_grant' | 'pilot' | 'transfer' | 'hey_pascal';
+
+// ---------------------------------------------------------------------------
+// Hey Pascal (ADR-075): one subscription for the Wallet and Daily skills
+// ---------------------------------------------------------------------------
+export interface HeySettings {
+  /** Off: Pascal behaves exactly as CuentaFacil did before Hey Pascal. */
+  enabled: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Pascal Wallet (ADR-077)
+// ---------------------------------------------------------------------------
+export type WalletKind =
+  | 'expense'
+  | 'income'
+  | 'transfer'
+  | 'loan_given'
+  | 'loan_received'
+  | 'repayment_in'
+  | 'repayment_out';
+
+export interface WalletAccount {
+  id: string;
+  name: string;
+  kind: 'cash' | 'bank' | 'wallet' | 'credit_card' | 'pocket';
+  isDefault: boolean;
+}
+
+export interface WalletCategory {
+  id: string;
+  kind: 'expense' | 'income';
+  name: string;
+  icon: string;
+}
+
+export interface WalletTx {
+  id: string;
+  userId: string;
+  kind: WalletKind;
+  amount: number;
+  accountId: string;
+  toAccountId: string | null;
+  categoryId: string | null;
+  counterpartyId: string | null;
+  description: string;
+  occurredOn: IsoDate;
+  source: 'voice' | 'text';
+  deletedAt?: string | null;
+}
+
+export interface WalletBalance {
+  accountId: string;
+  name: string;
+  kind: WalletAccount['kind'];
+  balance: number;
+}
+
+export interface WalletLoan {
+  counterpartyId: string;
+  name: string;
+  owedToMe: number;
+  iOwe: number;
+}
+
+export interface WalletTotals {
+  income: number;
+  expense: number;
+  byCategory: {
+    categoryId: string | null;
+    name: string;
+    icon: string;
+    kind: 'expense' | 'income';
+    amount: number;
+  }[];
+}
+
+/** Prices of the Hey Pascal subscription (COP, VAT included): same as hey_plans and the terms 2.0. */
+export const HEY_PRICES = { month: 19_900, year: 199_000, recording_pack: 4_900 } as const;
+
+export interface HeyPayment {
+  id: string;
+  userId: string;
+  product: 'month' | 'year' | 'recording_pack';
+  amount: number;
+  status: 'pending' | 'paid' | 'cancelled';
+  reference: string;
+}
+
+export interface HeyState {
+  status: 'none' | 'trial' | 'active' | 'expired';
+  /** A paid subscription is active now (the trial does not count). */
+  paid: boolean;
+  /** End of the trial or of the paid time; null when neither is running. */
+  endsAt: string | null;
+  /** The person already used their one trial. */
+  trialUsed: boolean;
+}
 
 export interface Charge {
   id: string;

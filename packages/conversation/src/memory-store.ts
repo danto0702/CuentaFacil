@@ -11,6 +11,9 @@ import type {
   Draft,
   Entity,
   Evidence,
+  HeyPayment,
+  HeySettings,
+  HeyState,
   NewContract,
   Note,
   Period,
@@ -21,11 +24,18 @@ import type {
   SupportFile,
   SupportType,
   User,
+  WalletAccount,
+  WalletBalance,
+  WalletCategory,
+  WalletLoan,
+  WalletTotals,
+  WalletTx,
   WritingStyle,
 } from './domain.js';
-import { combineSocialSecurity } from './domain.js';
+import { combineSocialSecurity, HEY_PRICES } from './domain.js';
 import type { InstitutionDocuments, Store } from './ports.js';
 import { contractFromSetup, institutionKey } from './setup.js';
+import { WALLET_DEFAULT_CATEGORIES } from './wallet.js';
 
 export interface MemoryData {
   users: User[];
@@ -62,6 +72,16 @@ export interface MemoryData {
   freeReports?: Record<string, number>;
   delegations?: Delegation[];
   billing?: BillingSettings;
+  hey?: HeySettings & { pilot?: string[] };
+  wallet?: {
+    accounts: (WalletAccount & { userId: string })[];
+    categories: (WalletCategory & { userId: string })[];
+    rules: { userId: string; pattern: string; categoryId: string }[];
+    counterparties: { id: string; userId: string; name: string }[];
+    txs: WalletTx[];
+  };
+  heySubscriptions?: Record<string, { trialEndsAt?: string; paidUntil?: string }>;
+  heyPayments?: HeyPayment[];
   charges?: (Charge & { providerTx?: string })[];
   cashCodes?: {
     code: string;
@@ -97,6 +117,13 @@ export function emptyData(): MemoryData {
 }
 
 const clone = <T>(x: T): T => structuredClone(x);
+
+/** How a movement changes an account's balance (same as wallet_balances in SQL). */
+function walletEffect(t: WalletTx, accountId: string): number {
+  if (t.kind === 'transfer' && t.toAccountId === accountId) return t.amount;
+  if (t.accountId !== accountId) return 0;
+  return ['income', 'loan_received', 'repayment_in'].includes(t.kind) ? t.amount : -t.amount;
+}
 
 /** In-memory Store for tests and the local simulator. The Supabase-backed Store arrives in Phase 1. */
 export class MemoryStore implements Store {
@@ -417,6 +444,199 @@ export class MemoryStore implements Store {
       freeReports: this.data.freeReports?.[userId] ?? 0,
       newLevels: [...a.newLevels],
     };
+  }
+  // Pascal Wallet (ADR-077): same rules as supabase/migrations/20261128000002_wallet.sql.
+  private w() {
+    this.data.wallet ??= { accounts: [], categories: [], rules: [], counterparties: [], txs: [] };
+    return this.data.wallet;
+  }
+  async walletBootstrap(userId: string): Promise<void> {
+    const w = this.w();
+    if (!w.accounts.some((a) => a.userId === userId))
+      w.accounts.push({ id: randomUUID(), userId, name: 'Efectivo', kind: 'cash', isDefault: true });
+    if (!w.categories.some((c) => c.userId === userId))
+      for (const [kind, name, icon] of WALLET_DEFAULT_CATEGORIES)
+        w.categories.push({ id: randomUUID(), userId, kind, name, icon });
+  }
+  async listWalletAccounts(userId: string): Promise<WalletAccount[]> {
+    return this.w()
+      .accounts.filter((a) => a.userId === userId)
+      .map(({ userId: _, ...a }) => clone(a));
+  }
+  async createWalletAccount(
+    userId: string,
+    name: string,
+    kind: WalletAccount['kind'],
+  ): Promise<WalletAccount> {
+    const a = { id: randomUUID(), name, kind, isDefault: false };
+    this.w().accounts.push({ ...a, userId });
+    return a;
+  }
+  async listWalletCategories(userId: string): Promise<WalletCategory[]> {
+    return this.w()
+      .categories.filter((c) => c.userId === userId)
+      .map(({ userId: _, ...c }) => clone(c));
+  }
+  async matchCategoryRule(userId: string, text: string): Promise<string | null> {
+    const t = text.toLowerCase();
+    return (
+      this.w().rules.find((r) => r.userId === userId && t.includes(r.pattern.toLowerCase()))?.categoryId ??
+      null
+    );
+  }
+  async saveCategoryRule(userId: string, pattern: string, categoryId: string): Promise<void> {
+    const w = this.w();
+    w.rules = w.rules.filter(
+      (r) => !(r.userId === userId && r.pattern.toLowerCase() === pattern.toLowerCase()),
+    );
+    w.rules.push({ userId, pattern, categoryId });
+  }
+  async counterpartyId(userId: string, name: string): Promise<string> {
+    const w = this.w();
+    const found = w.counterparties.find(
+      (c) => c.userId === userId && c.name.toLowerCase() === name.toLowerCase(),
+    );
+    if (found) return found.id;
+    const id = randomUUID();
+    w.counterparties.push({ id, userId, name });
+    return id;
+  }
+  async saveWalletTx(tx: WalletTx): Promise<void> {
+    const w = this.w();
+    w.txs = [...w.txs.filter((t) => t.id !== tx.id), clone(tx)];
+  }
+  async getWalletTx(id: string): Promise<WalletTx | null> {
+    const t = this.w().txs.find((x) => x.id === id);
+    return t ? clone(t) : null;
+  }
+  async deleteWalletTx(id: string): Promise<void> {
+    const t = this.w().txs.find((x) => x.id === id);
+    if (t) t.deletedAt = new Date().toISOString();
+  }
+  async walletBalances(userId: string): Promise<WalletBalance[]> {
+    const w = this.w();
+    const live = w.txs.filter((t) => t.userId === userId && !t.deletedAt);
+    return w.accounts
+      .filter((a) => a.userId === userId)
+      .sort((a, b) => Number(b.isDefault) - Number(a.isDefault))
+      .map((a) => ({
+        accountId: a.id,
+        name: a.name,
+        kind: a.kind,
+        balance: live.reduce((sum, t) => sum + walletEffect(t, a.id), 0),
+      }));
+  }
+  async walletLoans(userId: string): Promise<WalletLoan[]> {
+    const w = this.w();
+    return w.counterparties
+      .filter((c) => c.userId === userId)
+      .map((c) => {
+        const ts = w.txs.filter((t) => t.counterpartyId === c.id && !t.deletedAt);
+        const sum = (k: string) => ts.filter((t) => t.kind === k).reduce((n, t) => n + t.amount, 0);
+        return {
+          counterpartyId: c.id,
+          name: c.name,
+          owedToMe: sum('loan_given') - sum('repayment_in'),
+          iOwe: sum('loan_received') - sum('repayment_out'),
+        };
+      })
+      .filter((l) => l.owedToMe !== 0 || l.iOwe !== 0);
+  }
+  async walletTotals(userId: string, from: IsoDate, to: IsoDate): Promise<WalletTotals> {
+    const w = this.w();
+    const ts = w.txs.filter(
+      (t) =>
+        t.userId === userId &&
+        !t.deletedAt &&
+        t.occurredOn >= from &&
+        t.occurredOn <= to &&
+        (t.kind === 'expense' || t.kind === 'income'),
+    );
+    const byCategory: WalletTotals['byCategory'] = [];
+    for (const t of ts) {
+      const c = w.categories.find((x) => x.id === t.categoryId);
+      const kind = t.kind as 'expense' | 'income';
+      const row = byCategory.find((r) => r.categoryId === (c?.id ?? null) && r.kind === kind);
+      if (row) row.amount += t.amount;
+      else
+        byCategory.push({
+          categoryId: c?.id ?? null,
+          name: c?.name ?? 'Sin categoría',
+          icon: c?.icon ?? '•',
+          kind,
+          amount: t.amount,
+        });
+    }
+    byCategory.sort((a, b) => b.amount - a.amount);
+    const total = (k: string) => ts.filter((t) => t.kind === k).reduce((n, t) => n + t.amount, 0);
+    return { income: total('income'), expense: total('expense'), byCategory };
+  }
+
+  async getHeySettings(userId: string | null): Promise<HeySettings> {
+    const hey = this.data.hey;
+    return { enabled: hey?.enabled === true || (userId !== null && (hey?.pilot ?? []).includes(userId)) };
+  }
+  async getHeyState(userId: string): Promise<HeyState> {
+    const s = this.data.heySubscriptions?.[userId];
+    const now = Date.now();
+    const paid = !!s?.paidUntil && Date.parse(s.paidUntil) > now;
+    const trial = !!s?.trialEndsAt && Date.parse(s.trialEndsAt) > now;
+    return {
+      status: !s ? 'none' : paid ? 'active' : trial ? 'trial' : 'expired',
+      paid,
+      endsAt: paid ? s!.paidUntil! : trial ? s!.trialEndsAt! : null,
+      trialUsed: !!s?.trialEndsAt,
+    };
+  }
+  async startHeyTrial(userId: string): Promise<boolean> {
+    if (this.data.heySubscriptions?.[userId]) return false;
+    this.data.heySubscriptions = {
+      ...this.data.heySubscriptions,
+      [userId]: { trialEndsAt: new Date(Date.now() + 7 * 86_400_000).toISOString() },
+    };
+    return true;
+  }
+  async openHeyPayment(userId: string, product: HeyPayment['product']): Promise<HeyPayment> {
+    const p: HeyPayment = {
+      id: randomUUID(),
+      userId,
+      product,
+      amount: HEY_PRICES[product],
+      status: 'pending',
+      reference: `HP-${randomUUID().slice(0, 8).toUpperCase()}`,
+    };
+    this.data.heyPayments = [...(this.data.heyPayments ?? []), p];
+    return clone(p);
+  }
+  async heyPaymentByReference(reference: string): Promise<HeyPayment | null> {
+    const p = (this.data.heyPayments ?? []).find((x) => x.reference === reference);
+    return p ? clone(p) : null;
+  }
+  async settleHeyPayment(
+    reference: string,
+    _method?: 'wompi' | 'cash_code' | 'transfer',
+    _providerTx?: string,
+  ): Promise<boolean> {
+    const p = (this.data.heyPayments ?? []).find((x) => x.reference === reference && x.status === 'pending');
+    if (!p) return false;
+    p.status = 'paid';
+    if (p.product === 'recording_pack') return true;
+    const s = { ...this.data.heySubscriptions?.[p.userId] };
+    const from = Math.max(Date.now(), s.paidUntil ? Date.parse(s.paidUntil) : 0);
+    const until = new Date(from);
+    if (p.product === 'year') until.setUTCFullYear(until.getUTCFullYear() + 1);
+    else until.setUTCMonth(until.getUTCMonth() + 1);
+    this.data.heySubscriptions = {
+      ...this.data.heySubscriptions,
+      [p.userId]: { ...s, paidUntil: until.toISOString() },
+    };
+    // Same as hey_settle_payment: pending CuentaFacil configurations become free.
+    this.data.charges = (this.data.charges ?? []).map((c) =>
+      c.userId === p.userId && c.product === 'setup' && c.status === 'pending'
+        ? { ...c, status: 'free' as const, method: 'hey_pascal' as const }
+        : c,
+    );
+    return true;
   }
   async getBillingSettings(): Promise<BillingSettings> {
     return clone(this.data.billing ?? { mode: 'pilot', prices: { setup: 15_000, report: 50_000 } });

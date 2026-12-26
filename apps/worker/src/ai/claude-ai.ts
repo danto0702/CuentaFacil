@@ -7,9 +7,11 @@ import type {
   DocumentInput,
   DraftResult,
   MessageIntent,
+  MoneyExtraction,
   Note,
   Obligation,
   PreviousReportReading,
+  RouteResult,
   SocialSecurity,
   SupportSegment,
   WritingStyle,
@@ -54,6 +56,71 @@ const INTENT_KINDS = [
   'menu',
   'unclear',
 ] as const;
+
+// Pascal Wallet (ADR-077): movements or a question in a message, in whole COP.
+const WALLET_KINDS = [
+  'expense',
+  'income',
+  'transfer',
+  'loan_given',
+  'loan_received',
+  'repayment_in',
+  'repayment_out',
+] as const;
+const moneySchema = z.object({
+  items: z
+    .array(
+      z.object({
+        kind: z.enum(WALLET_KINDS),
+        amount: z.number().int().nullable().describe('Whole Colombian pesos; null if the message gives none'),
+        account: z
+          .string()
+          .nullable()
+          .describe('Account or wallet named (Nequi, Bancolombia, tarjeta…), else null'),
+        toAccount: z.string().nullable().describe('Only for transfer: the destination account'),
+        category: z.string().nullable().describe('One of the listed categories for its kind, else null'),
+        counterparty: z.string().nullable().describe('Only for loans and repayments: the other person name'),
+        description: z
+          .string()
+          .max(80)
+          .describe('2-5 words in the person words: «helado», «pago del trabajo»'),
+        date: z.string().nullable().describe('YYYY-MM-DD when the message says or implies a day, else null'),
+      }),
+    )
+    .max(5),
+  question: z
+    .object({
+      kind: z.enum(['balance', 'loans', 'spending', 'income']),
+      category: z.string().nullable(),
+      period: z.enum(['today', 'week', 'month', 'last_month']),
+    })
+    .nullable()
+    .describe('Only when the person asks about their money instead of recording'),
+});
+const MONEY_RULES = `A person in Colombia tells Pascal Wallet about their personal money, in Spanish, written or transcribed from a voice note. Return the movements to record, or the question they ask (then items is empty).
+Kinds: expense (gasté, pagué, compré), income (me pagaron, recibí, me consignaron, vendí), transfer (pasé plata de una cuenta a otra), loan_given (le presté a alguien), loan_received (alguien me prestó), repayment_in (alguien me pagó o devolvió lo que le presté), repayment_out (le pagué a alguien lo que le debía).
+Amounts are whole pesos: «2000» = 2000, «2.000» = 2000, «dos mil» = 2000, «cuatro millones» = 4000000, «50 lucas» = 50000, «un palo» = 1000000, «1,5 millones» = 1500000. Never invent an amount: null if there is none.
+Use only the listed categories (or null). Use an account name only if the person names one. A message can have several movements.`;
+
+// Hey Pascal router (ADR-075): which skills a message is about. Meta forbids general-purpose assistants on
+// the WhatsApp Business API, so anything outside the skills is out_of_scope and gets a fixed answer.
+const HEY_SKILLS = ['cuentafacil', 'wallet', 'daily', 'documents', 'account', 'out_of_scope'] as const;
+const routeSchema = z.object({
+  skills: z
+    .array(z.enum(HEY_SKILLS))
+    .min(1)
+    .max(4)
+    .describe('Every skill the message asks for, in the order it mentions them'),
+  confidence: z.number().min(0).max(1),
+});
+const ROUTE_RULES = `A person writes in Spanish (Colombia) to Pascal, the WhatsApp assistant of PascalIA. Pascal only does these things; say which ones the message is about (several if it mixes them):
+- cuentafacil: monthly reports (cuentas de cobro, informes de actividades) of public-sector service contracts: activities done at work, obligations, contracts, PILA, supports, supervisor, SECOP.
+- wallet: personal money: expenses, income, salary or fees received, loans given or received, debts, savings, budgets, bills, receipts, bank statements, balances.
+- daily: agenda: meetings, appointments, reminders, tasks, lists, notes, meeting minutes (actas), delegating tasks to someone.
+- documents: PDF and Word files: sign a document, ask someone to sign, convert Word or photos to PDF, merge, split, compress.
+- account: the person's Hey Pascal subscription, trial, plan, payment of the subscription.
+- out_of_scope: anything else (general questions, chit-chat, jokes, news, sports, recipes, homework, advice unrelated to the above).
+A work activity of a contractor ("hoy hice el taller con 20 personas") is cuentafacil. Greetings and "menú" are cuentafacil.`;
 
 const messageIntentSchema = z.object({
   intent: z.enum(INTENT_KINDS),
@@ -518,6 +585,55 @@ export class ClaudeAI implements AI {
       schema: extractionSchema,
     });
     return normalizeExtraction(r);
+  }
+
+  async extractMoney(
+    text: string,
+    ctx: { today: string; accounts: string[]; categories: { kind: 'expense' | 'income'; name: string }[] },
+  ): Promise<MoneyExtraction> {
+    const r = await this.llm.structured({
+      purpose: 'extract_money',
+      model: this.models.fast,
+      effort: 'low',
+      maxTokens: 1200,
+      system: MONEY_RULES,
+      content: [
+        {
+          type: 'text',
+          text: `Today: ${ctx.today}\nAccounts: ${ctx.accounts.join(', ')}\nExpense categories: ${ctx.categories
+            .filter((c) => c.kind === 'expense')
+            .map((c) => c.name)
+            .join(', ')}\nIncome categories: ${ctx.categories
+            .filter((c) => c.kind === 'income')
+            .map((c) => c.name)
+            .join(', ')}\nMessage:\n${text}`,
+        },
+      ],
+      schema: moneySchema,
+    });
+    const ok = (d: string | null) => (d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null);
+    return {
+      items: r.items.map((i) => ({
+        ...i,
+        amount: i.amount !== null && Number.isInteger(i.amount) && i.amount > 0 ? i.amount : null,
+        date: ok(i.date),
+      })),
+      question: r.question,
+    };
+  }
+
+  async routeMessage(text: string): Promise<RouteResult> {
+    const r = await this.llm.structured({
+      purpose: 'route_message',
+      model: this.models.fast,
+      effort: 'low',
+      maxTokens: 300,
+      system: ROUTE_RULES,
+      content: [{ type: 'text', text }],
+      schema: routeSchema,
+    });
+    const skills = [...new Set(r.skills)];
+    return { skills: skills.length ? skills : ['cuentafacil'], confidence: r.confidence };
   }
 
   async interpretMessage(text: string, today: string): Promise<MessageIntent> {

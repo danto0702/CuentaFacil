@@ -11,6 +11,8 @@
       "!fixtures",
       "!docs",
       "!web",
+      "!.claude",
+      "!**/.sim",
       "!**/next-env.d.ts"
     ]
   },

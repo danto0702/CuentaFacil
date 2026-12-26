@@ -32,6 +32,7 @@ import type {
 import { noteSupports, pilaMonthsFor } from './domain.js';
 import { dedupeNotes, sameActivity } from './duplicates.js';
 import { contractSupportTypes, GOAL_ALERT, goalLine, periodGoals } from './goals.js';
+import { HEY_SETUP_FREE, HeyPascal, waiveSetupsForHey } from './hey.js';
 import { type Command, forcedNote, isNoteRequest, matchCommand, matchMonthRequest } from './intents.js';
 import { type NoteSuspicion, PHOTO_RECORD_PREFIX, suspectNote } from './note-check.js';
 import type { Deps, Inbound, ListRow, MessageIntent, MessageIntentKind, Outgoing } from './ports.js';
@@ -271,9 +272,11 @@ function obligationRow(o: Obligation): { id: string; title: string; description:
 
 export class Orchestrator {
   private readonly setup: SetupFlow;
+  private readonly hey: HeyPascal;
 
   constructor(private readonly deps: Deps) {
     this.setup = new SetupFlow(deps);
+    this.hey = new HeyPascal(deps);
   }
 
   /** Handles one inbound WhatsApp message and returns the replies to send, in order. */
@@ -328,13 +331,18 @@ export class Orchestrator {
           ? msg.replyId.slice('consent:yes:'.length)
           : null;
         if (allyCode) turn.out.push(referralText(await store.applyReferral(created.id, allyCode), allyCode));
-        await this.setup.start(turn);
+        // Hey Pascal (ADR-075): the person chooses what to do; otherwise CuentaFacil's setup as always.
+        if (await this.hey.enabled(turn.user.id)) turn.out.push(...this.hey.welcome());
+        else await this.setup.start(turn);
         turn.state.updatedAt = this.deps.clock.now().toISOString();
         await store.saveConversation(turn.state);
         return turn.out;
       }
       if (msg.kind === 'text' && msg.text && matchCommand(msg.text) === 'about') return this.about();
-      return this.setup.welcome(msg.kind === 'text' && msg.text ? findAllyCode(msg.text) : null);
+      return this.setup.welcome(
+        msg.kind === 'text' && msg.text ? findAllyCode(msg.text) : null,
+        await this.hey.enabled(null),
+      );
     }
     const state = (await store.getConversation(user.id)) ?? this.idle(user.id);
     const turn: Turn = { user, state, out: [] };
@@ -977,7 +985,7 @@ export class Orchestrator {
         return;
       }
       turn.out.push(text(`🎙️ Te entendí: «${clip(transcript, 300)}»`));
-      return this.dispatch(turn, { ...msg, kind: 'text', text: transcript });
+      return this.dispatch(turn, { ...msg, kind: 'text', text: transcript, fromVoice: true });
     }
 
     // «VINCULAR K7M4Q2»: the code the portal shows to link the web account (ADR-061), from any flow.
@@ -1029,6 +1037,15 @@ export class Orchestrator {
     }
 
     // Contracts whose configuration is not paid yet are not active (terms, section 5).
+    // Hey Pascal paid after configuring: the pending configuration becomes free (ADR-075).
+    if (turn.state.flow !== SETUP_FLOW) {
+      const waived = await waiveSetupsForHey(this.deps.store, turn.user.id);
+      if (waived.length) {
+        const waiting = (turn.state.context as { chargeId?: string }).chargeId;
+        if (turn.state.flow.startsWith('pay_') && waiting && waived.includes(waiting)) this.reset(turn);
+        turn.out.push(text(HEY_SETUP_FREE));
+      }
+    }
     if (!turn.state.flow.startsWith('pay_') && turn.state.flow !== SETUP_FLOW) {
       const cmd =
         msg.kind === 'text' && msg.text
@@ -1095,6 +1112,28 @@ export class Orchestrator {
               { id: 'setup:leave', title: 'Salir y ver menú' },
             ]),
           );
+        return;
+      }
+    }
+
+    // Hey Pascal (ADR-075): its own menu, subscription and skills; everything else stays in CuentaFacil.
+    if (msg.kind === 'text' || msg.replyId?.startsWith('hey:') || msg.replyId?.startsWith('wal:')) {
+      const hey = await this.hey.route({
+        userId: turn.user.id,
+        text: msg.kind === 'text' ? (msg.text ?? null) : null,
+        replyId: msg.replyId ?? null,
+        idle: turn.state.flow === 'idle',
+        forOther: this.forOther(turn),
+        command: msg.kind === 'text' && msg.text ? matchCommand(msg.text) : null,
+        fromVoice: msg.fromVoice === true,
+        phone: actorOf(turn).phone,
+      });
+      if (hey.startSetup) {
+        this.reset(turn);
+        return this.setup.start(turn, 'first');
+      }
+      if (hey.handled) {
+        turn.out.push(...hey.out);
         return;
       }
     }
@@ -4657,6 +4696,11 @@ ${lines.join('\n')}${due.length ? '' : '\n\nNo tienes nada pendiente. 👍'}`,
   private async setupGate(turn: Turn, justConfigured: boolean): Promise<boolean> {
     const all = await this.deps.store.listContracts(turn.user.id);
     if (!all.length) return false;
+    // Hey Pascal paid: the configuration is free (ADR-075).
+    if ((await waiveSetupsForHey(this.deps.store, turn.user.id)).length) {
+      turn.out.push(text(justConfigured ? `${HEY_SETUP_FREE}\n\n${CONTRACT_ACTIVE}` : HEY_SETUP_FREE));
+      return false;
+    }
     const pending: { c: Contract; charge: Charge }[] = [];
     for (const c of all) {
       const charge = await this.deps.store.findCharge(c.id, 'setup', null);

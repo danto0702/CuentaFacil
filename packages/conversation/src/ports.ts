@@ -14,6 +14,9 @@ import type {
   Draft,
   Entity,
   Evidence,
+  HeyPayment,
+  HeySettings,
+  HeyState,
   NewContract,
   Note,
   Obligation,
@@ -28,6 +31,13 @@ import type {
   SupportSegment,
   SupportType,
   User,
+  WalletAccount,
+  WalletBalance,
+  WalletCategory,
+  WalletKind,
+  WalletLoan,
+  WalletTotals,
+  WalletTx,
   WritingStyle,
 } from './domain.js';
 
@@ -64,6 +74,8 @@ export interface Inbound {
   /** id of the pressed button or list row. */
   replyId?: string;
   media?: { data: Buffer; mime: string; filename?: string };
+  /** The text came from a voice note Pascal transcribed. */
+  fromVoice?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -118,6 +130,39 @@ export interface MessageIntent {
   date: IsoDate | null;
 }
 
+/** One money movement read from a message (Pascal Wallet, ADR-077). Names are as the person said them. */
+export interface MoneyItem {
+  kind: WalletKind;
+  /** Whole COP; null when the message gives no amount. */
+  amount: number | null;
+  account: string | null;
+  toAccount: string | null;
+  category: string | null;
+  counterparty: string | null;
+  /** Short description in the person's words («helado», «pago del trabajo»). */
+  description: string;
+  date: IsoDate | null;
+}
+
+/** What a Wallet message asks: movements to record, or a question about the money. */
+export interface MoneyExtraction {
+  items: MoneyItem[];
+  question: {
+    kind: 'balance' | 'loans' | 'spending' | 'income';
+    category: string | null;
+    period: 'today' | 'week' | 'month' | 'last_month';
+  } | null;
+}
+
+/** Hey Pascal skills a message can be about (ADR-075). */
+export type HeySkill = 'cuentafacil' | 'wallet' | 'daily' | 'documents' | 'account' | 'out_of_scope';
+
+/** Which skills a free-text message is about; several when one message mixes them. */
+export interface RouteResult {
+  skills: HeySkill[];
+  confidence: number;
+}
+
 export interface InstitutionDocuments {
   /** `code` matches INSTITUTION_DOCS; null for a document the contractor wrote. */
   required: { code: string | null; label: string }[];
@@ -127,6 +172,13 @@ export interface InstitutionDocuments {
 export interface AI {
   /** Any free-text message: is it a work activity or a request to the assistant (cheapest model)? */
   interpretMessage(text: string, today: IsoDate): Promise<MessageIntent>;
+  /** Pascal Wallet (ADR-077): the movements or the question in a message (cheapest model). */
+  extractMoney(
+    text: string,
+    ctx: { today: IsoDate; accounts: string[]; categories: { kind: 'expense' | 'income'; name: string }[] },
+  ): Promise<MoneyExtraction>;
+  /** Hey Pascal (ADR-075): which skills a free-text message is about (cheapest model). */
+  routeMessage(text: string): Promise<RouteResult>;
   classifyNote(text: string, obligations: Obligation[]): Promise<ClassifyResult>;
   /** Must only use facts present in the notes; returns needs_input when there is nothing to say. */
   draftObligation(obligation: Obligation, notes: Note[], style?: WritingStyle | null): Promise<DraftResult>;
@@ -234,6 +286,41 @@ export interface Store {
   saveSocialSecurity(ss: SocialSecurity, supportId: string): Promise<void>;
   /** A sheet replaces the month's earlier ones (they stop counting; the files stay, ADR-071). */
   replaceSocialSecurity(userId: string, contributionMonth: IsoDate, keepSupportId: string): Promise<void>;
+
+  // Pascal Wallet (ADR-077)
+  /** Creates the cash account and the usual categories the first time (idempotent). */
+  walletBootstrap(userId: string): Promise<void>;
+  listWalletAccounts(userId: string): Promise<WalletAccount[]>;
+  createWalletAccount(userId: string, name: string, kind: WalletAccount['kind']): Promise<WalletAccount>;
+  listWalletCategories(userId: string): Promise<WalletCategory[]>;
+  /** The person's own rule whose pattern appears in the text («Rappi → Domicilios»), if any. */
+  matchCategoryRule(userId: string, text: string): Promise<string | null>;
+  saveCategoryRule(userId: string, pattern: string, categoryId: string): Promise<void>;
+  counterpartyId(userId: string, name: string): Promise<string>;
+  /** Saves (or overwrites, same id) a movement. */
+  saveWalletTx(tx: WalletTx): Promise<void>;
+  getWalletTx(id: string): Promise<WalletTx | null>;
+  /** «Deshacer»: hides the movement. */
+  deleteWalletTx(id: string): Promise<void>;
+  walletBalances(userId: string): Promise<WalletBalance[]>;
+  walletLoans(userId: string): Promise<WalletLoan[]>;
+  walletTotals(userId: string, from: IsoDate, to: IsoDate): Promise<WalletTotals>;
+
+  // Hey Pascal (ADR-075)
+  /** Whether Hey Pascal is on for this person: for everyone, or because they are in the pilot (ADR-079); null, someone not registered yet. */
+  getHeySettings(userId: string | null): Promise<HeySettings>;
+  getHeyState(userId: string): Promise<HeyState>;
+  /** Starts the one 7-day trial; false when the person already had it. */
+  startHeyTrial(userId: string): Promise<boolean>;
+  /** A pending subscription payment with a unique reference (HP-…) for the payment link. */
+  openHeyPayment(userId: string, product: HeyPayment['product']): Promise<HeyPayment>;
+  heyPaymentByReference(reference: string): Promise<HeyPayment | null>;
+  /** Marks it paid and adds the time (or the minutes); false if it was not pending. */
+  settleHeyPayment(
+    reference: string,
+    method: 'wompi' | 'cash_code' | 'transfer',
+    providerTx?: string,
+  ): Promise<boolean>;
 
   // Billing (ADR-034)
   getBillingSettings(): Promise<BillingSettings>;
@@ -348,7 +435,7 @@ export interface Deps {
   /** Problems Pascal works around (a voice note it could not transcribe): for the logs and alerts. */
   warn?: (event: string, data: Record<string, unknown>) => void;
   /** Online payment links (Wompi). Without it only cash codes and free reports are offered. */
-  payments?: { checkoutUrl(charge: Charge, phone: string): string };
+  payments?: { checkoutUrl(charge: Pick<Charge, 'amount' | 'reference'>, phone: string): string };
   /** Splits a PDF (pages from..to, 1-based). Without it, each support keeps the whole file. */
   extractPages?: (data: Buffer, from: number, to: number) => Promise<Buffer>;
   /**

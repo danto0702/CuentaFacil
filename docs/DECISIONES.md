@@ -498,3 +498,104 @@
 - **Contexto:** al cargar de nuevo antecedentes o afiliaciones que aún no vencían, el paquete seguía con el archivo viejo. El generador escogía por fecha de expedición, y con la misma fecha, o con una fecha mal leída, ganaba el anterior.
 - **Decisión:** de cada tipo de soporte entra al paquete el último archivo cargado. Aplica a antecedentes, afiliaciones, firma y las fechas de los certificados del informe.
 - **Consecuencias:** si alguien carga por error un archivo más viejo después de uno nuevo, queda el más viejo. Basta cargar el correcto otra vez.
+
+## ADR-074 — Grabaciones largas en tramos de 10 minutos (2026-11-28)
+
+- **Contexto:** Hey Pascal Daily va a transcribir reuniones grabadas. WhatsApp acepta audios de hasta 16 MB, y documentos de hasta 100 MB. Los proveedores de transcripción aceptan unos 25 MB por llamada, y el worker enviaba el audio entero en una sola.
+- **Decisión:**
+  - `ChunkedSTT` (`apps/worker/src/ai/chunked-stt.ts`) envuelve al proveedor elegido (OpenAI o Groq, ADR-053).
+  - Un audio de hasta 10 minutos y 20 MB va al proveedor sin cambios, igual que hoy.
+  - Uno más largo o más pesado se corta con ffmpeg en tramos de 10 minutos, mono, 16 kHz y Opus a 24 kbps, que repiten 2 segundos del tramo anterior.
+  - Los tramos se transcriben en orden. Al unirlos se quitan las palabras que repitió el solape (hasta 15, sin distinguir tildes ni mayúsculas).
+  - Los archivos temporales se borran siempre.
+- **Consecuencias:**
+  - La duración de una grabación ya no la limita el proveedor.
+  - La imagen del worker instala `ffmpeg`.
+  - Las notas de voz cortas no cambian.
+
+## ADR-075 — Hey Pascal: suscripción, prueba, cupos y cuenta única (2026-11-28)
+
+- **Contexto:** el dueño aprobó Hey Pascal (`docs/PLAN_HEY_PASCAL.md`): una sola suscripción de $19.900 al mes que habilita Wallet y Daily, prueba gratis de 7 días, cupos mensuales y configuración de CuentaFacil sin costo para quien la tiene pagada.
+- **Decisión:**
+  - **Tablas `hey_*` en `public`**, con el mismo prefijo que `pascalpdf_*`, en lugar del esquema `core` del plan. Así el worker y el panel las usan con el cliente actual de Supabase sin exponer otro esquema en la API:
+    - `hey_plans`: un plan, `hey_pascal`, con sus cupos: 180 minutos de grabación, 40 recordatorios exactos, 10 firmas y 10 conversiones;
+    - `hey_subscriptions`: una por persona, con la prueba una sola vez y `paid_until`;
+    - `hey_payments`: mes, año o paquete de 120 minutos;
+    - `hey_usage`: uso por mes de Bogotá;
+    - `hey_identities`: teléfono ↔ correo ↔ cuenta de PascalPDF.
+  - **Funciones** (solo `service_role`): `hey_state`, `hey_start_trial`, `hey_settle_payment` y `hey_use_quota`.
+    - `hey_settle_payment` suma el tiempo pagado después del que queda.
+    - También deja en `free` (método `hey_pascal`) las configuraciones de CuentaFacil pendientes de la persona.
+  - **En la conversación**, `waiveSetupsForHey` hace lo mismo en el siguiente mensaje y después de configurar un contrato. Durante la prueba la configuración se cobra.
+  - **Interruptor:** `system_settings.hey_pascal.enabled` (falso por defecto). Mientras esté apagado, Pascal se comporta exactamente como antes.
+  - **El portal** lee solo las filas propias (RLS con `current_contractor_id()`) y no puede escribir.
+- **Consecuencias:**
+  - Migración `20261128000001_hey_pascal_core.sql` y prueba `supabase/tests/hey_pascal.test.sql`. **No está aplicada en producción:** cambia el esquema y requiere la autorización del dueño.
+  - El cobro de la suscripción por Wompi y el débito automático llegan en la fase H1. Mientras tanto, «mi suscripción» manda a *soporte* para pagar.
+
+## ADR-076 — Enrutador de Hey Pascal y respuesta fuera de alcance (2026-11-28)
+
+- **Contexto:**
+  - Pascal tiene que atender varias habilidades sin romper CuentaFacil.
+  - Meta prohíbe desde el 15-ene-2026 los asistentes de IA de propósito general en la API de WhatsApp Business.
+- **Decisión:**
+  - **`HeyPascal`** (`packages/conversation/src/hey.ts`) se consulta antes del texto libre de CuentaFacil.
+  - **Cuándo responde:** solo si Hey Pascal está encendido, si Pascal no espera nada (`idle`) y si quien escribe no es un gestor trabajando las cuentas de otra persona. Los botones `hey:*` funcionan siempre.
+  - **Sin IA:** el menú, «mi suscripción» y «probar Hey Pascal». Para quien no tiene contratos, «menú» abre el menú de Hey Pascal.
+  - **Con IA:** el resto pasa por `AI.routeMessage` (Claude Haiku, `route_message`), que devuelve una o varias habilidades:
+    - `cuentafacil`, `wallet`, `daily`, `documents`, `account` o `out_of_scope`;
+    - si el mensaje toca CuentaFacil y la persona tiene contratos, sigue en CuentaFacil como siempre;
+    - `out_of_scope` recibe una respuesta fija y el menú.
+  - **Si la IA falla,** el mensaje sigue en CuentaFacil.
+  - **Persona nueva:** después de aceptar la política elige qué hacer (Wallet, Daily, CuentaFacil, Firmar y PDF, Mi suscripción) en lugar de pasar directo a configurar un contrato.
+  - **Mientras se construyen las fases H1, H1b y H3,** Wallet, Daily y las herramientas de PDF responden que están en preparación.
+- **Consecuencias:**
+  - Una llamada barata más por mensaje libre cuando Hey Pascal está encendido.
+  - **No se debe encender en producción antes de H1**, ni antes de que el abogado apruebe la política 1.4 y los términos 2.0 (`docs/legal/CAMBIOS_v2.0_HEY_PASCAL.md`).
+
+## ADR-077 — Pascal Wallet en el chat (2026-11-28)
+
+- **Contexto:** primera habilidad de Hey Pascal (fase H1). El dueño pidió:
+  - registrar por voz o texto («gasté 2000 en un helado», «me pagaron cuatro millones», «le presté 50 mil a Pedro»);
+  - guardar sin preguntar, con opción de deshacer;
+  - varias cuentas y bolsillos;
+  - préstamos con un mensaje listo para que la persona lo reenvíe.
+- **Decisión:**
+  - **Tablas `wallet_*`** (`20261128000002_wallet.sql`):
+    - cuentas, categorías propias y sus reglas, personas y movimientos;
+    - el id de cada movimiento se deriva del mensaje (ADR-044), y «deshacer» lo oculta con `deleted_at`;
+    - `wallet_bootstrap` crea «Efectivo» y las categorías de siempre;
+    - `wallet_balances` y `wallet_loans` calculan saldos y préstamos;
+    - la RLS usa `portal_self_id()`: Wallet es personal y un gestor no la ve.
+  - **`AI.extractMoney`** (Haiku, `extract_money`) devuelve los movimientos o la pregunta del mensaje. Los montos son enteros en COP; sin monto, Pascal lo pide y no inventa.
+  - **`parseCopAmount`** (`packages/shared`) lee montos sin IA («50 lucas», «un palo», «cuatro millones quinientos mil»). El simulador y las pruebas lo usan.
+  - **`WalletSkill`** (`packages/conversation/src/wallet.ts`):
+    - guarda y responde con *Cambiar* y *Deshacer*;
+    - una cuenta que se nombra por primera vez se crea («Nequi»);
+    - al cambiar la categoría aprende una regla por la descripción;
+    - en un préstamo dice quién debe y cuánto, y ofrece *Mensaje para cobrar*; Pascal nunca escribe a la otra persona;
+    - responde saldos, préstamos y gastos o ingresos por categoría y periodo.
+  - **Acceso:** solo con la prueba o la suscripción activa; sin ellas, Pascal ofrece la prueba.
+  - **Mensajes mixtos:** si un mensaje trae dinero y agenda, se registra el dinero y se avisa que Daily viene pronto.
+  - **Bienvenida:** con Hey Pascal encendido, el primer mensaje presenta todas las habilidades.
+- **Consecuencias:**
+  - La migración de Wallet **no está aplicada en producción**; requiere la autorización del dueño.
+  - El tablero `wallet.pascalia.lat` y las facturas y extractos llegan después (H1 tableros y H2).
+
+## ADR-078 — Cobro de la suscripción Hey Pascal (2026-11-28)
+
+- **Contexto:** «mi suscripción» mandaba a *soporte* para pagar. El dueño decidió prepago para todos y débito automático opcional.
+- **Decisión:**
+  - **En el chat:** «mi suscripción» ofrece *Pagar 1 mes* ($19.900) y *Pagar 1 año* ($199.000), con IVA incluido y sin renovación automática.
+  - **Pago:** cada botón crea un `hey_payments` pendiente con referencia `HP-…` y envía el enlace de Wompi (mismo `checkoutUrl` y firma de integridad que los cobros de CuentaFacil). Sin Wompi configurado, Pascal manda a *soporte* para pagar en efectivo o por transferencia.
+  - **Confirmación:** el webhook de Wompi es el mismo. El worker reconoce `HP-`, comprueba el monto y llama a `hey_settle_payment`. Esa función suma el tiempo y libera las configuraciones de CuentaFacil pendientes; Pascal avisa por el chat respetando la ventana de 24 horas. Un evento repetido no hace nada, y uno rechazado se avisa sin activar nada (`apps/worker/src/runtime/hey-payments.ts`).
+  - Los precios están en `HEY_PRICES` (`domain.ts`) y coinciden con `hey_plans` y los términos 2.0.
+- **Consecuencias:**
+  - El débito automático con tarjeta guardada (*payment source* de Wompi) queda pendiente: hay que confirmar las condiciones de Wompi.
+  - El paquete de minutos se puede cobrar con la misma función, pero aún no tiene botón (llega con Daily).
+
+## ADR-079 — Piloto de Hey Pascal por lista de personas (2026-12-26)
+
+- **Contexto:** `system_settings.hey_pascal.enabled` enciende Hey Pascal para todos a la vez, y el plan pide probar Wallet primero con pocas personas.
+- **Decisión:** el mismo ajuste acepta `pilot`, una lista de ids de `users`: `{"enabled": false, "pilot": ["<id>"]}`. `getHeySettings(userId)` responde encendido si `enabled` es verdadero o si la persona está en la lista.
+- **Consecuencias:** quien no está en la lista no nota ningún cambio. Se agrega o se quita a alguien cambiando el ajuste, sin publicar código. Estar en el piloto no da acceso a Wallet: también hace falta la prueba o la suscripción.
