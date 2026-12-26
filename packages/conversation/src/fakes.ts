@@ -182,6 +182,16 @@ export class FakeAI implements AI {
     );
     if (/mis metas|metas de ahorro/.test(t))
       return { items: [], question: { kind: 'goals', category: null, period: 'month' } };
+    if (/recuerdame (apartar|ahorrar)/.test(t))
+      return {
+        items: [],
+        question: null,
+        plan: {
+          kind: 'remind',
+          name: /para (?:el |la )?([a-záéíóúñ]+)/i.exec(text)?.[1] ?? null,
+          day: Number(/\blos (\d{1,2})\b/.exec(t)?.[1] ?? 0) || null,
+        },
+      };
     const saves = /\b(ahorre|aparte|saque)\b/.exec(t)?.[1];
     if (saves || /quiero ahorrar/.test(t)) {
       const name = /(?:para|del ahorro de) (?:el |la |un |una )?([a-záéíóúñ]+)/i.exec(text)?.[1] ?? null;
@@ -303,12 +313,13 @@ export class FakeAI implements AI {
       .replace(/[\u0300-\u036f]/g, '');
     const skills: HeySkill[] = [];
     if (
-      /\b(gaste|pague|compre|me pagaron|me pago|me devolvio|me abono|me presto|preste|me debe|le debo|ahorr|aparte|saque|presupuesto|tope|que pagos|cada mes|saldo|nequi|daviplata|cuanto tengo|cuanto gaste|cuanto recibi)/.test(
+      /\b(gaste|pague|compre|me pagaron|me pago|me devolvio|me abono|me presto|preste|me debe|le debo|ahorr|apartar|aparte|saque|presupuesto|tope|que pagos|cada mes|saldo|nequi|daviplata|cuanto tengo|cuanto gaste|cuanto recibi)/.test(
         t,
       )
     )
       skills.push('wallet');
-    if (/\b(reunion|agenda|recuerdame|recordatorio|tarea|cita|acta|encargale)/.test(t)) skills.push('daily');
+    if (/\b(reunion|agenda|recuerdame(?! apartar)|recordatorio|tarea|cita|acta|encargale)/.test(t))
+      skills.push('daily');
     if (/\b(pdf|firmar|firma este|convierte|word a|une estos|comprime)/.test(t)) skills.push('documents');
     if (/\b(suscripcion|mi plan|prueba gratis)/.test(t)) skills.push('account');
     if (/\b(poema|chiste|futbol|partido|clima|receta)/.test(t)) skills.push('out_of_scope');

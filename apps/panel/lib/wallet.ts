@@ -320,6 +320,7 @@ export interface Goal {
   target: number;
   targetDate: IsoDate | null;
   saved: number;
+  remindDay: number | null;
 }
 
 export async function listGoals({ sb, me }: WalletSession): Promise<Goal[]> {
@@ -331,6 +332,7 @@ export async function listGoals({ sb, me }: WalletSession): Promise<Goal[]> {
     target: Number(r.target),
     targetDate: r.target_date as string | null,
     saved: Number(r.saved),
+    remindDay: r.remind_day == null ? null : Number(r.remind_day),
   }));
 }
 

@@ -165,7 +165,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Search 
         {w.canWrite && (
           <details open={!goals.length}>
             <summary>Crear una meta</summary>
-            <GoalForm key={goals.length} />
+            <GoalForm key={goals.length} payday={w.startDay} />
           </details>
         )}
       </section>
@@ -207,7 +207,7 @@ function GoalTools({ g }: { g: Goal }) {
   );
 }
 
-function GoalForm({ g }: { g?: Goal }) {
+function GoalForm({ g, payday = 1 }: { g?: Goal; payday?: number }) {
   return (
     <form action={saveGoal} className="wl-form">
       {g && <input type="hidden" name="id" value={g.id} />}
@@ -220,6 +220,17 @@ function GoalForm({ g }: { g?: Goal }) {
         ¿Para cuándo?
         <input type="date" name="date" defaultValue={g?.targetDate ?? ''} />
         <small>Opcional. Con fecha te digo cuánto apartar al mes.</small>
+      </label>
+      <label>
+        Recordarme apartar por WhatsApp
+        <select name="remind" defaultValue={(g ? g.remindDay : payday) ?? 'no'}>
+          <option value="no">No recordarme</option>
+          {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+            <option key={d} value={d}>
+              {d === 31 ? 'El último día de cada mes' : `El ${d} de cada mes`}
+            </option>
+          ))}
+        </select>
       </label>
       <Submit>Guardar meta</Submit>
     </form>

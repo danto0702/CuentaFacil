@@ -638,3 +638,13 @@
   - **Terminar** una meta la oculta y libera lo apartado.
   - **Privacidad:** solo las lee su dueño.
 - **Consecuencias:** la migración `20261226000002_wallet_goals.sql` va antes de publicar el código. Pascal no recuerda aún apartar plata cada mes.
+
+## ADR-083 — Recordatorio mensual para apartar (2026-12-26)
+
+- **Contexto:** ADR-082 dejó pendiente recordar el ahorro de cada mes.
+- **Decisión:**
+  - Cada meta tiene un día del mes opcional (`wallet_goals.remind_day`). En el chat se activa con un botón al crear la meta o diciendo «recuérdame apartar para el viaje los 15»; en el tablero, en el formulario de la meta. Sin día, se usa el día en que empieza el mes de la persona.
+  - El aviso trae el valor del mes si la meta tiene fecha, y los botones *Ya los aparté*, *Este mes no* y *No recordarme*.
+  - Sale una vez al mes, junto con los pagos fijos y en el mismo horario (8:00 a 21:00). No sale si la meta está cumplida, si la persona ya apartó en los últimos 7 días o si no tiene prueba ni suscripción activa.
+  - Los avisos de un mismo momento van en un solo envío, así que fuera de la ventana de 24 horas se usa una sola plantilla.
+- **Consecuencias:** la migración `20261226000003_wallet_goal_reminders.sql` va antes de publicar el código. Las metas ya creadas quedan sin recordatorio.

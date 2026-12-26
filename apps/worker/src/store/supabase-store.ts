@@ -44,7 +44,7 @@ import type {
   WritingStyle,
 } from '@cuentasbot/conversation';
 import { combineSocialSecurity, HEY_PRICES, institutionKey } from '@cuentasbot/conversation';
-import type { IsoDate, ScheduledPayment } from '@cuentasbot/shared';
+import { addDays, type IsoDate, type ScheduledPayment } from '@cuentasbot/shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { type FieldCipher, last4 } from '../crypto.js';
 
@@ -446,6 +446,7 @@ export class SupabaseStore implements Store {
       target: Number(r.target),
       targetDate: (r.target_date as string | null) ?? null,
       saved: Number(r.saved),
+      remindDay: r.remind_day == null ? null : Number(r.remind_day),
     }));
   }
   async saveWalletGoal(
@@ -486,6 +487,21 @@ export class SupabaseStore implements Store {
       'moveWalletGoal',
     ) as number | string | null;
     return saved === null ? null : Number(saved);
+  }
+  async setWalletGoalReminder(
+    userId: string,
+    goalId: string,
+    day: number | null,
+    today: IsoDate,
+  ): Promise<void> {
+    must(
+      await this.sb
+        .from('wallet_goals')
+        .update({ remind_day: day, reminded_on: addDays(today, -1) })
+        .eq('user_id', userId)
+        .eq('id', goalId),
+      'setWalletGoalReminder',
+    );
   }
   async undoWalletGoalMove(userId: string, moveId: string): Promise<boolean> {
     return (

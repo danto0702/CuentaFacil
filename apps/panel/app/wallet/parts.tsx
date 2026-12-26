@@ -203,7 +203,7 @@ export function GoalList({
         const pct = Math.min(100, Math.floor((g.saved / g.target) * 100));
         const pace = monthlySaving(g.target - g.saved, today, g.targetDate);
         return (
-          <li key={`${g.id}${g.saved}${g.target}${g.name}${g.targetDate}`}>
+          <li key={`${g.id}${g.saved}${g.target}${g.name}${g.targetDate}${g.remindDay}`}>
             <span className="n">{g.name}</span>
             <span>{g.saved >= g.target ? '¡Cumplida!' : `${pct} %`}</span>
             <span className="bar" aria-hidden="true">
@@ -213,6 +213,7 @@ export function GoalList({
               {money(g.saved)} de {money(g.target)}
               {g.targetDate && ` · para el ${shortDay(g.targetDate)} de ${g.targetDate.slice(0, 4)}`}
               {pace && ` · ${money(pace)} al mes`}
+              {g.remindDay && ` · te aviso el ${g.remindDay}`}
             </small>
             {edit?.(g)}
           </li>

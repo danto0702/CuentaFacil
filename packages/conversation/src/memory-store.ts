@@ -655,7 +655,7 @@ export class MemoryStore implements Store {
     w.goals ??= [];
     const found = w.goals.find((x) => x.userId === userId && x.name.toLowerCase() === g.name.toLowerCase());
     if (found) Object.assign(found, g);
-    else w.goals.push({ ...g, id: randomUUID(), userId });
+    else w.goals.push({ ...g, id: randomUUID(), userId, remindDay: null });
   }
   async moveWalletGoal(
     userId: string,
@@ -671,6 +671,10 @@ export class MemoryStore implements Store {
     if (saved + amount < 0) return null;
     w.goalMoves.push({ id: moveId, goalId, userId, amount });
     return saved + amount;
+  }
+  async setWalletGoalReminder(userId: string, goalId: string, day: number | null): Promise<void> {
+    const g = this.w().goals?.find((x) => x.id === goalId && x.userId === userId);
+    if (g) g.remindDay = day;
   }
   async undoWalletGoalMove(userId: string, moveId: string): Promise<boolean> {
     const w = this.w();

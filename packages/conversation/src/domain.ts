@@ -534,6 +534,8 @@ export interface WalletGoal {
   target: number;
   targetDate: IsoDate | null;
   saved: number;
+  /** Day of the month to remind them to save (ADR-083); null: do not remind. */
+  remindDay: number | null;
 }
 
 /** A recurring payment with its next due date not paid yet (ADR-081). */

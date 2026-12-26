@@ -229,3 +229,22 @@ describe('savings goals in the chat (ADR-082)', () => {
     );
   });
 });
+
+describe('monthly reminder to save (ADR-083)', () => {
+  it('turns it on from the new goal or by asking, and off', async () => {
+    const { h, user } = await withTrial();
+    const made = await h.say('quiero ahorrar 3 millones para un viaje');
+    const day = async () => (await h.store.listWalletGoals(user.id))[0]!.remindDay;
+    expect(await day()).toBeNull();
+    // 28 Nov: day 1 is next month; without a day, the one their month starts.
+    expect(show(await h.press(button(made, 'wal:gday:')))[0]).toMatch(
+      /^🔔 Te recuerdo apartar para \*Viaje\* el 1 de cada mes\. El próximo es el 1 dic\./,
+    );
+    const set = await h.say('recuérdame apartar para el viaje los 15');
+    expect(show(set)).toHaveLength(1);
+    expect(show(set)[0]).toContain('el 15 de cada mes. El próximo es el 15 dic.');
+    expect(await day()).toBe(15);
+    expect(show(await h.press(button(set, 'wal:goff:')))[0]).toMatch(/^🔕 Listo/);
+    expect(await day()).toBeNull();
+  });
+});

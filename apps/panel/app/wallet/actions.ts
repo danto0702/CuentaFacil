@@ -1,5 +1,6 @@
 'use server';
 import { randomUUID } from 'node:crypto';
+import { addDays } from '@cuentasbot/shared';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -445,7 +446,12 @@ export async function saveGoal(form: FormData): Promise<void> {
   if (!target) go('/plan', 'Escribe cuánto quieres reunir.', 'error');
   if (date && (!/^20\d{2}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))))
     go('/plan', 'Revisa la fecha de la meta.', 'error');
-  const row = { name, target, target_date: date || null };
+  const day = Number(s(form, 'remind'));
+  const remind = Number.isInteger(day) && day >= 1 && day <= 31 ? day : null;
+  const row: Record<string, unknown> = { name, target, target_date: date || null, remind_day: remind };
+  // A day already past this month waits for the next one (wallet_claim_goal_reminders).
+  if (!id || (await listGoals(w)).find((g) => g.id === id)?.remindDay !== remind)
+    row.reminded_on = addDays(todayBogota(), -1);
   const { error } = id
     ? await w.sb.from('wallet_goals').update(row).eq('user_id', w.me).eq('id', id)
     : await w.sb.from('wallet_goals').insert({ ...row, user_id: w.me });

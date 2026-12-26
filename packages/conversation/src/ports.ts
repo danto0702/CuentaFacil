@@ -167,6 +167,8 @@ export interface MoneyExtraction {
         everyMonths: number;
       }
     | { kind: 'goal'; name: string; amount: number | null; date: IsoDate | null }
+    /** Monthly reminder to save; `day` null when they do not say it. */
+    | { kind: 'remind'; name: string | null; day: number | null }
     /** Money set aside for a goal, or taken out of it. `name` is null when they do not say which. */
     | { kind: 'save'; name: string | null; amount: number | null; out: boolean }
     | null;
@@ -360,6 +362,8 @@ export interface Store {
   ): Promise<void>;
   /** Sets aside or takes out; what the goal has now, or null when it cannot be done. */
   moveWalletGoal(userId: string, goalId: string, moveId: string, amount: number): Promise<number | null>;
+  /** Monthly reminder (ADR-083); null turns it off. */
+  setWalletGoalReminder(userId: string, goalId: string, day: number | null, today: IsoDate): Promise<void>;
   undoWalletGoalMove(userId: string, moveId: string): Promise<boolean>;
 
   // Hey Pascal (ADR-075)

@@ -138,6 +138,23 @@ export function matchRecurring(
   );
 }
 
+/** Monthly reminder to save (worker, ADR-083). `moveId` makes «Ya los aparté» count once. */
+export function goalReminder(
+  g: { id: string; name: string; target: number; targetDate: IsoDate | null; saved: number },
+  moveId: string,
+  today: IsoDate,
+): Outgoing {
+  const pace = monthlySaving(g.target - g.saved, today, g.targetDate);
+  return btns(
+    `🎯 Hoy toca apartar para *${g.name}*${pace ? `: ${formatCOP(pace)}` : ''}.\n${progress(g.saved, g.target)} · ${formatCOP(g.saved)} de ${formatCOP(g.target)}\n\n${pace ? 'Si es otro valor, cuéntame' : 'Cuando lo hagas, cuéntame'}: «ahorré 100 mil para ${g.name.toLowerCase()}».`,
+    [
+      ...(pace ? [{ id: `wal:goal:${g.id}:${moveId}:${pace}`, title: 'Ya los aparté' }] : []),
+      { id: `wal:gskip:${g.id}`, title: 'Este mes no' },
+      { id: `wal:goff:${g.id}`, title: 'No recordarme' },
+    ],
+  );
+}
+
 /** Reminder of a payment that is about to be due (worker, wallet-reminders.ts). */
 export function walletReminder(
   r: { id: string; name: string; amount: number | null; nextDue: IsoDate },
@@ -366,6 +383,7 @@ export class WalletSkill {
       );
     }
     if (plan.kind === 'goal') return this.newGoal(userId, plan);
+    if (plan.kind === 'remind') return this.remind(userId, plan);
     if (plan.kind === 'save') return this.save(userId, plan);
     if (!plan.name || !plan.day)
       return txt(
@@ -410,8 +428,48 @@ export class WalletSkill {
     await store.saveWalletGoal(userId, { name, target: plan.amount, targetDate: date });
     const goal = (await store.listWalletGoals(userId)).find((g) => normalize(g.name) === normalize(name));
     const pace = monthlySaving(plan.amount - (goal?.saved ?? 0), today, date);
-    return txt(
+    return btns(
       `🎯 Meta *${name}*: ${formatCOP(plan.amount)}${date ? ` para el ${longDate(date)}` : ''}.${pace ? ` Te sale a ${formatCOP(pace)} al mes.` : ''}\n\nCuando apartes plata, cuéntame: «ahorré 100 mil para ${name.toLowerCase()}».`,
+      goal && !goal.remindDay ? [{ id: `wal:gday:${goal.id}`, title: 'Recordarme cada mes' }] : [],
+    );
+  }
+
+  /** The goals a name may be about: all of them when they do not say which. */
+  private goalsNamed(goals: WalletGoal[], name: string | null): WalletGoal[] {
+    const said = normalize(name ?? '');
+    if (!said) return goals;
+    return goals.filter((g) => {
+      const n = normalize(g.name);
+      return ` ${n} `.includes(` ${said} `) || ` ${said} `.includes(` ${n} `);
+    });
+  }
+
+  /** «Recuérdame apartar para el viaje los 15» (ADR-083). */
+  private async remind(userId: string, plan: { name: string | null; day: number | null }): Promise<Outgoing> {
+    const goals = await this.deps.store.listWalletGoals(userId);
+    if (!goals.length)
+      return txt('🎯 Primero crea la meta: «quiero ahorrar 3 millones para un viaje antes de junio».');
+    const matches = this.goalsNamed(goals, plan.name);
+    if (matches.length === 1) return this.setReminder(userId, matches[0]!, plan.day);
+    return {
+      type: 'list',
+      text: '¿Para qué meta te lo recuerdo?',
+      button: 'Ver metas',
+      rows: (matches.length ? matches : goals)
+        .slice(0, 10)
+        .map((g) => ({ id: `wal:gday:${g.id}:${plan.day ?? ''}`, title: g.name.slice(0, 24) })),
+    };
+  }
+
+  /** Without a day, the one their month starts: when they get paid. */
+  private async setReminder(userId: string, goal: WalletGoal, wanted: number | null): Promise<Outgoing> {
+    const { store, clock } = this.deps;
+    const day = wanted ?? (await store.walletStartDay(userId));
+    const today = clock.today();
+    await store.setWalletGoalReminder(userId, goal.id, day, today);
+    return btns(
+      `🔔 Te recuerdo apartar para *${goal.name}* el ${day} de cada mes. El próximo es el ${shortDate(dueDate(firstMonth(today, day), day, 1, 0))}.\n\nSi prefieres otro día: «recuérdame apartar para ${goal.name.toLowerCase()} los 15».`,
+      [{ id: `wal:goff:${goal.id}`, title: 'No recordarme' }],
     );
   }
 
@@ -429,13 +487,7 @@ export class WalletSkill {
       return txt(
         `¿Cuánto ${plan.out ? 'sacaste' : 'apartaste'}? Dímelo así: «ahorré 100 mil para ${goals[0]!.name.toLowerCase()}».`,
       );
-    const said = normalize(plan.name ?? '');
-    const matches = said
-      ? goals.filter((g) => {
-          const name = normalize(g.name);
-          return name === said || ` ${name} `.includes(` ${said} `) || ` ${said} `.includes(` ${name} `);
-        })
-      : goals;
+    const matches = this.goalsNamed(goals, plan.name);
     const amount = plan.out ? -plan.amount : plan.amount;
     if (matches.length === 1) return this.moveGoal(userId, matches[0]!, this.deps.newId(), amount);
     // Each row carries its move id: tapping it twice counts once.
@@ -644,6 +696,16 @@ export class WalletSkill {
             : 'No pude deshacerlo: ya no está, o ya sacaste esa plata de la meta.',
         ),
       ];
+    if (action === 'gday' || action === 'goff') {
+      const goal = (await store.listWalletGoals(userId)).find((g) => g.id === txId);
+      if (!goal) return [txt('Esa meta ya no está en tu lista.')];
+      const day = Number(other);
+      if (action === 'gday')
+        return [await this.setReminder(userId, goal, day >= 1 && day <= 31 ? day : null)];
+      await store.setWalletGoalReminder(userId, goal.id, null, this.deps.clock.today());
+      return [txt(`🔕 Listo, no te recuerdo más apartar para *${goal.name}*. La meta sigue igual.`)];
+    }
+    if (action === 'gskip') return [txt('👌 Este mes no. Te lo recuerdo el próximo.')];
     if (action === 'goal') {
       const goal = (await store.listWalletGoals(userId)).find((g) => g.id === txId);
       const amount = Number(value);

@@ -1,6 +1,6 @@
 import type { Outgoing } from '@cuentasbot/conversation';
 import { describe, expect, it } from 'vitest';
-import { type DueBill, sendWalletReminders } from '../src/runtime/wallet-reminders.js';
+import { type DueBill, type DueGoal, sendWalletReminders } from '../src/runtime/wallet-reminders.js';
 
 const bill = (userId: string, name: string, nextDue: string, amount: number | null = 800_000): DueBill => ({
   userId,
@@ -11,11 +11,11 @@ const bill = (userId: string, name: string, nextDue: string, amount: number | nu
 });
 
 describe('recurring payment reminders (ADR-081)', () => {
-  const run = async (bills: DueBill[], hour = 9, fail = '') => {
+  const run = async (bills: DueBill[], hour = 9, fail = '', goals: DueGoal[] = []) => {
     const sent: { userId: string; outs: Outgoing[]; what: string }[] = [];
     const errors: string[] = [];
     const n = await sendWalletReminders({
-      claim: async () => bills,
+      claim: async () => ({ bills, goals }),
       send: async (userId, outs, what) => {
         if (userId === fail) throw new Error('boom');
         sent.push({ userId, outs, what });
@@ -45,6 +45,33 @@ describe('recurring payment reminders (ADR-081)', () => {
       ],
     });
     expect(sent[0]!.outs[1]).toMatchObject({ text: '⏰ *Luz* venció ayer (3 ene).' });
+  });
+
+  it('adds the goals to the same delivery, with the amount when there is a date', async () => {
+    const goal: DueGoal = {
+      userId: 'u1',
+      id: 'g1',
+      name: 'Viaje',
+      target: 3_000_000,
+      targetDate: '2027-07-01',
+      saved: 0,
+    };
+    const { n, sent } = await run([bill('u1', 'Arriendo', '2027-01-05')], 9, '', [
+      goal,
+      { ...goal, userId: 'u2', id: 'g2', targetDate: null },
+    ]);
+    expect(n).toBe(3);
+    expect(sent.map((s) => [s.userId, s.outs.length, s.what])).toEqual([
+      ['u1', 2, 'los recordatorios de tus pagos y tus metas'],
+      ['u2', 1, 'el recordatorio de tu ahorro'],
+    ]);
+    const [withDate, without] = [sent[0]!.outs[1]!, sent[1]!.outs[0]!] as {
+      text: string;
+      buttons: { id: string }[];
+    }[];
+    expect(withDate!.text).toMatch(/^🎯 Hoy toca apartar para \*Viaje\*: \$ 500\.000\./);
+    expect(withDate!.buttons[0]!.id).toMatch(/^wal:goal:g1:[0-9a-f-]{36}:500000$/);
+    expect(without!.buttons.map((b) => b.id)).toEqual(['wal:gskip:g2', 'wal:goff:g2']);
   });
 
   it('never at night, and one failure does not stop the others', async () => {
