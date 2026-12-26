@@ -579,7 +579,7 @@
   - **Mensajes mixtos:** si un mensaje trae dinero y agenda, se registra el dinero y se avisa que Daily viene pronto.
   - **Bienvenida:** con Hey Pascal encendido, el primer mensaje presenta todas las habilidades.
 - **Consecuencias:**
-  - La migración de Wallet **no está aplicada en producción**; requiere la autorización del dueño.
+  - La migración de Wallet se aplicó en producción el 2026-12-26, con autorización del dueño, para el piloto (ADR-079).
   - El tablero `wallet.pascalia.lat` y las facturas y extractos llegan después (H1 tableros y H2).
 
 ## ADR-078 — Cobro de la suscripción Hey Pascal (2026-11-28)
