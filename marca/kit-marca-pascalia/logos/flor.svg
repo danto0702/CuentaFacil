@@ -11,7 +11,7 @@
     <use href="#petal" transform="rotate(240)"/>
     <use href="#petal" transform="rotate(300)"/>
   </g>
-  <g fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round">
+  <g fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round">
     <use href="#vein"/>
     <use href="#vein" transform="rotate(-62)"/>
     <use href="#vein" transform="rotate(62)"/>

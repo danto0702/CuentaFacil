@@ -39,6 +39,8 @@ Identidad visual y de movimiento para **todas** las páginas, paneles y herramie
 
 Las letras del logo están convertidas a curvas (Montserrat 800, tracking −0.03em): no dependen de la fuente instalada.
 
+**Línea interior de la flor:** grosor **5,5** (en la rejilla de 224). Desde diciembre de 2026 reemplaza la línea anterior de 3,5; pétalos, nodos, colores y letra no cambiaron. En piezas nuevas usa siempre la versión de este kit.
+
 ### En HTML (logo vivo)
 
 ```html
