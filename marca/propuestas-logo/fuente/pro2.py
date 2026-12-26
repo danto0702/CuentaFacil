@@ -30,10 +30,12 @@ def ic2(k, y=Y, ink=G, small=False): return svg(M2[k][0](y, ink, small), 224, 22
 def ho2(k, ink, y=Y):
     m, w1, w2 = M2[k]; S = 66; p1, x1 = word('Pascal', S, 124, 73.2, w1, -.018); p2, x2 = word('IA', S, x1 + 2.2, 73.2, w2, -.018)
     return svg(f'<g transform="translate(50 50) scale(.46)">{m(y, ink)}</g><path fill="{ink}" d="{p1}"/><path fill="{y}" d="{p2}"/>', x2 + 3, 100)
-for k in M2:
-    o = f'{D}/pro-{k}'; os.makedirs(o, exist_ok=True)
-    for n_, s in (('logo-horizontal', ho2(k, G)), ('logo-horizontal-blanco', ho2(k, W)), ('logo-una-tinta', ho2(k, G, G)), ('simbolo', ic2(k)), ('simbolo-sobre-oscuro', ic2(k, ink=W)), ('simbolo-pequeno', ic2(k, small=True))): open(f'{o}/{n_}.svg', 'w').write(s + '\n')
-    app = lambda bg: f'<div class="app" style="background:{bg};{"border:2px solid #E9E9E9" if bg == W else ""}">{ic2(k, ink=G if bg == W else W)}</div>'
-    sm = ''.join(f'<div class="t"><div style="width:{s}px;margin:0 auto 12px">{ic2(k, small=s < 40)}</div>{s} px</div>' for s in (80, 48, 32, 16))
-    open(f'{D}/fuente/{k}.html', 'w').write(f'<meta charset="utf-8"><style>{css}</style><div class="top"><div class="n">{k}</div><div><h1>{N2[k][0]}</h1><p>{N2[k][1]}</p></div></div><div class="g"><div class="c l"><div class="h">{ho2(k, G)}</div></div><div class="c d"><div class="h">{ho2(k, W)}</div></div><div class="c k">{app(W)}{app(G)}</div><div class="c l">{sm}<div style="width:230px">{ho2(k, G, G)}</div></div></div>')
-open(f'{D}/fuente/comparacion-8.html', 'w').write(f'<meta charset="utf-8"><style>{css}</style><div style="padding:56px 70px 36px"><h1>Tu flor de siempre: tres opciones más</h1></div>' + big('Hoy', flor[0], *cur) + ''.join(big(f'{k} · {N2[k][0]}', ic2(k), ho2(k, G), ho2(k, W)) for k in M2))
+def make(name, title):  # SVG files, one board per version and the comparison board
+  for k in M2:
+      o = f'{D}/pro-{k}'; os.makedirs(o, exist_ok=True)
+      for n_, s in (('logo-horizontal', ho2(k, G)), ('logo-horizontal-blanco', ho2(k, W)), ('logo-una-tinta', ho2(k, G, G)), ('simbolo', ic2(k)), ('simbolo-sobre-oscuro', ic2(k, ink=W)), ('simbolo-pequeno', ic2(k, small=True))): open(f'{o}/{n_}.svg', 'w').write(s + '\n')
+      app = lambda bg: f'<div class="app" style="background:{bg};{"border:2px solid #E9E9E9" if bg == W else ""}">{ic2(k, ink=G if bg == W else W)}</div>'
+      sm = ''.join(f'<div class="t"><div style="width:{s}px;margin:0 auto 12px">{ic2(k, small=s < 40)}</div>{s} px</div>' for s in (80, 48, 32, 16))
+      open(f'{D}/fuente/{k}.html', 'w').write(f'<meta charset="utf-8"><style>{css}</style><div class="top"><div class="n">{k}</div><div><h1>{N2[k][0]}</h1><p>{N2[k][1]}</p></div></div><div class="g"><div class="c l"><div class="h">{ho2(k, G)}</div></div><div class="c d"><div class="h">{ho2(k, W)}</div></div><div class="c k">{app(W)}{app(G)}</div><div class="c l">{sm}<div style="width:230px">{ho2(k, G, G)}</div></div></div>')
+  open(f'{D}/fuente/{name}.html', 'w').write(f'<meta charset="utf-8"><style>{css}</style><div style="padding:56px 70px 36px"><h1>{title}</h1></div>' + big('Hoy', flor[0], *cur) + ''.join(big(f'{k} · {N2[k][0]}', ic2(k), ho2(k, G), ho2(k, W)) for k in M2))
+if __name__ == '__main__': make('comparacion-8', 'Tu flor de siempre: tres opciones más')
