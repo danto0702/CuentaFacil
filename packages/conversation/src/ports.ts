@@ -223,7 +223,7 @@ export interface AI {
     },
   ): Promise<MoneyExtraction>;
   /** Hey Pascal (ADR-075): which skills a free-text message is about (cheapest model). */
-  routeMessage(text: string): Promise<RouteResult>;
+  routeMessage(text: string, ctx: { contractor: boolean }): Promise<RouteResult>;
   classifyNote(text: string, obligations: Obligation[]): Promise<ClassifyResult>;
   /** Must only use facts present in the notes; returns needs_input when there is nothing to say. */
   draftObligation(obligation: Obligation, notes: Note[], style?: WritingStyle | null): Promise<DraftResult>;

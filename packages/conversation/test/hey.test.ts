@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEMO_IDS, DEMO_PHONES } from '../src/demo.js';
+import { FakeAI } from '../src/fakes.js';
 import { harness, show } from './harness.js';
 
 const NEW_PHONE = '+573009998866';
@@ -141,7 +142,9 @@ describe('Hey Pascal router and menu (ADR-075)', () => {
   it('a contractor keeps CuentaFacil: their activity and their menu are not taken by Hey Pascal', async () => {
     const h = harness({ phone: DEMO_PHONES.maria, today: '2026-11-28' });
     h.store.data.hey = { enabled: true };
-    expect(show(await h.say('menú'))[0]).toMatch(/^Hola María 👋 ¿Qué quieres hacer\?/i);
+    // Owner-requested change (2026-12-26, ADR-087): «menú» shows all of Pascal; CuentaFacil is one tap away.
+    expect(show(await h.say('menú'))[0]).toMatch(/Wallet.*Daily.*CuentaFacil/s);
+    expect(show(await h.press('hey:cf'))[0]).toMatch(/^Hola María 👋 ¿Qué quieres hacer\?/i);
     // An activity that mentions money is still a work activity when it also names the contract.
     const out = show(await h.say('pagué el refrigerio del taller de la obligación 2 del contrato'));
     expect(out.join('\n')).not.toContain('Pascal Wallet');
@@ -190,5 +193,75 @@ describe('Hey Pascal subscription payment (ADR-078)', () => {
     expect(show(await h.say('mi suscripción'))[0]).toMatch(
       /^✅ Tu suscripción a \*Hey Pascal\* está activa hasta el \d+ de \w+ de 2027/,
     );
+  });
+});
+
+describe('natural routing, also for a gestor (ADR-087)', () => {
+  /** María, with Hey Pascal, working the accounts of Ana. */
+  async function acting() {
+    const h = harness();
+    const ana = '+573005556677';
+    await h.say('agregar persona');
+    await h.say('3005556677');
+    await h.say('Ana María Pérez Gómez');
+    await h.as(ana).say('Sí, autorizo');
+    const anaUser = (await h.store.getUserByPhone(ana))!;
+    const maria = (await h.store.getUserByPhone(DEMO_PHONES.maria))!;
+    h.store.data.hey = { enabled: false, pilot: [maria.id] };
+    h.store.data.heySubscriptions = { [maria.id]: { trialEndsAt: future() } };
+    await h.press(`who:${anaUser.id}`);
+    return { h, maria, anaUser };
+  }
+
+  it('for someone else only CuentaFacil works: nothing personal is recorded until they go back', async () => {
+    const { h, maria, anaUser } = await acting();
+    const out = show(await h.say('gasté 10 mil en gasolina'));
+    expect(out).toEqual([
+      'Estás trabajando las cuentas de *Ana María Pérez*, y ahí solo funciona CuentaFacil. Wallet y Hey Pascal son de tu cuenta personal. No anoté nada todavía. [Ir a mi cuenta] [Es de su contrato]',
+    ]);
+    for (const u of [maria, anaUser]) expect(await h.store.walletBalances(u.id)).toEqual([]);
+    // Going back finishes what they had asked for, in their own account.
+    const back = show(await h.press('hey:to:me'));
+    expect(back[0]).toBe('👥 Listo, volvimos a *tus* cuentas.');
+    expect(back[1]).toMatch(/^✅ Gasto \$ 10\.000/);
+    expect((await h.store.walletBalances(maria.id))[0]).toMatchObject({ balance: -10_000 });
+    expect(await h.store.walletBalances(anaUser.id)).toEqual([]);
+  });
+
+  it('the menu, the work and a wrong guess stay in the accounts of the other person', async () => {
+    const { h, maria } = await acting();
+    expect(show(await h.say('menú')).join()).toMatch(/👤 \*Ana María Pérez\*.*aún no tiene un contrato/s);
+    expect(show(await h.say('mi correo de facturas'))[0]).toMatch(/^Estás trabajando las cuentas de/);
+    const cf = show(await h.press('hey:to:cf'));
+    expect(cf[0]).toMatch(/^👤 \*Ana María Pérez\*/);
+    // A Wallet button from before does not act either, until they go back.
+    expect(show(await h.press('hey:wallet'))[0]).toMatch(
+      /^Estás trabajando.*nada todavía\. \[Ir a mi cuenta\]$/,
+    );
+    expect(show(await h.press('hey:to:me'))[1]).toMatch(/^💰 \*Pascal Wallet\*: cuéntame/);
+    expect(await h.store.walletBalances(maria.id)).toEqual([]);
+  });
+
+  it('asks only when it could be personal money or the contract, and keeps the message', async () => {
+    class Unsure extends FakeAI {
+      override async routeMessage() {
+        return { skills: ['wallet' as const, 'cuentafacil' as const], confidence: 0.4 };
+      }
+    }
+    const h = harness({ ai: new Unsure() });
+    const maria = (await h.store.getUserByPhone(DEMO_PHONES.maria))!;
+    h.store.data.hey = { enabled: true };
+    h.store.data.heySubscriptions = { [maria.id]: { trialEndsAt: future() } };
+    const asked =
+      '¿Esto es de tus finanzas personales o es del contrato? [💰 Mis finanzas] [📄 Del contrato]';
+    expect(show(await h.say('gasté 10 mil en transporte'))).toEqual([asked]);
+    expect(show(await h.press('hey:to:wallet'))[0]).toMatch(/^✅ Gasto \$ 10\.000/);
+    // The answer counts once.
+    expect(show(await h.press('hey:to:wallet'))[0]).toMatch(/^Ya no tengo ese mensaje/);
+    await h.say('gasté 10 mil en transporte');
+    const cf = show(await h.press('hey:to:cf')).join('\n');
+    expect(cf).not.toContain('✅ Gasto');
+    expect(cf).not.toContain('finanzas personales');
+    expect((await h.store.walletBalances(maria.id))[0]).toMatchObject({ balance: -10_000 });
   });
 });

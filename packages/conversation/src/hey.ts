@@ -26,11 +26,22 @@ export const HEY_SETUP_FREE =
 
 // ---------------------------------------------------------------------------------------------------------
 // Router (ADR-075): which skill a message is for. CuentaFacil keeps working exactly as before; Hey Pascal
-// only answers what is clearly its own while Pascal waits for nothing (idle), and never for a gestor
-// working someone else's accounts.
+// only answers what is clearly its own while Pascal waits for nothing (idle), and only in the
+// person's own account: while a gestor works someone else's, only CuentaFacil answers (ADR-087).
 // ---------------------------------------------------------------------------------------------------------
 
 export const HEY_PRICE = 19_900;
+
+const HELLO = /^(hey|hola) pascal$|^menu hey( pascal)?$/;
+const SUBSCRIPTION = /\b(mi suscripcion|suscripcion de hey|mi plan de hey)\b/;
+const TRIAL = /\b(probar hey pascal|prueba gratis de hey|activar (la )?prueba)\b/;
+const WALLET = /^(hey pascal )?wallet$/;
+const MAILBOX =
+  /^(hey pascal )?((cual es|dame|quiero|ver|muestrame) )?((mi|el|un) )?(correo|direccion)( de| para)( reenviar)?( mis| las)? facturas$/;
+const ONLY_WALLET = /\btopes?\b|\bpagos? fijos?\b|\bmis metas\b|\bmetas? de ahorro\b/;
+
+/** Below this the router asks, only between personal money and the contract. */
+const ROUTE_SURE = 0.6;
 
 const PAY_MONTH = { id: 'hey:pay:month', title: 'Pagar 1 mes' };
 const PAY_YEAR = { id: 'hey:pay:year', title: 'Pagar 1 año' };
@@ -47,8 +58,8 @@ export interface HeyInput {
   replyId: string | null;
   /** Pascal is not in the middle of a CuentaFacil flow. */
   idle: boolean;
-  /** A gestor working someone else's accounts (ADR-042): Hey Pascal is personal. */
-  forOther: boolean;
+  /** Name of the person whose accounts a gestor is working (ADR-042); `userId` is always who writes. */
+  forOther: string | null;
   /** A CuentaFacil command the message matched, if any. */
   command: string | null;
   /** The text came from a voice note. */
@@ -62,6 +73,8 @@ export interface HeyResult {
   out: Outgoing[];
   /** The person chose CuentaFacil from the Hey Pascal menu: start the contract setup. */
   startSetup?: boolean;
+  /** It could be personal money or contract work: the text waits for the answer (ADR-087). */
+  ask?: string;
   /** «Es de mi informe»: a photo Wallet took as a receipt goes on to CuentaFacil. */
   photo?: { data: Buffer; mime: string };
 }
@@ -126,7 +139,11 @@ export class HeyPascal {
       rows: [
         { id: 'hey:wallet', title: '💰 Wallet', description: 'Tus gastos, ingresos, préstamos y facturas' },
         { id: 'hey:daily', title: '📅 Daily', description: 'Agenda, tareas, recordatorios y actas' },
-        { id: 'hey:cf', title: '📄 CuentaFacil', description: 'Tu cuenta de cobro de cada mes' },
+        {
+          id: 'hey:cf',
+          title: '📄 CuentaFacil',
+          description: 'Tu cuenta de cobro de cada mes',
+        },
         { id: 'hey:docs', title: '✍️ Firmar y PDF', description: 'Firmar, pedir firmas y convertir a PDF' },
         { id: 'hey:status', title: '⚙️ Mi suscripción', description: 'Hey Pascal: prueba, plan y pagos' },
       ],
@@ -210,7 +227,8 @@ export class HeyPascal {
   }
 
   async route(input: HeyInput): Promise<HeyResult> {
-    if (input.forOther || !(await this.enabled(input.userId))) return NOT_MINE;
+    if (!(await this.enabled(input.userId))) return NOT_MINE;
+    if (input.forOther !== null) return this.whileManaging(input, input.forOther);
     if (input.replyId?.startsWith('wal:')) {
       if (!(await this.hasAccess(input.userId))) return this.skill(input.userId, 'wallet');
       if (input.replyId.startsWith('wal:rcf:')) {
@@ -227,44 +245,55 @@ export class HeyPascal {
     if (!input.idle) return NOT_MINE;
     const t = input.text ? normalize(input.text).trim() : '';
     if (!t) return NOT_MINE;
-    if (/^(hey|hola) pascal$|^menu hey( pascal)?$/.test(t)) return { handled: true, out: [this.menu()] };
-    if (/\b(mi suscripcion|suscripcion de hey|mi plan de hey)\b/.test(t)) return this.status(input.userId);
-    if (/\b(probar hey pascal|prueba gratis de hey|activar (la )?prueba)\b/.test(t))
-      return this.startTrial(input.userId);
-    if (/^(hey pascal )?wallet$/.test(t)) return this.skill(input.userId, 'wallet');
+    if (HELLO.test(t)) return { handled: true, out: [this.menu()] };
+    if (SUBSCRIPTION.test(t)) return this.status(input.userId);
+    if (TRIAL.test(t)) return this.startTrial(input.userId);
+    if (WALLET.test(t)) return this.skill(input.userId, 'wallet');
 
     // «mi correo de facturas» (ADR-086): the whole message, so notes about work that mention mail do not match.
-    if (
-      /^(hey pascal )?((cual es|dame|quiero|ver|muestrame) )?((mi|el|un) )?(correo|direccion)( de| para)( reenviar)?( mis| las)? facturas$/.test(
-        t.replace(/[¿?¡!.]/g, '').trim(),
-      ) &&
-      (await this.hasAccess(input.userId))
-    )
+    if (MAILBOX.test(t.replace(/[¿?¡!.]/g, '').trim()) && (await this.hasAccess(input.userId)))
       return { handled: true, out: await this.wallet.mailbox(input.userId) };
 
     // Words only Wallet uses: «¿cómo voy con mis topes?» would otherwise be CuentaFacil's «cómo voy».
-    if (
-      /\btopes?\b|\bpagos? fijos?\b|\bmis metas\b|\bmetas? de ahorro\b/.test(t) &&
-      (await this.hasAccess(input.userId))
-    )
+    if (ONLY_WALLET.test(t) && (await this.hasAccess(input.userId)))
       return {
         handled: true,
         out: await this.wallet.handle(input.userId, input.text ?? '', input.fromVoice === true),
       };
 
     const hasContracts = (await this.deps.store.listContracts(input.userId)).length > 0;
-    // Without contracts, "menú" is the Hey Pascal menu (with contracts, CuentaFacil's menu as always).
-    if (input.command === 'menu' || input.command === 'help')
-      return hasContracts ? NOT_MINE : { handled: true, out: [this.menu()] };
+    // Greetings and "menú" show everything Pascal does (ADR-087); "ayuda" is CuentaFacil's for contractors.
+    if (input.command === 'menu' || (input.command === 'help' && !hasContracts))
+      return { handled: true, out: [this.menu()] };
     if (input.command) return NOT_MINE;
 
     let skills: string[];
+    let sure: boolean;
     try {
-      skills = (await this.deps.ai.routeMessage(input.text ?? '')).skills;
+      const r = await this.deps.ai.routeMessage(input.text ?? '', { contractor: hasContracts });
+      skills = r.skills;
+      sure = r.confidence >= ROUTE_SURE;
     } catch (e) {
       this.deps.warn?.('hey.route_failed', { userId: input.userId, error: String(e) });
       return NOT_MINE;
     }
+    if (
+      !sure &&
+      hasContracts &&
+      skills.includes('wallet') &&
+      skills.includes('cuentafacil') &&
+      (await this.hasAccess(input.userId))
+    )
+      return {
+        handled: true,
+        ask: input.text ?? '',
+        out: [
+          heyButtons('¿Esto es de tus finanzas personales o es del contrato?', [
+            { id: 'hey:to:wallet', title: '💰 Mis finanzas' },
+            { id: 'hey:to:cf', title: '📄 Del contrato' },
+          ]),
+        ],
+      };
     // A contractor's message that is also about their contract stays in CuentaFacil.
     if (skills.includes('cuentafacil') && hasContracts) return NOT_MINE;
     const other = skills.find((s) => s !== 'cuentafacil');
@@ -279,6 +308,54 @@ export class HeyPascal {
       return { handled: true, out };
     }
     return this.skill(input.userId, other as 'wallet' | 'daily' | 'documents');
+  }
+
+  /**
+   * A gestor working someone else's accounts: only CuentaFacil works there (owner, 2026-12-26). What is clearly
+   * personal is not recorded anywhere; Pascal says why and offers to go back, keeping the message.
+   */
+  private async whileManaging(input: HeyInput, person: string): Promise<HeyResult> {
+    const t = normalize(input.text ?? '')
+      .replace(/[¿?¡!.]/g, '')
+      .trim();
+    let personal = input.replyId !== null;
+    if (!personal) {
+      if (!input.idle || !t) return NOT_MINE;
+      personal = [HELLO, SUBSCRIPTION, TRIAL, WALLET, MAILBOX, ONLY_WALLET].some((r) => r.test(t));
+    }
+    if (!personal) {
+      if (input.command) return NOT_MINE;
+      try {
+        const r = await this.deps.ai.routeMessage(input.text ?? '', { contractor: true });
+        personal =
+          r.confidence >= ROUTE_SURE &&
+          !r.skills.includes('cuentafacil') &&
+          r.skills.some((s) => s === 'wallet' || s === 'account');
+      } catch (e) {
+        this.deps.warn?.('hey.route_failed', { userId: input.userId, error: String(e) });
+      }
+      if (!personal) return NOT_MINE;
+    }
+    return {
+      handled: true,
+      ask: input.text ?? '',
+      out: [
+        heyButtons(
+          `Estás trabajando las cuentas de *${person}*, y ahí solo funciona CuentaFacil. Wallet y Hey Pascal son de tu cuenta personal. No anoté nada todavía.`,
+          [
+            { id: 'hey:to:me', title: 'Ir a mi cuenta' },
+            ...(input.replyId ? [] : [{ id: 'hey:to:cf', title: 'Es de su contrato' }]),
+          ],
+        ),
+      ],
+    };
+  }
+
+  /** «Mis finanzas»: the message that was waiting goes to Wallet. */
+  async toWallet(userId: string, text: string, fromVoice: boolean): Promise<Outgoing[]> {
+    if (!(await this.enabled(userId)) || !(await this.hasAccess(userId)))
+      return (await this.skill(userId, 'wallet')).out;
+    return this.wallet.handle(userId, text, fromVoice);
   }
 
   private async onReply(userId: string, reply: string): Promise<HeyResult> {

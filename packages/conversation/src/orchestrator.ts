@@ -196,6 +196,10 @@ interface Turn {
   actor?: User;
   /** Name the gestor gave for `user`, until their contract fills in the real one. */
   personLabel?: string;
+  /** The replies are about who writes (Hey Pascal), not about the person they act for. */
+  personal?: boolean;
+  /** The person already said this message is about the contract. */
+  skipHey?: boolean;
   state: ConversationState;
   out: Outgoing[];
 }
@@ -438,7 +442,7 @@ export class Orchestrator {
 
   /** While working someone else's accounts, the first reply says whose they are. */
   private markPerson(turn: Turn): void {
-    if (!turn.actor || turn.actor.id === turn.user.id) return;
+    if (!turn.actor || turn.actor.id === turn.user.id || turn.personal) return;
     const first = turn.out.find((o) => o.type !== 'document') as { text: string } | undefined;
     if (first) first.text = `👤 *${this.labelOf(turn)}*\n${first.text}`;
   }
@@ -1117,23 +1121,70 @@ export class Orchestrator {
     }
 
     // Hey Pascal (ADR-075): its own menu, subscription and skills; everything else stays in CuentaFacil.
-    if (msg.kind === 'text' || msg.replyId?.startsWith('hey:') || msg.replyId?.startsWith('wal:')) {
+    if (msg.replyId?.startsWith('hey:to:')) {
+      const waiting = turn.state.context.heyAsk as
+        | { text: string; fromVoice: boolean; replyId?: string }
+        | undefined;
+      this.reset(turn);
+      if (!waiting) {
+        turn.out.push(text('Ya no tengo ese mensaje. Escríbemelo de nuevo, por favor.'));
+        return;
+      }
+      if (msg.replyId === 'hey:to:me') {
+        // Back to their own account, and what they had asked for happens there.
+        await this.switchPerson(turn, 'who:me');
+        return this.dispatch(
+          turn,
+          waiting.replyId
+            ? { ...msg, kind: 'reply', replyId: waiting.replyId }
+            : { ...msg, kind: 'text', replyId: undefined, text: waiting.text, fromVoice: waiting.fromVoice },
+        );
+      }
+      if (msg.replyId === 'hey:to:wallet' && !this.forOther(turn)) {
+        turn.out.push(...(await this.hey.toWallet(turn.user.id, waiting.text, waiting.fromVoice)));
+        return;
+      }
+      turn.skipHey = true;
+      return this.dispatch(turn, {
+        ...msg,
+        kind: 'text',
+        replyId: undefined,
+        text: waiting.text,
+        fromVoice: waiting.fromVoice,
+      });
+    }
+    if (
+      !turn.skipHey &&
+      (msg.kind === 'text' || msg.replyId?.startsWith('hey:') || msg.replyId?.startsWith('wal:'))
+    ) {
       const hey = await this.hey.route({
-        userId: turn.user.id,
+        userId: actorOf(turn).id,
         text: msg.kind === 'text' ? (msg.text ?? null) : null,
         replyId: msg.replyId ?? null,
         idle: turn.state.flow === 'idle',
-        forOther: this.forOther(turn),
+        forOther: this.forOther(turn) ? this.labelOf(turn) : null,
         command: msg.kind === 'text' && msg.text ? matchCommand(msg.text) : null,
         fromVoice: msg.fromVoice === true,
         phone: actorOf(turn).phone,
       });
       if (hey.startSetup) {
         this.reset(turn);
+        // With contracts, «CuentaFacil» opens its menu.
+        if ((await this.deps.store.listContracts(turn.user.id)).length) return this.menu(turn, false);
         return this.setup.start(turn, 'first');
       }
       if (hey.handled) {
         turn.out.push(...hey.out);
+        turn.personal = !hey.photo;
+        if (hey.ask !== undefined)
+          turn.state.context = {
+            ...turn.state.context,
+            heyAsk: {
+              text: hey.ask,
+              fromVoice: msg.fromVoice === true,
+              ...(msg.replyId ? { replyId: msg.replyId } : {}),
+            },
+          };
         if (hey.photo) {
           // Always ask, even with another photo still waiting: the person just said it is for the report.
           this.reset(turn);

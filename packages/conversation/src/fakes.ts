@@ -326,7 +326,7 @@ export class FakeAI implements AI {
   }
 
   /** Keyword router for tests and the simulator; the worker uses Claude (ADR-075). */
-  async routeMessage(text: string): Promise<RouteResult> {
+  async routeMessage(text: string, _ctx?: { contractor: boolean }): Promise<RouteResult> {
     const t = text
       .toLowerCase()
       .normalize('NFD')

@@ -686,3 +686,13 @@
   - **Límites:** 30 correos por persona al día y 5 archivos por correo. Un correo sin factura se avisa como máximo una vez al día. Tras 5 fallos se le avisa a la persona.
   - **Privacidad:** `wallet_mails` solo guarda el id, la persona, el resultado y las fechas, y se borra a los 60 días. Los correos de otros proyectos de la misma cuenta de Resend no se abren ni se registran. Resend conserva los correos según su plan (30 días en el gratuito, según fuentes de terceros).
 - **Consecuencias:** la migración `20261226000005_wallet_mail.sql` va antes de publicar. Queda apagado hasta tener `RESEND_RECEIVING_KEY` en el worker y el MX del subdominio. Los correos recibidos gastarían la misma cuota que los enviados. No se comprueba quién envía: la protección es que la dirección es secreta y todo se puede deshacer.
+
+## ADR-087 — Pascal entiende para qué es cada mensaje, sin menús (2026-12-26)
+
+- **Contexto:** quien trabajaba las cuentas de otra persona perdía Hey Pascal: sus gastos llegaban a CuentaFacil como actividades. El dueño pidió que Pascal identifique con Haiku si un mensaje es para CuentaFacil, el asistente o Wallet.
+- **Decisión:**
+  - **El clasificador (ADR-075, modelo económico) corre siempre** que Pascal no esté esperando una respuesta.
+  - **En las cuentas de otra persona solo funciona CuentaFacil** (decisión del dueño). Wallet y Hey Pascal son de la cuenta personal. Si un gestor escribe algo claramente personal, Pascal no lo anota: lo explica y ofrece ir a su cuenta, donde sigue con ese mismo mensaje, o decir que sí es del contrato.
+  - **Pregunta solo si hay duda** entre finanzas y contrato (confianza menor de 0,6). El mensaje se guarda y no hay que repetirlo.
+  - **«Hola» y «menú»** muestran todo Pascal a quien tenga Hey Pascal. «CuentaFacil» abre su menú de siempre. «Ayuda» sigue siendo la de CuentaFacil para contratistas.
+- **Consecuencias:** no cambia la base de datos ni a quien no tiene Hey Pascal. En medio de un paso de CuentaFacil, el mensaje sigue siendo la respuesta a ese paso.
