@@ -540,8 +540,25 @@ export interface ReceiptReading {
   date: IsoDate | null;
   account: string | null;
   category: string | null;
-  /** Code of the electronic invoice, only from its QR. */
+  /** Code of the electronic invoice, only from its QR or its XML. */
   cufe: string | null;
+  /** Read from the XML of the invoice (ADR-085), not from a photo. */
+  xml?: boolean;
+  /** VAT included in the amount, only from the XML. */
+  vat?: number;
+}
+
+/** An electronic invoice read from its XML or ZIP (ADR-085). */
+export interface InvoiceReading {
+  reading: ReceiptReading;
+  /** A credit note gives money back: it is not an expense. */
+  creditNote: boolean;
+  /** Not COP: the amount is null. */
+  currency: string;
+  /** Sold on credit: when it has to be paid. */
+  dueDate: IsoDate | null;
+  data: Buffer;
+  mime: string;
 }
 
 export interface WalletReceipt {

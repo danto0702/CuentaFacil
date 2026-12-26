@@ -24,6 +24,7 @@ import type {
   PortalLinkStatus,
   PriorPaymentRecord,
   ProfileFlags,
+  ReceiptReading,
   ReferralResult,
   RegistryEntry,
   SocialSecurity,
@@ -44,7 +45,7 @@ import type {
   WalletTx,
   WritingStyle,
 } from '@cuentasbot/conversation';
-import { combineSocialSecurity, HEY_PRICES, institutionKey } from '@cuentasbot/conversation';
+import { combineSocialSecurity, HEY_PRICES, institutionKey, sameInvoice } from '@cuentasbot/conversation';
 import { addDays, type IsoDate, type ScheduledPayment } from '@cuentasbot/shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { type FieldCipher, last4 } from '../crypto.js';
@@ -61,9 +62,13 @@ const str = (v: unknown, fallback = '') => (v === null || v === undefined ? fall
 const num = (v: unknown) => Number(v ?? 0);
 const obligationKey = (kind: string, number: number) => `${kind}-${number}`;
 const extOf = (mime: string) =>
-  ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' })[
-    mime.split(';')[0] ?? ''
-  ] ?? 'bin';
+  ({
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+    'application/pdf': 'pdf',
+    'application/xml': 'xml',
+  })[mime.split(';')[0] ?? ''] ?? 'bin';
 
 /** Maps the JSONB `entities.settings` (snake_case, see seed.sql) to the domain's EntitySettings. */
 export function entitySettingsFromDb(s: Row): EntitySettings {
@@ -499,22 +504,27 @@ export class SupabaseStore implements Store {
   async findWalletReceipt(
     userId: string,
     sha256: string,
-    cufe: string | null,
+    reading: ReceiptReading,
   ): Promise<WalletReceipt | null> {
-    const find = async (column: 'sha256' | 'cufe', value: string) =>
-      (
-        must(
-          await this.sb
-            .from('wallet_receipts')
-            .select('*, wallet_transactions!inner(deleted_at)')
-            .eq('user_id', userId)
-            .eq(column, value)
-            .is('wallet_transactions.deleted_at', null)
-            .limit(1),
-          'findWalletReceipt',
-        ) as Row[]
-      )[0] ?? null;
-    return this.toReceipt((await find('sha256', sha256)) ?? (cufe ? await find('cufe', cufe) : null));
+    const find = async (column: 'sha256' | 'cufe' | 'amount', value: string | number) =>
+      must(
+        await this.sb
+          .from('wallet_receipts')
+          .select('*, wallet_transactions!inner(deleted_at)')
+          .eq('user_id', userId)
+          .eq(column, value)
+          .is('wallet_transactions.deleted_at', null)
+          .order('created_at', { ascending: false })
+          .limit(50),
+        'findWalletReceipt',
+      ) as Row[];
+    const exact =
+      (await find('sha256', sha256))[0] ?? (reading.cufe ? (await find('cufe', reading.cufe))[0] : undefined);
+    if (exact || !reading.number || !reading.amount) return this.toReceipt(exact ?? null);
+    const same = (await find('amount', reading.amount)).find((r) =>
+      sameInvoice(r.reading as ReceiptReading, reading),
+    );
+    return this.toReceipt(same ?? null);
   }
   async txsWithoutReceipt(
     userId: string,

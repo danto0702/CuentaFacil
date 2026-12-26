@@ -1,5 +1,13 @@
 import { todayBogota } from '@/lib/portal';
-import { getReceipt, getTx, listAccounts, listCategories, listPeople, walletSession } from '@/lib/wallet';
+import {
+  getReceipt,
+  getTx,
+  listAccounts,
+  listCategories,
+  listPeople,
+  money,
+  walletSession,
+} from '@/lib/wallet';
 import { deleteReceipt, deleteTx, saveTx } from '../../../actions';
 import { Empty, Flash, type Search } from '../../../parts';
 import { Submit, TxForm } from '../../../ui';
@@ -62,6 +70,7 @@ export default async function TxPage({
               receipt.merchant,
               receipt.nit && `NIT ${receipt.nit}`,
               receipt.number && `N.º ${receipt.number}`,
+              receipt.vat && `IVA ${money(receipt.vat)}`,
             ]
               .filter(Boolean)
               .join(' · ')}

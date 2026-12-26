@@ -661,3 +661,16 @@
   - **Borrar en el tablero** conserva la foto con el movimiento oculto, para poder recuperarlo; se va a los 24 meses.
   - **Tablero:** cada movimiento muestra su recibo, con enlace a la factura en la DIAN si hay CUFE, y permite quitarlo.
 - **Consecuencias:** la migración `20261226000004_wallet_receipts.sql` va antes de publicar el código. Cada foto de un contratista con Wallet cuesta una consulta corta más. Quedan para después el XML de la DIAN y subir recibos desde el tablero.
+
+## ADR-085 — Facturas electrónicas en XML o ZIP por WhatsApp (2026-12-26)
+
+- **Contexto:** la factura electrónica llega al correo como un ZIP con el XML y el PDF. El XML es el dato más exacto.
+- **Decisión:**
+  - **Lectura sin IA:** un lector propio del UBL 2.1 de la DIAN (factura suelta o dentro de `AttachedDocument`) saca CUFE, número, NIT, fecha, total e IVA. La IA económica solo propone la categoría y un nombre corto, con el vendedor y los productos; si falla, la factura se anota igual.
+  - **También para contratistas:** un XML o ZIP solo se toma si trae una factura; si no, sigue el camino de los soportes.
+  - **Un ZIP con varias facturas** anota hasta 10, cada una con sus botones. También abre un ZIP dentro de otro.
+  - **No se anotan** las notas crédito ni las facturas en otra moneda; Pascal explica qué escribir. Si es a crédito, avisa cuándo vence. Si el vendedor es la misma persona, es un ingreso.
+  - **Sin duplicados:** mismo CUFE, o mismo número y valor cuando una de las dos lecturas (la foto) no tiene CUFE.
+  - **Archivo:** se guarda el PDF del ZIP, que se puede ver en el tablero; si no hay, el XML.
+  - **Seguridad:** se rechaza XML con DOCTYPE, y hay topes de tamaño y de cantidad al descomprimir.
+- **Consecuencias:** no cambia la base de datos. No se valida la firma ni se consulta a la DIAN. Falta el correo de reenvío (`facturas.pascalia.lat`).

@@ -19,6 +19,7 @@ import type {
   Period,
   PriorPaymentRecord,
   ProfileFlags,
+  ReceiptReading,
   RegistryEntry,
   SocialSecurity,
   SupportFile,
@@ -39,6 +40,7 @@ import type {
 import { combineSocialSecurity, HEY_PRICES } from './domain.js';
 import type { InstitutionDocuments, Store } from './ports.js';
 import { contractFromSetup, institutionKey } from './setup.js';
+import { sameInvoice } from './text.js';
 import { WALLET_DEFAULT_CATEGORIES } from './wallet.js';
 
 export interface MemoryData {
@@ -671,15 +673,13 @@ export class MemoryStore implements Store {
   async findWalletReceipt(
     userId: string,
     sha256: string,
-    cufe: string | null,
+    reading: ReceiptReading,
   ): Promise<WalletReceipt | null> {
     const live = (id: string) => this.w().txs.some((t) => t.id === id && !t.deletedAt);
     return this.bare(
       this.receipts().find(
         (x) =>
-          x.userId === userId &&
-          (x.sha256 === sha256 || (cufe !== null && x.reading.cufe === cufe)) &&
-          live(x.txId),
+          x.userId === userId && (x.sha256 === sha256 || sameInvoice(x.reading, reading)) && live(x.txId),
       ),
     );
   }

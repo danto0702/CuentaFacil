@@ -194,18 +194,26 @@ export interface Receipt {
   nit: string | null;
   number: string | null;
   cufe: string | null;
+  /** VAT included, only from the XML of the invoice. */
+  vat: number | null;
 }
 
 export async function getReceipt({ sb, me }: WalletSession, txId: string): Promise<Receipt | null> {
   const { data, error } = await sb
     .from('wallet_receipts')
-    .select('id, file_path, mime, merchant, nit, number, cufe')
+    .select('id, file_path, mime, merchant, nit, number, cufe, reading')
     .eq('user_id', me)
     .eq('tx_id', txId)
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
-  const { data: signed } = await sb.storage.from('receipts').createSignedUrl(data.file_path, 3600);
+  const { data: signed } = await sb.storage
+    .from('receipts')
+    .createSignedUrl(
+      data.file_path,
+      3600,
+      data.mime === 'application/xml' ? { download: 'factura.xml' } : undefined,
+    );
   return {
     id: data.id,
     url: signed?.signedUrl ?? null,
@@ -214,6 +222,7 @@ export async function getReceipt({ sb, me }: WalletSession, txId: string): Promi
     nit: data.nit,
     number: data.number,
     cufe: data.cufe,
+    vat: Number((data.reading as { vat?: number } | null)?.vat) || null,
   };
 }
 

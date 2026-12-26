@@ -82,6 +82,8 @@ const longDate = (iso: string) =>
     year: 'numeric',
   }).format(new Date(iso));
 
+const looksXml = (data: Buffer) => /^(\uFEFF|ï»¿)?\s*</.test(data.subarray(0, 40).toString('latin1'));
+
 const heyText = (t: string): Outgoing => ({ type: 'text', text: t });
 const heyButtons = (t: string, items: { id: string; title: string }[]): Outgoing => ({
   type: 'buttons',
@@ -139,6 +141,30 @@ export class HeyPascal {
       return NOT_MINE;
     const image = input.mime.startsWith('image/');
     const contractor = (await store.listContracts(input.userId)).length > 0;
+    // The XML of an electronic invoice can only be that, also from contractors (ADR-085).
+    const zip = input.data.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 3, 4]));
+    const mime = input.mime.toLowerCase();
+    if (!image && !mime.includes('officedocument') && (zip || looksXml(input.data))) {
+      try {
+        const out = await this.wallet.invoices(input.userId, input.data);
+        if (out) return { handled: true, out };
+      } catch (e) {
+        this.deps.warn?.('wallet.invoice_failed', { userId: input.userId, error: String(e) });
+        return {
+          handled: true,
+          out: [heyText('😕 No pude leer esa factura. Envíamela de nuevo en unos minutos.')],
+        };
+      }
+      if (contractor) return NOT_MINE;
+      return {
+        handled: true,
+        out: [
+          heyText(
+            'En ese archivo no encontré ninguna factura electrónica de la DIAN. Envíame el ZIP tal como llegó a tu correo, o una foto de la factura.',
+          ),
+        ],
+      };
+    }
     // Contractors' files are the supports of their account.
     if (!image && (contractor || input.mime.split(';')[0] !== 'application/pdf')) return NOT_MINE;
     try {

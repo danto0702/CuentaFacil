@@ -3,6 +3,7 @@ import type {
   BankReading,
   ContractExtraction,
   DocumentInput,
+  InvoiceReading,
   Note,
   Obligation,
   PreviousReportReading,
@@ -111,6 +112,8 @@ export class FakeAI implements AI {
   /** What the next photos say; null: not a receipt. */
   receipt: ReceiptReading | null = null;
   receiptGate: boolean | null = null;
+  /** What the next XML or ZIP files hold. */
+  invoices: InvoiceReading[] = [];
 
   constructor(private readonly extraction: ContractExtraction = sampleExtraction()) {}
 
@@ -175,6 +178,10 @@ export class FakeAI implements AI {
   ): Promise<ReceiptReading | null> {
     this.receiptGate = ctx.gate;
     return this.receipt;
+  }
+
+  async readInvoices(): Promise<InvoiceReading[]> {
+    return this.invoices;
   }
 
   async extractMoney(

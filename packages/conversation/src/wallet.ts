@@ -13,6 +13,7 @@ import {
   shiftPeriod,
 } from '@cuentasbot/shared';
 import type {
+  InvoiceReading,
   ReceiptReading,
   WalletAccount,
   WalletCategory,
@@ -159,6 +160,9 @@ export function goalReminder(
 }
 
 /** Reminder of a payment that is about to be due (worker, wallet-reminders.ts). */
+/** Invoices recorded from one file: more would flood the chat. */
+const MAX_INVOICES = 10;
+
 export function walletReminder(
   r: { id: string; name: string; amount: number | null; nextDue: IsoDate },
   today: IsoDate,
@@ -184,7 +188,7 @@ export class WalletSkill {
 
   intro(): Outgoing {
     return txt(
-      '💰 *Pascal Wallet*: cuéntame tus gastos, ingresos y préstamos como me los dirías a mí, por texto o nota de voz.\n\nPor ejemplo: «gasté 2000 en un helado», «me pagaron 4 millones del trabajo», «le presté 50 mil a Pedro», «¿cuánto gasté en comida este mes?». O mándame la foto de un recibo o una factura.\n\nTambién puedo cuidarte un tope («ponme un tope de 400 mil en comida») y recordarte tus pagos fijos («el arriendo de 800 mil lo pago los 5 de cada mes») y llevar tus metas («quiero ahorrar 3 millones para un viaje»).',
+      '💰 *Pascal Wallet*: cuéntame tus gastos, ingresos y préstamos como me los dirías a mí, por texto o nota de voz.\n\nPor ejemplo: «gasté 2000 en un helado», «me pagaron 4 millones del trabajo», «le presté 50 mil a Pedro», «¿cuánto gasté en comida este mes?». O mándame la foto de un recibo, o el ZIP o XML de una factura electrónica.\n\nTambién puedo cuidarte un tope («ponme un tope de 400 mil en comida») y recordarte tus pagos fijos («el arriendo de 800 mil lo pago los 5 de cada mes») y llevar tus metas («quiero ahorrar 3 millones para un viaje»).',
     );
   }
 
@@ -265,36 +269,127 @@ export class WalletSkill {
           `🧾 Vi el recibo${reading.merchant ? ` de *${reading.merchant}*` : ''}, pero no alcancé a leer el total en pesos. Envíame una foto más cerca y con buena luz, o escríbemelo: «gasté 45 mil en ${reading.description || 'mercado'}».`,
         ),
       ];
+    return this.saveReceipt(userId, reading, file, accounts, categories, [], contractor);
+  }
+
+  /** The XML or ZIP of electronic invoices (ADR-085). Null when it holds none. */
+  async invoices(userId: string, data: Buffer): Promise<Outgoing[] | null> {
+    const { store, ai } = this.deps;
+    await store.walletBootstrap(userId);
+    const [accounts, categories, user] = await Promise.all([
+      store.listWalletAccounts(userId),
+      store.listWalletCategories(userId),
+      store.getUser(userId),
+    ]);
+    const found = await ai.readInvoices(
+      data,
+      categories.map((c) => ({ kind: c.kind, name: c.name })),
+    );
+    if (!found.length) return null;
+    const out: Outgoing[] = [];
+    for (const f of found.slice(0, MAX_INVOICES))
+      out.push(...(await this.invoice(userId, f, user.docNumber, accounts, categories)));
+    if (found.length > MAX_INVOICES)
+      out.push(
+        txt(
+          `Ese archivo trae ${found.length} facturas y anoté las primeras ${MAX_INVOICES}. Envíame las demás en otro archivo.`,
+        ),
+      );
+    return out;
+  }
+
+  private async invoice(
+    userId: string,
+    f: InvoiceReading,
+    docNumber: string,
+    accounts: WalletAccount[],
+    categories: WalletCategory[],
+  ): Promise<Outgoing[]> {
+    const who = `${f.reading.merchant ? ` de *${f.reading.merchant}*` : ''}${f.reading.number ? ` (${f.reading.number})` : ''}`;
+    if (f.creditNote)
+      return [
+        txt(
+          `🧾 Esa es una *nota crédito*${who}${f.reading.amount ? ` por ${formatCOP(f.reading.amount)}` : ''}: te devuelven o te descuentan plata, así que no la anoté como gasto. Si ya te la devolvieron, dímelo: «me devolvieron 45 mil de ${f.reading.merchant ?? 'una compra'}».`,
+        ),
+      ];
+    if (f.currency !== 'COP')
+      return [
+        txt(
+          `🧾 La factura${who} está en ${f.currency}, y solo anoto pesos. Dime cuánto te cobraron en pesos: «gasté 45 mil en ${f.reading.merchant ?? 'una compra'}».`,
+        ),
+      ];
+    if (!f.reading.amount)
+      return [txt(`🧾 La factura${who} no tiene ningún valor por pagar, así que no anoté nada.`)];
+    // The person's own invoice: they are the one who gets paid.
+    const own = docNumber.replace(/\D/g, '');
+    const mine = own.length >= 5 && f.reading.nit?.split('-')[0] === own;
+    const reading: ReceiptReading = mine
+      ? {
+          ...f.reading,
+          kind: 'income',
+          category: null,
+          description: `factura ${f.reading.number ?? ''}`.trim(),
+        }
+      : f.reading;
+    const today = this.deps.clock.today();
+    const notes =
+      f.dueDate && f.dueDate >= today
+        ? [
+            `⏳ Es a crédito y vence el ${shortDate(f.dueDate)}. Si todavía no ${mine ? 'te la pagan' : 'la pagas'}, toca *Deshacer* y envíamela ese día.`,
+          ]
+        : [];
+    return this.saveReceipt(userId, reading, f, accounts, categories, notes, false);
+  }
+
+  private async saveReceipt(
+    userId: string,
+    reading: ReceiptReading,
+    file: { data: Buffer; mime: string },
+    accounts: WalletAccount[],
+    categories: WalletCategory[],
+    notes: string[],
+    contractor: boolean,
+  ): Promise<Outgoing[]> {
+    const { store, clock } = this.deps;
+    const today = clock.today();
+    const amount = reading.amount!;
+    const what = reading.xml ? 'esta factura' : 'este recibo';
     const id = this.deps.newId();
     const sha256 = createHash('sha256').update(file.data).digest('hex');
-    const same = await store.findWalletReceipt(userId, sha256, reading.cufe);
+    const same = await store.findWalletReceipt(userId, sha256, reading);
     // The same id is this very message, retried after a failure: go on.
     if (same && same.id !== id) {
       const tx = (await store.getWalletTx(same.txId))!;
-      return [txt(`🧾 Ese recibo ya lo tenía: ${this.oneLine(tx)}. No lo anoté otra vez.`)];
+      return [
+        txt(
+          `🧾 ${reading.xml ? 'Esa factura ya la tenía' : 'Ese recibo ya lo tenía'}: ${this.oneLine(tx)}. No ${reading.xml ? 'la' : 'lo'} anoté otra vez.`,
+        ),
+      ];
     }
     const receipt = { id, userId, sha256, mime: file.mime, reading };
     const day = reading.date && reading.date <= today ? reading.date : today;
-    const told = (
-      await store.txsWithoutReceipt(userId, reading.kind, reading.amount, addDays(day, -3), addDays(day, 3))
-    )[0];
+    // Retried after joining it to a movement: join it to the same one.
+    const joined = same ? await store.getWalletTx(same.txId) : null;
+    const told =
+      joined && joined.source !== 'receipt'
+        ? joined
+        : (await store.txsWithoutReceipt(userId, reading.kind, amount, addDays(day, -3), addDays(day, 3)))[0];
     if (told) {
       await store.saveWalletReceipt({ ...receipt, txId: told.id }, file.data);
       return [
-        btns(`📎 Uní este recibo a lo que ya me habías contado: ${this.oneLine(told)}.`, [
+        btns(`📎 Uní ${what} a lo que ya me habías contado: ${this.oneLine(told)}.`, [
           { id: `wal:rnew:${id}`, title: reading.kind === 'income' ? 'Es otro ingreso' : 'Es otro gasto' },
-          { id: `wal:rdel:${id}`, title: 'Quitar la foto' },
+          { id: `wal:rdel:${id}`, title: reading.xml ? 'Quitar la factura' : 'Quitar la foto' },
         ]),
       ];
     }
     const txId = this.deps.newId();
-    const notes: string[] = [];
     const out = await this.recordReceipt(userId, reading, txId, accounts, categories, notes, contractor);
     try {
       await store.saveWalletReceipt({ ...receipt, txId }, file.data);
     } catch (e) {
       this.deps.warn?.('wallet.receipt_save_failed', { userId, error: String(e) });
-      out.push(txt('El gasto quedó anotado, pero no pude guardar la foto.'));
+      out.push(txt('El gasto quedó anotado, pero no pude guardar el archivo.'));
     }
     return out;
   }
@@ -314,7 +409,10 @@ export class WalletSkill {
   ): Promise<Outgoing[]> {
     const description = reading.description || reading.merchant || '';
     const said = `${description} ${reading.merchant ?? ''}`;
-    if (reading.cufe) notes.push('🧾 Factura electrónica: tomé los datos de su código QR.');
+    if (reading.cufe)
+      notes.unshift(
+        `🧾 Factura electrónica: tomé los datos de su ${reading.xml ? 'archivo XML' : 'código QR'}.`,
+      );
     return this.record(
       userId,
       { ...reading, description, toAccount: null, counterparty: null },
@@ -827,7 +925,9 @@ export class WalletSkill {
       if (!receipt) return [txt('Esa foto ya no está guardada.')];
       if (action === 'rdel') {
         await store.deleteWalletReceipt(userId, receipt.id);
-        return [txt('🗑️ Borré la foto. El movimiento sigue anotado.')];
+        return [
+          txt(`🗑️ Borré ${receipt.reading.xml ? 'la factura' : 'la foto'}. El movimiento sigue anotado.`),
+        ];
       }
       return this.splitReceipt(userId, receipt);
     }

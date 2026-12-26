@@ -17,6 +17,7 @@ import type {
   HeyPayment,
   HeySettings,
   HeyState,
+  InvoiceReading,
   NewContract,
   Note,
   Obligation,
@@ -194,6 +195,11 @@ export interface InstitutionDocuments {
 export interface AI {
   /** Any free-text message: is it a work activity or a request to the assistant (cheapest model)? */
   interpretMessage(text: string, today: IsoDate): Promise<MessageIntent>;
+  /** The DIAN invoices inside an XML or ZIP file; empty when there are none (ADR-085). */
+  readInvoices(
+    data: Buffer,
+    categories: { kind: 'expense' | 'income'; name: string }[],
+  ): Promise<InvoiceReading[]>;
   /** A photo or PDF of a receipt or invoice; null when it is something else (ADR-084). */
   readReceipt(
     doc: DocumentInput,
@@ -347,7 +353,8 @@ export interface Store {
   walletReceiptOf(userId: string, txId: string): Promise<WalletReceipt | null>;
   walletReceiptFile(userId: string, id: string): Promise<Buffer | null>;
   /** The same photo or the same electronic invoice, already joined to a movement that is still there. */
-  findWalletReceipt(userId: string, sha256: string, cufe: string | null): Promise<WalletReceipt | null>;
+  /** … or a photo and a file of the same invoice: equal number and amount when one of them has no CUFE. */
+  findWalletReceipt(userId: string, sha256: string, reading: ReceiptReading): Promise<WalletReceipt | null>;
   /** Movements with that kind and amount between two dates and without a receipt, newest first. */
   txsWithoutReceipt(
     userId: string,

@@ -118,3 +118,13 @@ function pastOrPrevYear(year: number, month: number, day: number, today: IsoDate
 export function clip(text: string, max: number): string {
   return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
 }
+
+/** The same printed number of an invoice, however it was copied: «FE-123», «fe 123». */
+export function sameInvoice(
+  a: { number: string | null; amount: number | null; cufe: string | null },
+  b: { number: string | null; amount: number | null; cufe: string | null },
+): boolean {
+  if (a.cufe && b.cufe) return a.cufe === b.cufe;
+  const clean = (n: string | null) => (n ?? '').replace(/[^a-z0-9]/gi, '').toLowerCase();
+  return clean(a.number).length >= 3 && clean(a.number) === clean(b.number) && a.amount === b.amount;
+}

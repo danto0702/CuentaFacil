@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ReceiptReading } from '../src/domain.js';
+import type { InvoiceReading, ReceiptReading } from '../src/domain.js';
 import { FakeAI } from '../src/fakes.js';
 import type { Outgoing } from '../src/ports.js';
 import { harness, show } from './harness.js';
@@ -335,5 +335,61 @@ describe('photos of receipts (ADR-084)', () => {
     expect(h.store.data.evidences).toHaveLength(before + 1);
     expect(txs().filter((t) => t.userId === user.id)).toHaveLength(0);
     expect(h.store.data.wallet!.receipts).toHaveLength(0);
+  });
+
+  describe('XML of electronic invoices (ADR-085)', () => {
+    const inv = (x: Partial<InvoiceReading> = {}, y: Partial<ReceiptReading> = {}): InvoiceReading => ({
+      reading: reading({ cufe: 'c1', xml: true, vat: 7_328, ...y }),
+      creditNote: false,
+      currency: 'COP',
+      dueDate: null,
+      data: Buffer.from(`%PDF ${y.cufe ?? 'c1'}`),
+      mime: 'application/pdf',
+      ...x,
+    });
+    const xml = (h: Awaited<ReturnType<typeof start>>['h']) => h.file('ad.xml', 'text/xml', '<?xml ?><a/>');
+
+    it('records each invoice once, also for a contractor, without the report button', async () => {
+      const { DEMO_PHONES } = await import('../src/demo.js');
+      const { h, ai, txs } = await start(DEMO_PHONES.maria);
+      ai.invoices = [inv(), inv({ dueDate: '2026-12-15' }, { cufe: 'c2', number: 'FE9', amount: 80_000 })];
+      const out = show(await h.file('correo.zip', 'application/zip', 'PK\u0003\u0004'));
+      expect(out).toHaveLength(2);
+      expect(out[0]).toContain('🧾 Factura electrónica: tomé los datos de su archivo XML.');
+      expect(out[0]).toMatch(/\[Cambiar\] \[Deshacer\]$/);
+      expect(out[1]).toContain('Es a crédito y vence el 15 dic');
+      expect(show(await xml(h))[0]).toContain('Esa factura ya la tenía');
+      expect(txs()).toHaveLength(2);
+    });
+
+    it('is the same purchase as the photo sent before without a QR', async () => {
+      const { h, ai, txs } = await start();
+      ai.receipt = reading({ number: 'fe 123' });
+      await h.photo();
+      ai.invoices = [inv()];
+      expect(show(await xml(h))[0]).toContain('Esa factura ya la tenía');
+      expect(txs()).toHaveLength(1);
+    });
+
+    it('does not record credit notes or other currencies, and knows the own invoice is income', async () => {
+      const { DEMO_PHONES } = await import('../src/demo.js');
+      const { h, ai, user, txs } = await start(DEMO_PHONES.maria);
+      ai.invoices = [inv({ creditNote: true }), inv({ currency: 'USD' }, { amount: null })];
+      const out = show(await xml(h));
+      expect(out[0]).toContain('*nota crédito* de *Éxito* (FE123)');
+      expect(out[1]).toContain('está en USD');
+      expect(txs()).toHaveLength(0);
+      ai.invoices = [inv({}, { nit: `${user.docNumber}-3` })];
+      await xml(h);
+      expect(txs()[0]).toMatchObject({ kind: 'income', amount: 45_900 });
+    });
+
+    it('a file without invoices: explained, or left to CuentaFacil for a contractor', async () => {
+      const { DEMO_PHONES } = await import('../src/demo.js');
+      const a = await start();
+      expect(show(await xml(a.h))[0]).toMatch(/^En ese archivo no encontré/);
+      const b = await start(DEMO_PHONES.maria);
+      expect(show(await xml(b.h))[0]).not.toMatch(/^En ese archivo/);
+    });
   });
 });
