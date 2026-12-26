@@ -898,3 +898,61 @@
     transition: none !important;
   }
 }
+
+/* Plan: limits and recurring payments (ADR-081) */
+.wl-budgets > li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 12px;
+  padding: calc(var(--row) - 2px) 0;
+}
+.wl-budgets > li > span:nth-child(2) {
+  font-weight: 600;
+  text-align: right;
+}
+.wl-budgets .bar {
+  grid-column: 1 / -1;
+  height: 10px;
+  border-radius: 4px;
+  background: var(--sunk);
+  overflow: hidden;
+}
+.wl-budgets .bar i {
+  display: block;
+  height: 100%;
+  background: var(--in);
+}
+.wl-budgets .bar.near i {
+  background: #ffc107;
+}
+.wl-budgets .bar.over i {
+  background: var(--bad);
+}
+.wl-budgets small,
+.wl-budgets details {
+  grid-column: 1 / -1;
+}
+.wl-budgets small {
+  color: var(--soft);
+}
+.wl small.neg {
+  color: var(--bad);
+}
+.wl-tools2 details[open] {
+  padding-bottom: 12px;
+}
+.wl .wl-tools2 {
+  display: grid;
+  justify-content: stretch;
+  gap: 0;
+}
+@media (min-width: 860px) {
+  .wl-narrowonly {
+    display: none;
+  }
+}
+@media (max-width: 859px) {
+  .wl-tabs a.wide {
+    display: none;
+  }
+}

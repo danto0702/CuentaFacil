@@ -142,6 +142,13 @@ export class HeyPascal {
       return this.startTrial(input.userId);
     if (/^(hey pascal )?wallet$/.test(t)) return this.skill(input.userId, 'wallet');
 
+    // Words only Wallet uses: «¿cómo voy con mis topes?» would otherwise be CuentaFacil's «cómo voy».
+    if (/\btopes?\b|\bpagos? fijos?\b/.test(t) && (await this.hasAccess(input.userId)))
+      return {
+        handled: true,
+        out: await this.wallet.handle(input.userId, input.text ?? '', input.fromVoice === true),
+      };
+
     const hasContracts = (await this.deps.store.listContracts(input.userId)).length > 0;
     // Without contracts, "menú" is the Hey Pascal menu (with contracts, CuentaFacil's menu as always).
     if (input.command === 'menu' || input.command === 'help')

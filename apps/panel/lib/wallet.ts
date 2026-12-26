@@ -31,6 +31,8 @@ export interface WalletSession {
   endsAt: string | null;
   canWrite: boolean;
   prefs: WalletPrefs;
+  /** Day the person's month starts, also used by Pascal in the chat (ADR-081). */
+  startDay: number;
 }
 
 /** The signed-in person, or a redirect to sign in (or to link their WhatsApp in the CuentaFacil portal). */
@@ -55,6 +57,8 @@ export const walletSession = cache(async (): Promise<WalletSession> => {
     const { error: e } = await sb.rpc('wallet_bootstrap', { p_user: self.id });
     if (e) throw e;
   }
+  const set = await sb.from('wallet_settings').select('start_day').eq('user_id', self.id).maybeSingle();
+  if (set.error) throw set.error;
   return {
     sb,
     me: self.id,
@@ -63,6 +67,7 @@ export const walletSession = cache(async (): Promise<WalletSession> => {
     endsAt: row?.ends_at ?? null,
     canWrite,
     prefs: parsePrefs((await cookies()).get(WALLET_PREFS_COOKIE)?.value),
+    startDay: set.data?.start_day ?? 1,
   };
 });
 
@@ -244,6 +249,68 @@ export async function listLoans({ sb, me }: WalletSession): Promise<Loan[]> {
     owedToMe: Number(r.owed_to_me),
     iOwe: Number(r.i_owe),
     lastOn: r.last_on,
+  }));
+}
+
+export interface Budget {
+  id: string;
+  categoryId: string | null;
+  amount: number;
+}
+
+export async function listBudgets({ sb, me }: WalletSession): Promise<Budget[]> {
+  const { data, error } = await sb.from('wallet_budgets').select('id, category_id, amount').eq('user_id', me);
+  if (error) throw error;
+  return data.map((r) => ({ id: r.id, categoryId: r.category_id, amount: Number(r.amount) }));
+}
+
+export interface BudgetLine extends Budget {
+  name: string;
+  icon: string;
+  spent: number;
+}
+
+/** Each limit with what was spent in the period: all expenses first, then the tightest. */
+export function budgetLines(budgets: Budget[], sum: Summary, categories: Category[]): BudgetLine[] {
+  return budgets
+    .map((b) => {
+      const c = categories.find((x) => x.id === b.categoryId);
+      return {
+        ...b,
+        name: b.categoryId ? (c?.name ?? 'Sin categoría') : 'Todos tus gastos',
+        icon: c?.icon ?? '',
+        spent: b.categoryId ? (sum.byCategory.find((x) => x.id === b.categoryId)?.amount ?? 0) : sum.expense,
+      };
+    })
+    .sort(
+      (a, b) => Number(!!a.categoryId) - Number(!!b.categoryId) || b.spent / b.amount - a.spent / a.amount,
+    );
+}
+
+export interface Bill {
+  id: string;
+  name: string;
+  amount: number | null;
+  categoryId: string | null;
+  accountId: string | null;
+  everyMonths: number;
+  remindDays: number | null;
+  nextDue: IsoDate;
+}
+
+/** Recurring payments, the next to pay first. */
+export async function listBills({ sb, me }: WalletSession): Promise<Bill[]> {
+  const { data, error } = await sb.rpc('wallet_upcoming', { p_user: me });
+  if (error) throw error;
+  return (data as Record<string, string | number | null>[]).map((r) => ({
+    id: String(r.id),
+    name: String(r.name),
+    amount: r.amount === null ? null : Number(r.amount),
+    categoryId: r.category_id as string | null,
+    accountId: r.account_id as string | null,
+    everyMonths: Number(r.every_months),
+    remindDays: r.remind_days === null ? null : Number(r.remind_days),
+    nextDue: String(r.next_due),
   }));
 }
 

@@ -1,5 +1,16 @@
-import { addDays, formatCOP, type IsoDate, parseCopAmount } from '@cuentasbot/shared';
-import type { WalletAccount, WalletCategory, WalletKind, WalletTx } from './domain.js';
+import {
+  addDays,
+  calendarDaysInclusive,
+  dueDate,
+  firstMonth,
+  formatCOP,
+  type IsoDate,
+  parseCopAmount,
+  payPeriod,
+  periodKeyOf,
+  shiftPeriod,
+} from '@cuentasbot/shared';
+import type { WalletAccount, WalletCategory, WalletKind, WalletRecurring, WalletTx } from './domain.js';
 import type { Deps, MoneyExtraction, MoneyItem, Outgoing } from './ports.js';
 import { normalize } from './text.js';
 
@@ -37,6 +48,9 @@ const LABEL: Record<WalletKind, string> = {
 /** Pesos with sign: a balance can be negative (spent more than the account had). */
 const money = (n: number) => (n < 0 ? `-${formatCOP(-n)}` : formatCOP(n));
 
+/** The dashboard (ADR-080). */
+const WALLET_URL = 'https://wallet.pascalia.lat';
+
 const LOANS: WalletKind[] = ['loan_given', 'loan_received', 'repayment_in', 'repayment_out'];
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const shortDate = (d: IsoDate) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
@@ -67,13 +81,62 @@ function monday(d: IsoDate): IsoDate {
 function range(
   period: 'today' | 'week' | 'month' | 'last_month',
   today: IsoDate,
+  startDay: number,
 ): [IsoDate, IsoDate, string] {
   if (period === 'today') return [today, today, 'hoy'];
   if (period === 'week') return [monday(today), today, 'esta semana'];
-  const first = `${today.slice(0, 8)}01`;
-  if (period === 'month') return [first, today, 'este mes'];
-  const lastEnd = addDays(first, -1);
-  return [`${lastEnd.slice(0, 8)}01`, lastEnd, 'el mes pasado'];
+  // The person's own month: from payday to payday if they chose so in the dashboard (ADR-081).
+  const now = periodKeyOf(today, startDay);
+  const p = payPeriod(period === 'month' ? now : shiftPeriod(now, -1), startDay);
+  const name = period === 'month' ? 'este mes' : 'el mes pasado';
+  return [p.from, period === 'month' ? today : p.to, startDay === 1 ? name : `${name} (${p.label})`];
+}
+
+/** «hoy», «mañana», «en 5 días», «hace 2 días». */
+export function dueIn(due: IsoDate, today: IsoDate): string {
+  if (due === today) return 'hoy';
+  if (due > today) {
+    const n = calendarDaysInclusive(today, due) - 1;
+    return n === 1 ? 'mañana' : `en ${n} días`;
+  }
+  const n = calendarDaysInclusive(due, today) - 1;
+  return n === 1 ? 'ayer' : `hace ${n} días`;
+}
+
+/** How early a payment said in the chat still counts for the next due date. */
+const EARLY_DAYS = 15;
+
+/** The recurring payment a new expense is about: its name is in what the person said. */
+export function matchRecurring(
+  said: string,
+  upcoming: WalletRecurring[],
+  today: IsoDate,
+): WalletRecurring | null {
+  const words = ` ${normalize(said).replace(/[^a-z0-9ñ]+/g, ' ')} `;
+  return (
+    upcoming.find((r) => {
+      const name = normalize(r.name)
+        .replace(/[^a-z0-9ñ]+/g, ' ')
+        .trim();
+      return name && r.nextDue <= addDays(today, EARLY_DAYS) && words.includes(` ${name} `);
+    }) ?? null
+  );
+}
+
+/** Reminder of a payment that is about to be due (worker, wallet-reminders.ts). */
+export function walletReminder(
+  r: { id: string; name: string; amount: number | null; nextDue: IsoDate },
+  today: IsoDate,
+): Outgoing {
+  const when = dueIn(r.nextDue, today);
+  const verb = r.nextDue < today ? 'venció' : 'vence';
+  return btns(
+    `⏰ *${r.name}*${r.amount ? ` · ${formatCOP(r.amount)}` : ''} ${verb} ${when} (${shortDate(r.nextDue)}).`,
+    [
+      { id: `wal:paid:${r.id}:${r.nextDue}`, title: 'Ya lo pagué' },
+      { id: `wal:skip:${r.id}:${r.nextDue}`, title: 'Este mes no' },
+    ],
+  );
 }
 
 /**
@@ -86,7 +149,7 @@ export class WalletSkill {
 
   intro(): Outgoing {
     return txt(
-      '💰 *Pascal Wallet*: cuéntame tus gastos, ingresos y préstamos como me los dirías a mí, por texto o nota de voz.\n\nPor ejemplo: «gasté 2000 en un helado», «me pagaron 4 millones del trabajo», «le presté 50 mil a Pedro», «¿cuánto gasté en comida este mes?».',
+      '💰 *Pascal Wallet*: cuéntame tus gastos, ingresos y préstamos como me los dirías a mí, por texto o nota de voz.\n\nPor ejemplo: «gasté 2000 en un helado», «me pagaron 4 millones del trabajo», «le presté 50 mil a Pedro», «¿cuánto gasté en comida este mes?».\n\nTambién puedo cuidarte un tope («ponme un tope de 400 mil en comida») y recordarte tus pagos fijos («el arriendo de 800 mil lo pago los 5 de cada mes»).',
     );
   }
 
@@ -112,11 +175,23 @@ export class WalletSkill {
         ),
       ];
     }
+    if (read.plan) return [await this.plan(userId, read.plan, categories)];
     if (read.question) return [await this.answer(userId, read.question)];
     if (!read.items.length) return [this.intro()];
     const out: Outgoing[] = [];
     for (const item of read.items)
-      out.push(...(await this.record(userId, item, text, fromVoice, accounts, categories)));
+      out.push(
+        ...(await this.record(
+          userId,
+          item,
+          text,
+          fromVoice,
+          accounts,
+          categories,
+          // With several movements in one message, each one is matched by its own words.
+          read.items.length === 1 ? `${item.description} ${text}` : item.description,
+        )),
+      );
     return out;
   }
 
@@ -127,6 +202,7 @@ export class WalletSkill {
     fromVoice: boolean,
     accounts: WalletAccount[],
     categories: WalletCategory[],
+    said: string,
   ): Promise<Outgoing[]> {
     const { store, clock } = this.deps;
     const amount = item.amount ?? null;
@@ -143,12 +219,16 @@ export class WalletSkill {
     if (item.kind === 'transfer' && (!toAccount || toAccount.id === account.id))
       return [txt('¿A qué cuenta pasaste la plata? Dímelo así: «pasé 100 mil de Efectivo a Nequi».')];
 
+    const today = clock.today();
+    const bill =
+      item.kind === 'expense' ? matchRecurring(said, await store.walletUpcoming(userId), today) : null;
     let category: WalletCategory | null = null;
     if (item.kind === 'expense' || item.kind === 'income') {
       // Rules are saved normalized (no accents, lower case), so the text is compared the same way.
       const ruled = await store.matchCategoryRule(userId, normalize(original));
       category =
         categories.find((c) => c.id === ruled) ??
+        categories.find((c) => bill && c.id === bill.categoryId) ??
         categories.find(
           (c) => c.kind === item.kind && normalize(c.name) === normalize(item.category ?? ''),
         ) ??
@@ -161,7 +241,6 @@ export class WalletSkill {
       if (!who) return [txt('¿A quién? Dímelo con el nombre, por ejemplo: «le presté 50 mil a Pedro».')];
       counterpartyId = await store.counterpartyId(userId, who);
     }
-    const today = clock.today();
     const tx: WalletTx = {
       id: this.deps.newId(),
       userId,
@@ -174,8 +253,16 @@ export class WalletSkill {
       description: (item.description || '').slice(0, 200),
       occurredOn: item.date && item.date <= today ? item.date : today,
       source: fromVoice ? 'voice' : 'text',
+      ...(bill ? { recurringId: bill.id, recurringDue: bill.nextDue } : {}),
     };
     await store.saveWalletTx(tx);
+    if (bill) {
+      const next = (await store.walletUpcoming(userId)).find((r) => r.id === bill.id);
+      notes.push(
+        `📌 Marqué *${bill.name}* como pagado.${next ? ` El próximo es el ${shortDate(next.nextDue)}.` : ''}`,
+      );
+    }
+    notes.push(...(await this.limits(userId, tx, category)));
 
     const when = tx.occurredOn === today ? 'hoy' : shortDate(tx.occurredOn);
     const what = tx.description ? `\n${tx.description} · ${when}` : `\n${when}`;
@@ -206,6 +293,132 @@ export class WalletSkill {
     if (tx.kind === 'loan_given') actions.unshift({ id: `wal:ask:${tx.id}`, title: 'Mensaje para cobrar' });
     const extra = notes.length ? `\n\n${notes.join('\n')}` : '';
     return [btns(`${line}${what}${extra}`, actions)];
+  }
+
+  /** What to say when this expense takes the person past 80 % or 100 % of a limit (only when crossing it). */
+  private async limits(userId: string, tx: WalletTx, category: WalletCategory | null): Promise<string[]> {
+    const { store, clock } = this.deps;
+    if (tx.kind !== 'expense') return [];
+    const budgets = await store.listWalletBudgets(userId);
+    if (!budgets.length) return [];
+    const [from, to] = range('month', clock.today(), await store.walletStartDay(userId));
+    if (tx.occurredOn < from || tx.occurredOn > to) return [];
+    const totals = await store.walletTotals(userId, from, to);
+    return budgets.flatMap((b) => {
+      if (b.categoryId !== null && b.categoryId !== category?.id) return [];
+      const spent =
+        b.categoryId === null
+          ? totals.expense
+          : (totals.byCategory.find((c) => c.kind === 'expense' && c.categoryId === b.categoryId)?.amount ??
+            0);
+      const before = spent - tx.amount;
+      const what = b.categoryId === null ? 'tu tope del mes' : `tu tope de *${category!.name}*`;
+      if (spent > b.amount && before <= b.amount)
+        return [`🔴 Te pasaste de ${what}: llevas ${formatCOP(spent)} de ${formatCOP(b.amount)}.`];
+      if (spent >= b.amount * 0.8 && before < b.amount * 0.8)
+        return [
+          `🟡 Vas en el ${Math.floor((spent / b.amount) * 100)} % de ${what}: te quedan ${formatCOP(b.amount - spent)}.`,
+        ];
+      return [];
+    });
+  }
+
+  /** «Ponme un tope…» and «el arriendo lo pago los 5 de cada mes» (ADR-081). */
+  private async plan(
+    userId: string,
+    plan: NonNullable<MoneyExtraction['plan']>,
+    categories: WalletCategory[],
+  ): Promise<Outgoing> {
+    const { store, clock } = this.deps;
+    const category =
+      categories.find((c) => c.kind === 'expense' && normalize(c.name) === normalize(plan.category ?? '')) ??
+      null;
+    if (plan.kind === 'budget') {
+      if (!plan.amount)
+        return txt('¿De cuánto es el tope? Dímelo así: «ponme un tope de 400 mil en comida».');
+      if (plan.category && !category)
+        return txt(`No tienes la categoría «${plan.category}». Créala en tu tablero: ${WALLET_URL}/ajustes`);
+      await store.saveWalletBudget(userId, category?.id ?? null, plan.amount);
+      const [from, to] = range('month', clock.today(), await store.walletStartDay(userId));
+      const totals = await store.walletTotals(userId, from, to);
+      const spent = category
+        ? (totals.byCategory.find((c) => c.kind === 'expense' && c.categoryId === category.id)?.amount ?? 0)
+        : totals.expense;
+      return txt(
+        `✅ Tope de *${formatCOP(plan.amount)}* al mes ${category ? `en ${category.icon} ${category.name}` : 'para todos tus gastos'}. Llevas ${formatCOP(spent)}. Te aviso cuando vayas en el 80 %.`,
+      );
+    }
+    if (!plan.name || !plan.day)
+      return txt(
+        '¿Qué día del mes lo pagas? Dímelo así: «el arriendo de 800 mil lo pago los 5 de cada mes».',
+      );
+    const startsOn = firstMonth(clock.today(), plan.day);
+    const name = plan.name.slice(0, 60);
+    await store.saveWalletRecurring(userId, {
+      name,
+      amount: plan.amount,
+      categoryId: category?.id ?? null,
+      everyMonths: plan.everyMonths,
+      startsOn,
+      dueDay: plan.day,
+    });
+    const saved = (await store.walletUpcoming(userId)).find((r) => normalize(r.name) === normalize(name));
+    const every =
+      plan.everyMonths === 1
+        ? 'cada mes'
+        : plan.everyMonths === 12
+          ? 'cada año'
+          : `cada ${plan.everyMonths} meses`;
+    return btns(
+      `✅ Pago fijo *${name}*${plan.amount ? ` de ${formatCOP(plan.amount)}` : ''}, ${every}. El próximo es el ${shortDate(dueDate(startsOn, plan.day, 1, 0))} y te aviso el día antes.\n\nCuando lo pagues, cuéntamelo como siempre: «pagué ${name.toLowerCase()}».`,
+      saved ? [{ id: `wal:stop:${saved.id}`, title: 'Quitar pago fijo' }] : [],
+    );
+  }
+
+  /** Buttons of a reminder or of a new recurring payment. */
+  private async onBill(userId: string, action: string, id: string, due: string): Promise<Outgoing[]> {
+    const { store, clock } = this.deps;
+    const bill = (await store.walletUpcoming(userId)).find((r) => r.id === id);
+    if (!bill) return [txt('Ese pago fijo ya no está en tu lista.')];
+    if (action === 'stop') {
+      await store.stopWalletRecurring(userId, id);
+      return [txt(`Listo, quité el pago fijo *${bill.name}*. Lo que ya pagaste sigue anotado.`)];
+    }
+    if (bill.nextDue !== due)
+      return [txt(`*${bill.name}* ya estaba al día. El próximo es el ${shortDate(bill.nextDue)}.`)];
+    if (action === 'skip') {
+      await store.skipWalletRecurring(userId, id, due);
+      const next = (await store.walletUpcoming(userId)).find((r) => r.id === id);
+      return [
+        txt(
+          `👌 Este no cuenta.${next ? ` El próximo *${bill.name}* es el ${shortDate(next.nextDue)}.` : ''}`,
+        ),
+      ];
+    }
+    if (!bill.amount)
+      return [txt(`¿Cuánto pagaste? Dímelo así: «pagué ${bill.name.toLowerCase()} por 96 mil».`)];
+    const [accounts, categories] = await Promise.all([
+      store.listWalletAccounts(userId),
+      store.listWalletCategories(userId),
+    ]);
+    return this.record(
+      userId,
+      {
+        kind: 'expense',
+        amount: bill.amount,
+        account: accounts.find((a) => a.id === bill.accountId)?.name ?? null,
+        toAccount: null,
+        category: categories.find((c) => c.id === bill.categoryId)?.name ?? null,
+        counterparty: null,
+        description: bill.name,
+        date: clock.today(),
+      },
+      bill.name,
+      false,
+      accounts,
+      categories,
+      bill.name,
+    );
   }
 
   /** The account the person named; created on first mention («Nequi»). Without a name, the default one. */
@@ -251,8 +464,39 @@ export class WalletSkill {
         parts.push(`💸 Debes:\n${mine.map((l) => `• ${l.name}: ${formatCOP(l.iOwe)}`).join('\n')}`);
       return txt(parts.join('\n\n'));
     }
-    const [from, to, label] = range(q.period, clock.today());
+    if (q.kind === 'bills') {
+      const today = clock.today();
+      const soon = (await store.walletUpcoming(userId)).filter((r) => r.nextDue <= addDays(today, 31));
+      if (!soon.length)
+        return txt(
+          '📌 No tienes pagos fijos para los próximos días. Cuéntame uno así: «el arriendo de 800 mil lo pago los 5 de cada mes».',
+        );
+      const known = soon.reduce((n, r) => n + (r.amount ?? 0), 0);
+      return txt(
+        `📌 Lo que viene:\n${soon.map((r) => `• ${r.name}${r.amount ? `: ${formatCOP(r.amount)}` : ''} · ${shortDate(r.nextDue)} (${dueIn(r.nextDue, today)})`).join('\n')}${known ? `\n\n*Total: ${formatCOP(known)}*` : ''}`,
+      );
+    }
+    const [from, to, label] = range(q.period, clock.today(), await store.walletStartDay(userId));
     const totals = await store.walletTotals(userId, from, to);
+    if (q.kind === 'budgets') {
+      const budgets = await store.listWalletBudgets(userId);
+      if (!budgets.length)
+        return txt('🎯 Aún no tienes topes. Ponme uno así: «ponme un tope de 400 mil en comida».');
+      const cats = await store.listWalletCategories(userId);
+      const lines = budgets.flatMap((b) => {
+        const c = cats.find((x) => x.id === b.categoryId);
+        if (b.categoryId && !c) return [];
+        const spent = b.categoryId
+          ? (totals.byCategory.find((x) => x.kind === 'expense' && x.categoryId === b.categoryId)?.amount ??
+            0)
+          : totals.expense;
+        const left = b.amount - spent;
+        return [
+          `${left < 0 ? '🔴' : spent >= b.amount * 0.8 ? '🟡' : '🟢'} ${c?.name ?? 'Todos tus gastos'}: ${formatCOP(spent)} de ${formatCOP(b.amount)} · ${left < 0 ? `te pasaste por ${formatCOP(-left)}` : `te quedan ${formatCOP(left)}`}`,
+        ];
+      });
+      return txt(`🎯 Tus topes ${label}:\n${lines.join('\n')}`);
+    }
     const kind = q.kind === 'income' ? 'income' : 'expense';
     if (q.category) {
       const row = totals.byCategory.find(
@@ -277,6 +521,8 @@ export class WalletSkill {
   async onReply(userId: string, replyId: string): Promise<Outgoing[]> {
     const { store } = this.deps;
     const [, action, txId, other] = replyId.split(':');
+    if (action === 'paid' || action === 'skip' || action === 'stop')
+      return this.onBill(userId, action, txId ?? '', other ?? '');
     const tx = txId ? await store.getWalletTx(txId) : null;
     if (!tx || tx.userId !== userId || tx.deletedAt)
       return [txt('Ese movimiento ya no está. Escribe *wallet* para ver qué puedes hacer.')];

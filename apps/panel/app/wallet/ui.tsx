@@ -27,6 +27,7 @@ const TABS = [
   ['/', 'Resumen', 'home'],
   ['/movimientos', 'Movimientos', 'list'],
   ['/movimientos/nuevo', 'Anotar', 'plus'],
+  ['/plan', 'Plan', 'plan'],
   ['/prestamos', 'Préstamos', 'people'],
   ['/cuentas', 'Cuentas', 'bank'],
 ] as const;
@@ -42,7 +43,7 @@ export function Tabs() {
         <a
           key={href}
           href={href}
-          className={icon === 'plus' ? 'add' : undefined}
+          className={icon === 'plus' ? 'add' : icon === 'people' ? 'wide' : undefined}
           aria-current={href === current ? 'page' : undefined}
         >
           <Icon name={icon} />

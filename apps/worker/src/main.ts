@@ -40,6 +40,7 @@ import { purgeExpiredFiles } from './runtime/retention.js';
 import { parseStaffMessage, STAFF_WAITING, staffOutgoing } from './runtime/staff.js';
 import { SupabasePipelineDb } from './runtime/supabase-db.js';
 import { turnId, withTurnIds } from './runtime/turn-ids.js';
+import { claimWalletReminders, sendWalletReminders } from './runtime/wallet-reminders.js';
 import { SupabaseStore } from './store/supabase-store.js';
 import { StorageTemplateProvider } from './templates.js';
 import { WhatsAppClient } from './whatsapp/client.js';
@@ -296,6 +297,19 @@ async function supportReminders(): Promise<void> {
   });
 }
 
+/** Recurring payments of Pascal Wallet about to be due (ADR-081), checked with the reminders. */
+async function walletReminders(): Promise<void> {
+  await sendWalletReminders({
+    claim: (today) => claimWalletReminders(sb, today),
+    send: async (userId, outs, what) => {
+      await deliver(deliverDeps, recipient(await store.getUser(userId)), outs, what);
+    },
+    today: clock.today(),
+    hour: new Date(Date.now() - 5 * 3600_000).getUTCHours(), // Bogotá, UTC-5 all year
+    log: alertLog,
+  });
+}
+
 /** Daily failure summary to the owner (ADR-045), checked with the reminders. */
 const alertDb = new SupabaseAlertDb(sb);
 
@@ -531,6 +545,7 @@ async function loop(): Promise<void> {
     if (Date.now() >= nextReminderCheck) {
       nextReminderCheck = Date.now() + REMINDER_CHECK_MS;
       await supportReminders().catch((e) => log.error('reminders.check_failed', { error: String(e) }));
+      await walletReminders().catch((e) => log.error('wallet.reminders_failed', { error: String(e) }));
       await dailyAlert().catch((e) => log.error('alerts.check_failed', { error: String(e) }));
     }
     if (Date.now() >= nextRetentionCheck) {

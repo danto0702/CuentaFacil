@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { compareIso, type IsoDate } from '@cuentasbot/shared';
+import { compareIso, dueDate, type IsoDate } from '@cuentasbot/shared';
 import type {
   BillingSettings,
   CashCodeResult,
@@ -26,8 +26,10 @@ import type {
   User,
   WalletAccount,
   WalletBalance,
+  WalletBudget,
   WalletCategory,
   WalletLoan,
+  WalletRecurring,
   WalletTotals,
   WalletTx,
   WritingStyle,
@@ -79,6 +81,14 @@ export interface MemoryData {
     rules: { userId: string; pattern: string; categoryId: string }[];
     counterparties: { id: string; userId: string; name: string }[];
     txs: WalletTx[];
+    startDays?: Record<string, number>;
+    budgets?: (WalletBudget & { userId: string })[];
+    recurring?: (Omit<WalletRecurring, 'nextDue'> & {
+      userId: string;
+      startsOn: IsoDate;
+      dueDay: number;
+      active: boolean;
+    })[];
   };
   heySubscriptions?: Record<string, { trialEndsAt?: string; paidUntil?: string }>;
   heyPayments?: HeyPayment[];
@@ -570,6 +580,59 @@ export class MemoryStore implements Store {
     byCategory.sort((a, b) => b.amount - a.amount);
     const total = (k: string) => ts.filter((t) => t.kind === k).reduce((n, t) => n + t.amount, 0);
     return { income: total('income'), expense: total('expense'), byCategory };
+  }
+
+  // Limits and recurring payments (ADR-081): same rules as 20261226000001_wallet_plans.sql.
+  async walletStartDay(userId: string): Promise<number> {
+    return this.w().startDays?.[userId] ?? 1;
+  }
+  async listWalletBudgets(userId: string): Promise<WalletBudget[]> {
+    return (this.w().budgets ?? [])
+      .filter((b) => b.userId === userId)
+      .map(({ categoryId, amount }) => ({ categoryId, amount }));
+  }
+  async saveWalletBudget(userId: string, categoryId: string | null, amount: number): Promise<void> {
+    const w = this.w();
+    w.budgets = [
+      ...(w.budgets ?? []).filter((b) => !(b.userId === userId && b.categoryId === categoryId)),
+      { userId, categoryId, amount },
+    ];
+  }
+  async walletUpcoming(userId: string): Promise<WalletRecurring[]> {
+    const w = this.w();
+    return (w.recurring ?? [])
+      .filter((r) => r.userId === userId && r.active)
+      .map((r) => {
+        const paid = new Set(
+          w.txs.filter((t) => t.recurringId === r.id && !t.deletedAt).map((t) => t.recurringDue),
+        );
+        let k = 0;
+        while (paid.has(dueDate(r.startsOn, r.dueDay, r.everyMonths, k))) k++;
+        const { id, name, amount, categoryId, accountId, everyMonths } = r;
+        const nextDue = dueDate(r.startsOn, r.dueDay, r.everyMonths, k);
+        return { id, name, amount, categoryId, accountId, everyMonths, nextDue };
+      })
+      .sort((a, b) => a.nextDue.localeCompare(b.nextDue) || a.name.localeCompare(b.name));
+  }
+  async saveWalletRecurring(userId: string, r: Parameters<Store['saveWalletRecurring']>[1]): Promise<void> {
+    const w = this.w();
+    w.recurring ??= [];
+    const found = w.recurring.find(
+      (x) => x.userId === userId && x.active && x.name.toLowerCase() === r.name.toLowerCase(),
+    );
+    if (found) Object.assign(found, r);
+    else w.recurring.push({ ...r, id: randomUUID(), userId, accountId: null, active: true });
+  }
+  async skipWalletRecurring(userId: string, id: string, due: IsoDate): Promise<boolean> {
+    const r = this.w().recurring?.find((x) => x.id === id && x.userId === userId && x.active);
+    if (!r || !(await this.walletUpcoming(userId)).some((u) => u.id === id && u.nextDue === due))
+      return false;
+    r.startsOn = dueDate(`${due.slice(0, 8)}01`, 1, r.everyMonths, 1);
+    return true;
+  }
+  async stopWalletRecurring(userId: string, id: string): Promise<void> {
+    const r = this.w().recurring?.find((x) => x.id === id && x.userId === userId);
+    if (r) r.active = false;
   }
 
   async getHeySettings(userId: string | null): Promise<HeySettings> {

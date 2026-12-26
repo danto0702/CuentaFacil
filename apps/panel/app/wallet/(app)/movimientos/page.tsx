@@ -29,7 +29,7 @@ export default async function MovementsPage({ searchParams }: { searchParams: Se
   const w = await walletSession();
   if (w.status === 'none') return null;
   const sp = await searchParams;
-  const nav = periodNav(one(sp.m), w.prefs.startDay);
+  const nav = periodNav(one(sp.m), w.startDay);
   const [all, accounts, categories, people] = await Promise.all([
     listTx(w, nav.period.from, nav.period.to),
     listAccounts(w),

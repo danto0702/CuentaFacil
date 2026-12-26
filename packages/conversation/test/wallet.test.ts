@@ -122,3 +122,62 @@ describe('Pascal Wallet in the chat (ADR-077)', () => {
     );
   });
 });
+
+describe('limits and recurring payments in the chat (ADR-081)', () => {
+  it('sets a limit and speaks only when crossing 80 % and 100 %', async () => {
+    const { h } = await withTrial();
+    expect(show(await h.say('ponme un tope de 100 mil en comida'))[0]).toMatch(
+      /^✅ Tope de \*\$ 100\.000\* al mes en 🍽️ Comida\. Llevas \$ 0\./,
+    );
+    expect(show(await h.say('gasté 50000 en un almuerzo'))[0]).not.toMatch(/tope/);
+    expect(show(await h.say('gasté 35000 en una cena'))[0]).toContain(
+      '🟡 Vas en el 85 % de tu tope de *Comida*: te quedan $ 15.000.',
+    );
+    expect(show(await h.say('gasté 5000 en un helado'))[0]).not.toMatch(/tope/);
+    expect(show(await h.say('gasté 30000 en una cena'))[0]).toContain(
+      '🔴 Te pasaste de tu tope de *Comida*: llevas $ 120.000 de $ 100.000.',
+    );
+    expect(show(await h.say('¿cómo voy con mis topes?'))[0]).toContain(
+      '🔴 Comida: $ 120.000 de $ 100.000 · te pasaste por $ 20.000',
+    );
+  });
+
+  it('a recurring payment is marked as paid when the person says so, and undoing brings it back', async () => {
+    const { h, user } = await withTrial();
+    const out = await h.say('El arriendo de 800 mil lo pago los 5 de cada mes');
+    expect(show(out)[0]).toMatch(
+      /^✅ Pago fijo \*Arriendo\* de \$ 800\.000, cada mes\. El próximo es el 5 dic/,
+    );
+    expect(show(await h.say('¿Qué pagos vienen?'))[0]).toContain('• Arriendo: $ 800.000 · 5 dic (en 7 días)');
+    const paid = await h.say('pagué el arriendo, 820 mil');
+    expect(show(paid)[0]).toContain('📌 Marqué *Arriendo* como pagado. El próximo es el 5 ene.');
+    // Another payment with that name this month is just an expense: the next due date is far.
+    expect(show(await h.say('pagué el arriendo 100 mil'))[0]).not.toContain('📌');
+    await h.press(button(paid, 'wal:undo:'));
+    expect((await h.store.walletUpcoming(user.id))[0]).toMatchObject({ nextDue: '2026-12-05' });
+  });
+
+  it('answers the reminder buttons, also when tapped twice', async () => {
+    const { h, user } = await withTrial();
+    await h.say('El arriendo de 800 mil lo pago los 5 de cada mes');
+    const [r] = await h.store.walletUpcoming(user.id);
+    const paid = `wal:paid:${r!.id}:2026-12-05`;
+    expect(show(await h.press(paid))[0]).toMatch(
+      /^✅ Gasto \$ 800\.000 · 🏠 Vivienda · Efectivo\nArriendo · hoy/,
+    );
+    expect(show(await h.press(paid))[0]).toBe('*Arriendo* ya estaba al día. El próximo es el 5 ene.');
+    expect(h.store.data.wallet!.txs).toHaveLength(1);
+    expect(show(await h.press(`wal:skip:${r!.id}:2027-01-05`))[0]).toBe(
+      '👌 Este no cuenta. El próximo *Arriendo* es el 5 feb.',
+    );
+    expect(show(await h.press(`wal:stop:${r!.id}`))[0]).toMatch(/^Listo, quité el pago fijo/);
+    expect(show(await h.press(paid))[0]).toBe('Ese pago fijo ya no está en tu lista.');
+  });
+
+  it('«este mes» follows the day the person gets paid', async () => {
+    const { h, user } = await withTrial();
+    await h.say('gasté 9000 en una cena');
+    h.store.data.wallet!.startDays = { [user.id]: 15 };
+    expect(show(await h.say('¿Cuánto gasté este mes?'))[0]).toContain('$ 9.000* este mes (15 nov – 14 dic)');
+  });
+});

@@ -613,3 +613,16 @@
   - **Preferencias** (tema, color, densidad, orden de los bloques y día de pago) en la cookie `wl_prefs` de cada dispositivo, para no cambiar el esquema.
   - **Periodo:** `payPeriod` (`packages/shared`) da el mes calendario o de pago a pago.
 - **Consecuencias:** faltan presupuestos, metas, pagos recurrentes, facturas y USD (H2). En el chat, los periodos siguen siendo por mes calendario.
+
+## ADR-081 — Topes y pagos fijos en Pascal Wallet (2026-12-26)
+
+- **Contexto:** faltaban los presupuestos y los pagos recurrentes del plan (§3), en el chat y en el tablero.
+- **Decisión:**
+  - **Topes** (`wallet_budgets`): uno por categoría y uno para todos los gastos. Pascal avisa solo al cruzar el 80 % y el 100 %, no en cada gasto.
+  - **Pagos fijos** (`wallet_recurring`): cada 1, 2, 3, 6 o 12 meses; el día 31 es el último en los meses cortos. El valor puede quedar vacío si cambia.
+  - **Pagado** no es un estado aparte: hay un movimiento vivo con `recurring_id` y `recurring_due`. Al deshacerlo, el pago vuelve a quedar pendiente. Un índice único impide pagar dos veces el mismo vencimiento.
+  - **En el chat**, un gasto que nombra el pago fijo lo marca como pagado si vence en los próximos 15 días o ya venció.
+  - **Recordatorios:** el worker los revisa cada 15 minutos, entre las 8:00 y las 21:00. `wallet_claim_reminders` los reserva para no repetirlos, y solo incluye a personas con Hey Pascal encendido y prueba o suscripción activa. Fuera de la ventana de 24 horas se usa la plantilla `aviso_pendiente`, que Meta cobra.
+  - **Día en que empieza el mes:** pasa de la cookie a `wallet_settings`, para que el chat y el tablero cuenten igual.
+  - **Privacidad:** estas tablas solo las lee su dueño; no tienen política para el personal.
+- **Consecuencias:** la migración `20261226000001_wallet_plans.sql` va antes de publicar el código. Quien había elegido su día de pago en el tablero debe elegirlo otra vez. Quedan pendientes metas de ahorro, facturas y USD.

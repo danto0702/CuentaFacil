@@ -5,6 +5,8 @@ export const THEMES = { auto: 'Como el celular', light: 'Claro', dark: 'Oscuro' 
 export const ACCENTS = { amarillo: 'Amarillo', verde: 'Verde', azul: 'Azul', coral: 'Coral' } as const;
 export const BLOCKS = {
   cuentas: 'Saldos por cuenta',
+  topes: 'Topes del mes',
+  pagos: 'Próximos pagos',
   categorias: 'En qué se te fue',
   tendencia: 'Últimos seis periodos',
   prestamos: 'Préstamos',
@@ -16,8 +18,6 @@ export interface WalletPrefs {
   theme: keyof typeof THEMES;
   accent: keyof typeof ACCENTS;
   compact: boolean;
-  /** Day the period starts (1–28): the day the person gets paid. */
-  startDay: number;
   /** Every block in the order chosen; `hidden` ones stay out of the summary. */
   order: BlockId[];
   hidden: BlockId[];
@@ -38,12 +38,10 @@ export function parsePrefs(raw: string | undefined): WalletPrefs {
   const list = (x: unknown) =>
     Array.isArray(x) ? [...new Set(x)].filter((b): b is BlockId => ALL.includes(b as BlockId)) : [];
   const order = list(v.order);
-  const day = Math.trunc(Number(v.startDay));
   return {
     theme: oneOf(THEMES, v.theme, 'auto'),
     accent: oneOf(ACCENTS, v.accent, 'amarillo'),
     compact: v.compact === true,
-    startDay: day >= 1 && day <= 28 ? day : 1,
     order: [...order, ...ALL.filter((b) => !order.includes(b))],
     hidden: list(v.hidden),
   };

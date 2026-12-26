@@ -6,4 +6,5 @@ export * from './money.js';
 export * from './pay-period.js';
 export * from './payments.js';
 export * from './periods.js';
+export * from './recurrence.js';
 export * from './social-security.js';

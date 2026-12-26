@@ -1,8 +1,11 @@
-import { payPeriod, shiftPeriod } from '@cuentasbot/shared';
+import { addDays, payPeriod, shiftPeriod } from '@cuentasbot/shared';
 import type { ReactNode } from 'react';
 import {
   balances,
+  budgetLines,
   listAccounts,
+  listBills,
+  listBudgets,
   listCategories,
   listLoans,
   listPeople,
@@ -14,21 +17,23 @@ import {
 } from '@/lib/wallet';
 import type { BlockId } from '@/lib/wallet-prefs';
 import { Icon } from '../icons';
-import { Empty, Flash, one, PeriodPicker, type Search, TxList, waLink } from '../parts';
+import { BudgetList, dueLabel, Empty, Flash, one, PeriodPicker, type Search, TxList, waLink } from '../parts';
 
 export default async function SummaryPage({ searchParams }: { searchParams: Search }) {
   const w = await walletSession();
   if (w.status === 'none') return null;
-  const nav = periodNav(one((await searchParams).m), w.prefs.startDay);
+  const nav = periodNav(one((await searchParams).m), w.startDay);
   const { key, from, to } = nav.period;
-  const months = [-5, -4, -3, -2, -1, 0].map((n) => payPeriod(shiftPeriod(key, n), w.prefs.startDay));
-  const [all, accounts, categories, people, bal, loans] = await Promise.all([
+  const months = [-5, -4, -3, -2, -1, 0].map((n) => payPeriod(shiftPeriod(key, n), w.startDay));
+  const [all, accounts, categories, people, bal, loans, budgets, bills] = await Promise.all([
     listTx(w, months[0]!.from, to),
     listAccounts(w),
     listCategories(w),
     listPeople(w),
     balances(w),
     listLoans(w),
+    listBudgets(w),
+    listBills(w),
   ]);
   const txs = all.filter((t) => t.date >= from);
   const sum = summarize(txs, categories);
@@ -49,7 +54,43 @@ export default async function SummaryPage({ searchParams }: { searchParams: Sear
   const owed = loans.filter((l) => l.owedToMe > 0);
   const owing = loans.filter((l) => l.iOwe > 0);
 
+  const soon = bills.filter((b) => b.nextDue <= addDays(nav.today, 31));
   const blocks: Record<BlockId, ReactNode> = {
+    topes: (
+      <Block title="Topes del mes" more={['/plan', 'Ver plan']}>
+        {budgets.length ? (
+          <BudgetList lines={budgetLines(budgets, sum, categories)} />
+        ) : (
+          <p className="wl-mute">
+            Ponte un tope y Pascal te avisa cuando te acerques. <a href="/plan">Poner un tope</a>
+          </p>
+        )}
+      </Block>
+    ),
+    pagos: (
+      <Block title="Próximos pagos" more={['/plan#pagos', 'Ver pagos']}>
+        {soon.length ? (
+          <ul className="wl-rows">
+            {soon.slice(0, 5).map((b) => (
+              <li key={b.id}>
+                <span>
+                  {b.name}{' '}
+                  <small className={b.nextDue < nav.today ? 'neg' : 'dim'}>
+                    {dueLabel(b.nextDue, nav.today)}
+                  </small>
+                </span>
+                {b.amount && <b>{money(b.amount)}</b>}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="wl-mute">
+            Anota el arriendo o los servicios y Pascal te los recuerda.{' '}
+            <a href="/plan#pagos">Agregar un pago fijo</a>
+          </p>
+        )}
+      </Block>
+    ),
     cuentas: (
       <Block title="Saldos por cuenta" more={['/cuentas', 'Ver cuentas']}>
         <ul className="wl-rows">

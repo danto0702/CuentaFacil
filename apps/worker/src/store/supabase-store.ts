@@ -34,8 +34,10 @@ import type {
   User,
   WalletAccount,
   WalletBalance,
+  WalletBudget,
   WalletCategory,
   WalletLoan,
+  WalletRecurring,
   WalletTotals,
   WalletTx,
   WritingStyle,
@@ -368,6 +370,8 @@ export class SupabaseStore implements Store {
         description: tx.description,
         occurred_on: tx.occurredOn,
         source: tx.source,
+        recurring_id: tx.recurringId ?? null,
+        recurring_due: tx.recurringDue ?? null,
         updated_at: new Date().toISOString(),
       }),
       'saveWalletTx',
@@ -392,6 +396,8 @@ export class SupabaseStore implements Store {
       occurredOn: r.occurred_on as string,
       source: r.source === 'voice' ? 'voice' : 'text',
       deletedAt: (r.deleted_at as string | null) ?? null,
+      recurringId: (r.recurring_id as string | null) ?? null,
+      recurringDue: (r.recurring_due as string | null) ?? null,
     };
   }
   async deleteWalletTx(id: string): Promise<void> {
@@ -429,6 +435,82 @@ export class SupabaseStore implements Store {
         iOwe: Number(r.i_owe),
       }))
       .filter((l) => l.owedToMe !== 0 || l.iOwe !== 0);
+  }
+  // Limits and recurring payments (ADR-081)
+  async walletStartDay(userId: string): Promise<number> {
+    const r = must(
+      await this.sb.from('wallet_settings').select('start_day').eq('user_id', userId).maybeSingle(),
+      'walletStartDay',
+    ) as { start_day: number } | null;
+    return r?.start_day ?? 1;
+  }
+  async listWalletBudgets(userId: string): Promise<WalletBudget[]> {
+    const rows = must(
+      await this.sb.from('wallet_budgets').select('category_id, amount').eq('user_id', userId),
+      'listWalletBudgets',
+    ) as { category_id: string | null; amount: number | string }[];
+    return rows.map((r) => ({ categoryId: r.category_id, amount: Number(r.amount) }));
+  }
+  async saveWalletBudget(userId: string, categoryId: string | null, amount: number): Promise<void> {
+    must(
+      await this.sb
+        .from('wallet_budgets')
+        .upsert({ user_id: userId, category_id: categoryId, amount }, { onConflict: 'user_id,category_id' }),
+      'saveWalletBudget',
+    );
+  }
+  async walletUpcoming(userId: string): Promise<WalletRecurring[]> {
+    const rows = must(await this.sb.rpc('wallet_upcoming', { p_user: userId }), 'walletUpcoming') as Row[];
+    return rows.map((r) => ({
+      id: r.id as string,
+      name: r.name as string,
+      amount: r.amount === null ? null : Number(r.amount),
+      categoryId: (r.category_id as string | null) ?? null,
+      accountId: (r.account_id as string | null) ?? null,
+      everyMonths: Number(r.every_months),
+      nextDue: r.next_due as string,
+    }));
+  }
+  async saveWalletRecurring(userId: string, r: Parameters<Store['saveWalletRecurring']>[1]): Promise<void> {
+    const row = {
+      name: r.name,
+      amount: r.amount,
+      category_id: r.categoryId,
+      every_months: r.everyMonths,
+      starts_on: r.startsOn,
+      due_day: r.dueDay,
+      reminded_due: null,
+    };
+    const found = must(
+      await this.sb
+        .from('wallet_recurring')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('active', true)
+        .ilike('name', likeExact(r.name))
+        .maybeSingle(),
+      'saveWalletRecurring.find',
+    ) as { id: string } | null;
+    must(
+      found
+        ? await this.sb.from('wallet_recurring').update(row).eq('id', found.id)
+        : await this.sb.from('wallet_recurring').insert({ ...row, user_id: userId }),
+      'saveWalletRecurring',
+    );
+  }
+  async skipWalletRecurring(userId: string, id: string, due: IsoDate): Promise<boolean> {
+    return (
+      must(
+        await this.sb.rpc('wallet_skip', { p_user: userId, p_id: id, p_due: due }),
+        'skipWalletRecurring',
+      ) === true
+    );
+  }
+  async stopWalletRecurring(userId: string, id: string): Promise<void> {
+    must(
+      await this.sb.from('wallet_recurring').update({ active: false }).eq('user_id', userId).eq('id', id),
+      'stopWalletRecurring',
+    );
   }
   async walletTotals(userId: string, from: IsoDate, to: IsoDate): Promise<WalletTotals> {
     const [rows, cats] = await Promise.all([

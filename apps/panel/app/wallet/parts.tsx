@@ -1,6 +1,15 @@
+import { dueIn } from '@cuentasbot/conversation';
 import { addDays, type IsoDate, MONTHS_ES } from '@cuentasbot/shared';
 import type { ReactNode } from 'react';
-import { type Account, type Category, money, type PeriodNav, type Person, type Tx } from '@/lib/wallet';
+import {
+  type Account,
+  type BudgetLine,
+  type Category,
+  money,
+  type PeriodNav,
+  type Person,
+  type Tx,
+} from '@/lib/wallet';
 import { restoreTx } from './actions';
 import { Icon } from './icons';
 
@@ -141,6 +150,40 @@ export function TxList({ txs, names, today }: { txs: Tx[]; names: Names; today: 
         </section>
       ))}
     </div>
+  );
+}
+
+/** «Vence mañana», «Venció hace 2 días». */
+export function dueLabel(due: IsoDate, today: IsoDate): string {
+  return `${due < today ? 'venció' : 'vence'} ${dueIn(due, today)}`;
+}
+
+export function BudgetList({ lines, edit }: { lines: BudgetLine[]; edit?: (b: BudgetLine) => ReactNode }) {
+  return (
+    <ul className="wl-budgets">
+      {lines.map((b) => {
+        const left = b.amount - b.spent;
+        const state = left < 0 ? 'over' : b.spent >= b.amount * 0.8 ? 'near' : '';
+        return (
+          <li key={`${b.id}${b.amount}`}>
+            <span className="n">
+              {b.icon && <span aria-hidden="true">{b.icon} </span>}
+              {b.name}
+            </span>
+            <span className={left < 0 ? 'neg' : ''}>
+              {left < 0 ? `Te pasaste por ${money(-left)}` : `Te quedan ${money(left)}`}
+            </span>
+            <span className={`bar ${state}`} aria-hidden="true">
+              <i style={{ width: `${Math.min(100, Math.round((b.spent / b.amount) * 100))}%` }} />
+            </span>
+            <small>
+              {money(b.spent)} de {money(b.amount)}
+            </small>
+            {edit?.(b)}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

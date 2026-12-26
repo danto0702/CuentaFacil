@@ -33,9 +33,11 @@ import type {
   User,
   WalletAccount,
   WalletBalance,
+  WalletBudget,
   WalletCategory,
   WalletKind,
   WalletLoan,
+  WalletRecurring,
   WalletTotals,
   WalletTx,
   WritingStyle,
@@ -148,10 +150,22 @@ export interface MoneyItem {
 export interface MoneyExtraction {
   items: MoneyItem[];
   question: {
-    kind: 'balance' | 'loans' | 'spending' | 'income';
+    kind: 'balance' | 'loans' | 'spending' | 'income' | 'budgets' | 'bills';
     category: string | null;
     period: 'today' | 'week' | 'month' | 'last_month';
   } | null;
+  /** A spending limit or a recurring payment to set up (ADR-081). */
+  plan?:
+    | { kind: 'budget'; category: string | null; amount: number | null }
+    | {
+        kind: 'recurring';
+        name: string;
+        category: string | null;
+        amount: number | null;
+        day: number | null;
+        everyMonths: number;
+      }
+    | null;
 }
 
 /** Hey Pascal skills a message can be about (ADR-075). */
@@ -305,6 +319,29 @@ export interface Store {
   walletBalances(userId: string): Promise<WalletBalance[]>;
   walletLoans(userId: string): Promise<WalletLoan[]>;
   walletTotals(userId: string, from: IsoDate, to: IsoDate): Promise<WalletTotals>;
+  // Limits and recurring payments (ADR-081)
+  /** Day the person's month starts (1: calendar month). */
+  walletStartDay(userId: string): Promise<number>;
+  listWalletBudgets(userId: string): Promise<WalletBudget[]>;
+  /** Sets the limit of a category (null: all expenses), replacing the one it had. */
+  saveWalletBudget(userId: string, categoryId: string | null, amount: number): Promise<void>;
+  /** Active recurring payments, the next to pay first. */
+  walletUpcoming(userId: string): Promise<WalletRecurring[]>;
+  /** Creates it, or updates the active one with the same name. */
+  saveWalletRecurring(
+    userId: string,
+    r: {
+      name: string;
+      amount: number | null;
+      categoryId: string | null;
+      everyMonths: number;
+      startsOn: IsoDate;
+      dueDay: number;
+    },
+  ): Promise<void>;
+  /** «Este mes no»; false when that due date is no longer the pending one. */
+  skipWalletRecurring(userId: string, id: string, due: IsoDate): Promise<boolean>;
+  stopWalletRecurring(userId: string, id: string): Promise<void>;
 
   // Hey Pascal (ADR-075)
   /** Whether Hey Pascal is on for this person: for everyone, or because they are in the pilot (ADR-079); null, someone not registered yet. */

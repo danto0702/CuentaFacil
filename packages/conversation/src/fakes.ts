@@ -172,6 +172,40 @@ export class FakeAI implements AI {
       .toLowerCase()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '');
+    const listed = ctx.categories.find((c) =>
+      t.includes(
+        c.name
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, ''),
+      ),
+    );
+    if (/mis topes|como voy con/.test(t))
+      return { items: [], question: { kind: 'budgets', category: null, period: 'month' } };
+    if (/que pagos|tengo que pagar/.test(t))
+      return { items: [], question: { kind: 'bills', category: null, period: 'month' } };
+    if (/\btope\b/.test(t))
+      return {
+        items: [],
+        question: null,
+        plan: { kind: 'budget', category: listed?.name ?? null, amount: parseCopAmount(text) },
+      };
+    if (/cada mes|todos los meses/.test(t)) {
+      const day = /\b(?:los|el) (\d{1,2})\b/.exec(t)?.[1];
+      const name = /(?:el|la|los) ([a-záéíóúñ]+)/i.exec(text)?.[1] ?? 'Pago';
+      return {
+        items: [],
+        question: null,
+        plan: {
+          kind: 'recurring',
+          name: name.charAt(0).toUpperCase() + name.slice(1),
+          category: /arriendo/.test(t) ? 'Vivienda' : null,
+          amount: parseCopAmount(text.replace(/\b(?:los|el) \d{1,2} de/i, '')),
+          day: day ? Number(day) : null,
+          everyMonths: 1,
+        },
+      };
+    }
     if (/^[\s¿¡]*(hey pascal,?[\s¿¡]*)?(cuanto|que saldo|mis saldos)/.test(t)) {
       const period = /hoy/.test(t)
         ? 'today'
@@ -250,7 +284,7 @@ export class FakeAI implements AI {
       .replace(/[\u0300-\u036f]/g, '');
     const skills: HeySkill[] = [];
     if (
-      /\b(gaste|pague|compre|me pagaron|me pago|me devolvio|me abono|me presto|preste|me debe|le debo|ahorr|presupuesto|saldo|nequi|daviplata|cuanto tengo|cuanto gaste|cuanto recibi)/.test(
+      /\b(gaste|pague|compre|me pagaron|me pago|me devolvio|me abono|me presto|preste|me debe|le debo|ahorr|presupuesto|tope|que pagos|cada mes|saldo|nequi|daviplata|cuanto tengo|cuanto gaste|cuanto recibi)/.test(
         t,
       )
     )

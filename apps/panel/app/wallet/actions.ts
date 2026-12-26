@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { todayBogota } from '@/lib/portal';
-import { balances, getTx, type Kind, type WalletSession, walletSession } from '@/lib/wallet';
+import { balances, getTx, type Kind, listBills, type WalletSession, walletSession } from '@/lib/wallet';
 import { BLOCKS, type BlockId, parsePrefs, WALLET_PREFS_COOKIE, type WalletPrefs } from '@/lib/wallet-prefs';
 
 /** Wallet dashboard actions (ADR-080). Paths are those of wallet.pascalia.lat (proxy.ts adds /wallet). */
@@ -102,6 +102,8 @@ export async function saveTx(form: FormData): Promise<void> {
     counterparty_id: who,
     description: s(form, 'description').slice(0, 200),
     occurred_on: date,
+    // Only an expense pays a recurring payment.
+    ...(kind === 'expense' ? {} : { recurring_id: null, recurring_due: null }),
   };
   const { error } = id
     ? await w.sb
@@ -264,13 +266,23 @@ async function storePrefs(change: (p: WalletPrefs) => unknown): Promise<void> {
   revalidatePath('/wallet', 'layout');
 }
 
+/** The day the month starts counts for Pascal in the chat too, so it is kept with the person's data. */
+export async function saveStartDay(form: FormData): Promise<void> {
+  const w = await writer();
+  const day = Number(s(form, 'startDay'));
+  if (!Number.isInteger(day) || day < 1 || day > 28) go('/ajustes', 'Elige un día del 1 al 28.', 'error');
+  const { error } = await w.sb.from('wallet_settings').upsert({ user_id: w.me, start_day: day });
+  if (error) go('/ajustes', 'No pude guardar el día. Intenta de nuevo.', 'error');
+  revalidatePath('/wallet', 'layout');
+  go('/ajustes', day === 1 ? 'Tu mes es el del calendario.' : `Tu mes empieza el día ${day}.`);
+}
+
 export async function saveLook(form: FormData): Promise<void> {
   await storePrefs((p) => ({
     ...p,
     theme: s(form, 'theme'),
     accent: s(form, 'accent'),
     compact: form.get('compact') === 'on',
-    startDay: Number(s(form, 'startDay')),
   }));
   go('/ajustes', 'Guardé cómo quieres ver tu Wallet.');
 }
@@ -289,4 +301,128 @@ export async function changeBlock(form: FormData): Promise<void> {
       return { ...p, order };
     });
   redirect('/ajustes#resumen');
+}
+
+export async function saveBudget(form: FormData): Promise<void> {
+  const w = await writer();
+  const amount = pesos(s(form, 'amount'));
+  if (!amount) go('/plan', 'Escribe el tope en pesos, por ejemplo 400.000.', 'error');
+  const wanted = s(form, 'category');
+  let category: string | null = null;
+  if (wanted !== 'todo') {
+    const c = await mine(w, 'wallet_categories', wanted);
+    if (c?.kind !== 'expense') go('/plan', 'Elige para qué es el tope.', 'error');
+    category = c.id;
+  }
+  const { error } = await w.sb
+    .from('wallet_budgets')
+    .upsert({ user_id: w.me, category_id: category, amount }, { onConflict: 'user_id,category_id' });
+  if (error) go('/plan', 'No pude guardar el tope. Intenta de nuevo.', 'error');
+  revalidatePath('/wallet', 'layout');
+  go('/plan', 'Guardé el tope. Pascal te avisa en el 80 %.');
+}
+
+export async function deleteBudget(form: FormData): Promise<void> {
+  const w = await writer();
+  const { error } = await w.sb.from('wallet_budgets').delete().eq('user_id', w.me).eq('id', s(form, 'id'));
+  if (error) go('/plan', 'No pude quitar el tope.', 'error');
+  revalidatePath('/wallet', 'layout');
+  go('/plan', 'Quité el tope.');
+}
+
+export async function saveBill(form: FormData): Promise<void> {
+  const w = await writer();
+  const id = s(form, 'id');
+  const name = s(form, 'name').slice(0, 60);
+  const next = s(form, 'next');
+  if (!name) go('/plan', 'Escribe el nombre del pago.', 'error');
+  if (!/^20\d{2}-\d{2}-\d{2}$/.test(next) || Number.isNaN(Date.parse(next)))
+    go('/plan', 'Elige la fecha del próximo pago.', 'error');
+  const raw = s(form, 'amount');
+  const amount = raw ? pesos(raw) : null;
+  if (raw && !amount) go('/plan', 'Escribe el valor en pesos, o déjalo vacío si cambia.', 'error');
+  const every = Number(s(form, 'every'));
+  const remind = s(form, 'remind');
+  const category = await mine(w, 'wallet_categories', s(form, 'category'));
+  const account = await mine(w, 'wallet_accounts', s(form, 'account'));
+  const row: Record<string, unknown> = {
+    name,
+    amount,
+    category_id: category?.kind === 'expense' ? category.id : null,
+    account_id: account?.id ?? null,
+    every_months: [1, 2, 3, 6, 12].includes(every) ? every : 1,
+    remind_days: ['0', '1', '3', '7'].includes(remind) ? Number(remind) : null,
+  };
+  const current = id ? (await listBills(w)).find((b) => b.id === id) : undefined;
+  if (id && !current) go('/plan', 'Ese pago fijo ya no está.', 'error');
+  // Only a new date moves the calendar: «el 31» must not turn into 28 after saving in February.
+  if (current?.nextDue !== next)
+    Object.assign(row, {
+      starts_on: `${next.slice(0, 8)}01`,
+      due_day: Number(next.slice(8, 10)),
+      reminded_due: null,
+    });
+  const { error } = id
+    ? await w.sb.from('wallet_recurring').update(row).eq('user_id', w.me).eq('id', id)
+    : await w.sb.from('wallet_recurring').insert({ ...row, user_id: w.me });
+  if (error)
+    go(
+      '/plan',
+      duplicate(error) ? `Ya tienes un pago fijo «${name}».` : 'No pude guardar el pago fijo.',
+      'error',
+    );
+  revalidatePath('/wallet', 'layout');
+  go('/plan', `Guardé el pago fijo ${name}.`);
+}
+
+/** «Ya lo pagué», «Este no» and «Quitar», always for the due date the person saw. */
+export async function billState(form: FormData): Promise<void> {
+  const w = await writer();
+  const id = s(form, 'id');
+  const due = s(form, 'due');
+  const bill = (await listBills(w)).find((b) => b.id === id);
+  if (!bill) go('/plan', 'Ese pago fijo ya no está.', 'error');
+  const to = s(form, 'to');
+  if (to === 'stop') {
+    const { error } = await w.sb
+      .from('wallet_recurring')
+      .update({ active: false })
+      .eq('user_id', w.me)
+      .eq('id', id);
+    if (error) go('/plan', 'No pude quitar el pago fijo.', 'error');
+    revalidatePath('/wallet', 'layout');
+    go('/plan', `Quité ${bill.name}. Lo que ya pagaste sigue anotado.`);
+  }
+  if (bill.nextDue !== due) go('/plan', `${bill.name} ya estaba al día.`);
+  if (to === 'skip') {
+    const { data, error } = await w.sb.rpc('wallet_skip', { p_user: w.me, p_id: id, p_due: due });
+    if (error || !data) go('/plan', 'No pude saltarlo. Intenta de nuevo.', 'error');
+    revalidatePath('/wallet', 'layout');
+    go('/plan', `Listo, este pago de ${bill.name} no cuenta.`);
+  }
+  const amount = pesos(s(form, 'amount'));
+  if (!amount) go('/plan', `Escribe cuánto pagaste de ${bill.name}.`, 'error');
+  const account = await mine(w, 'wallet_accounts', s(form, 'account'));
+  if (!account) go('/plan', 'Elige de qué cuenta salió.', 'error');
+  const { error } = await w.sb.from('wallet_transactions').insert({
+    id: randomUUID(),
+    user_id: w.me,
+    kind: 'expense',
+    amount,
+    account_id: account.id,
+    category_id: bill.categoryId,
+    description: bill.name,
+    occurred_on: todayBogota(),
+    source: 'portal',
+    recurring_id: id,
+    recurring_due: due,
+  });
+  if (error)
+    go(
+      '/plan',
+      duplicate(error) ? `${bill.name} ya estaba pagado.` : 'No pude anotar el pago.',
+      duplicate(error) ? 'ok' : 'error',
+    );
+  revalidatePath('/wallet', 'layout');
+  go('/plan', `Anoté el pago de ${bill.name}.`);
 }

@@ -1,6 +1,6 @@
 import { type Category, listCategories, listRules, walletSession } from '@/lib/wallet';
 import { ACCENTS, BLOCKS, THEMES } from '@/lib/wallet-prefs';
-import { changeBlock, deleteRule, saveCategory, saveLook } from '../../actions';
+import { changeBlock, deleteRule, saveCategory, saveLook, saveStartDay } from '../../actions';
 import { Icon } from '../../icons';
 import { Flash, type Search } from '../../parts';
 import { Submit } from '../../ui';
@@ -40,17 +40,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
               </label>
             ))}
           </fieldset>
-          <label>
-            Tu mes empieza el día
-            <select name="startDay" defaultValue={p.startDay}>
-              {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
-                <option key={d} value={d}>
-                  {d === 1 ? '1 (mes calendario)' : d}
-                </option>
-              ))}
-            </select>
-            <small>Elige el día en que te pagan para ver tu plata de pago a pago.</small>
-          </label>
           <label className="wl-check">
             <input type="checkbox" name="compact" defaultChecked={p.compact} />
             Listas más apretadas
@@ -59,6 +48,28 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
           <small>Se guarda en este celular o computador.</small>
         </form>
       </section>
+      {w.canWrite && (
+        <section className="wl-block">
+          <h2>Tu mes</h2>
+          <form action={saveStartDay} className="wl-form">
+            <label>
+              Tu mes empieza el día
+              <select name="startDay" defaultValue={w.startDay}>
+                {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
+                  <option key={d} value={d}>
+                    {d === 1 ? '1 (mes calendario)' : d}
+                  </option>
+                ))}
+              </select>
+              <small>
+                Elige el día en que te pagan para ver tu plata de pago a pago. Pascal también lo tiene en
+                cuenta en el chat.
+              </small>
+            </label>
+            <Submit>Guardar día</Submit>
+          </form>
+        </section>
+      )}
       <section className="wl-block" id="resumen">
         <h2>Qué sale en tu resumen</h2>
         <ul className="wl-rows">

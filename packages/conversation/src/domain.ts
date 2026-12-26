@@ -516,6 +516,27 @@ export interface WalletTx {
   occurredOn: IsoDate;
   source: 'voice' | 'text';
   deletedAt?: string | null;
+  /** The recurring payment this movement pays, and which of its due dates (ADR-081). */
+  recurringId?: string | null;
+  recurringDue?: IsoDate | null;
+}
+
+/** Spending limit of a category, or of everything when `categoryId` is null (ADR-081). */
+export interface WalletBudget {
+  categoryId: string | null;
+  amount: number;
+}
+
+/** A recurring payment with its next due date not paid yet (ADR-081). */
+export interface WalletRecurring {
+  id: string;
+  name: string;
+  /** Null: it changes every time. */
+  amount: number | null;
+  categoryId: string | null;
+  accountId: string | null;
+  everyMonths: number;
+  nextDue: IsoDate;
 }
 
 export interface WalletBalance {
