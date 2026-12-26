@@ -12,7 +12,7 @@ import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { todayBogota } from './portal';
 import { supabaseServer } from './supabase';
-import { supabaseAdmin } from './supabase-admin';
+import { adminAuthConfigured, supabaseAdmin } from './supabase-admin';
 import { parsePrefs, WALLET_PREFS_COOKIE, type WalletPrefs } from './wallet-prefs';
 
 /**
@@ -44,6 +44,7 @@ export const walletSession = cache(async (): Promise<WalletSession> => {
     (p) => p.is_self,
   );
   if (!self) redirect('/ingresar?vincular=1');
+  if (!adminAuthConfigured()) throw new Error('SUPABASE_SERVICE_ROLE_KEY is empty on the panel service');
   // hey_state is service_role only; the id comes from the verified session above.
   const st = await supabaseAdmin().rpc('hey_state', { p_user: self.id });
   if (st.error) throw st.error;
