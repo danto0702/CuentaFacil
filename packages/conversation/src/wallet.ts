@@ -77,7 +77,7 @@ function range(
 }
 
 /**
- * Pascal Wallet in the chat (ADR-074). Pascal saves what it understood and lets the person change or undo
+ * Pascal Wallet in the chat (ADR-077). Pascal saves what it understood and lets the person change or undo
  * it (owner: «guarda y permite deshacer»), never asks before saving. A loan comes with a friendly message the
  * person forwards themselves: Pascal never writes to the other person (owner).
  */

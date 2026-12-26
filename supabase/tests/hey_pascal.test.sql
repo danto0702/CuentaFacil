@@ -1,4 +1,4 @@
--- Hey Pascal core (ADR-072): trial once, paid time, quotas, CuentaFacil configuration waived, own rows only.
+-- Hey Pascal core (ADR-075): trial once, paid time, quotas, CuentaFacil configuration waived, own rows only.
 create or replace function pg_temp.assert(ok boolean, msg text) returns void language plpgsql as $$
 begin if not coalesce(ok, false) then raise exception 'FAILED: %', msg; end if; end $$;
 

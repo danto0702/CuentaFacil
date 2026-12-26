@@ -163,7 +163,7 @@ export class FakeAI implements AI {
   }
 
   /** Rough stand-in for the intent model: requests about the report, acknowledgements, else an activity. */
-  /** Keyword reading of money messages for tests and the simulator; the worker uses Claude (ADR-074). */
+  /** Keyword reading of money messages for tests and the simulator; the worker uses Claude (ADR-077). */
   async extractMoney(
     text: string,
     ctx: { today: IsoDate; accounts: string[]; categories: { kind: 'expense' | 'income'; name: string }[] },
@@ -242,7 +242,7 @@ export class FakeAI implements AI {
     };
   }
 
-  /** Keyword router for tests and the simulator; the worker uses Claude (ADR-072). */
+  /** Keyword router for tests and the simulator; the worker uses Claude (ADR-075). */
   async routeMessage(text: string): Promise<RouteResult> {
     const t = text
       .toLowerCase()

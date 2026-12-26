@@ -28,7 +28,7 @@ async function configure(hey: { enabled: boolean; paidUntil?: string; trialEndsA
   return { h, out, charge: await h.store.findCharge(contract!.id, 'setup', null) };
 }
 
-describe('Hey Pascal: free CuentaFacil configuration (ADR-072)', () => {
+describe('Hey Pascal: free CuentaFacil configuration (ADR-075)', () => {
   it('with Hey Pascal paid, the configuration is free and the contract is active at once', async () => {
     const { out, charge } = await configure({ enabled: true, paidUntil: future() });
     expect(out.at(-1)).toMatch(
@@ -64,7 +64,7 @@ describe('Hey Pascal: free CuentaFacil configuration (ADR-072)', () => {
   });
 });
 
-describe('Hey Pascal router and menu (ADR-072)', () => {
+describe('Hey Pascal router and menu (ADR-075)', () => {
   const on = (phone = NEW_PHONE) => {
     const h = harness({ phone, today: '2026-11-28' });
     h.store.data.hey = { enabled: true };
@@ -144,7 +144,7 @@ describe('Hey Pascal router and menu (ADR-072)', () => {
   });
 });
 
-describe('Hey Pascal subscription payment (ADR-075)', () => {
+describe('Hey Pascal subscription payment (ADR-078)', () => {
   it('«Pagar 1 mes» opens a payment and sends the Wompi link with the full price', async () => {
     const h = harness({ phone: NEW_PHONE, today: '2026-11-28' });
     h.store.data.hey = { enabled: true };

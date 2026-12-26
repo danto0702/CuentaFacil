@@ -25,7 +25,7 @@ export interface SessionOptions {
   today: IsoDate;
   phone: string;
   reset: boolean;
-  /** Turns Hey Pascal on (ADR-072), as system_settings.hey_pascal.enabled does in production. */
+  /** Turns Hey Pascal on (ADR-075), as system_settings.hey_pascal.enabled does in production. */
   hey?: boolean;
   baseActivity?: string;
   baseSupervision?: string;

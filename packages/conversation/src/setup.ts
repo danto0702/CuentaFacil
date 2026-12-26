@@ -395,7 +395,7 @@ export class SetupFlow {
 
   /** First contact from an unregistered number: nothing is stored until the person accepts. */
   /** `allyCode`: referral code in the first message (wa.me link of an Aliado), kept in the consent button. */
-  /** `hey`: Hey Pascal is on (ADR-072), so Pascal presents all its skills, not only CuentaFacil. */
+  /** `hey`: Hey Pascal is on (ADR-075), so Pascal presents all its skills, not only CuentaFacil. */
   welcome(allyCode: string | null = null, hey = false): Outgoing[] {
     return [
       text(

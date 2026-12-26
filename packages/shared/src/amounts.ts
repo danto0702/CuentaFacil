@@ -1,5 +1,5 @@
 /**
- * Amounts as people say them in Colombia (Hey Pascal Wallet, ADR-074): «2000», «2.000», «$2.000», «dos mil»,
+ * Amounts as people say them in Colombia (Hey Pascal Wallet, ADR-077): «2000», «2.000», «$2.000», «dos mil»,
  * «cuatro millones», «50 mil», «50k», «50 lucas», «una luca», «un palo», «2 palos», «1,5 millones»,
  * «cuatro millones quinientos mil». Returns whole pesos, or null when the text has no amount.
  * Voice notes arrive transcribed, so numbers can come written as words.

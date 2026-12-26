@@ -443,7 +443,7 @@ export class MemoryStore implements Store {
       newLevels: [...a.newLevels],
     };
   }
-  // Pascal Wallet (ADR-074): same rules as supabase/migrations/20261128000002_wallet.sql.
+  // Pascal Wallet (ADR-077): same rules as supabase/migrations/20261128000002_wallet.sql.
   private w() {
     this.data.wallet ??= { accounts: [], categories: [], rules: [], counterparties: [], txs: [] };
     return this.data.wallet;

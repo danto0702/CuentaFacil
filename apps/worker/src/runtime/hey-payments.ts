@@ -12,7 +12,7 @@ export interface HeyPaymentDeps {
 }
 
 /**
- * A verified Wompi event for a Hey Pascal payment (ADR-075): an approved one with the right amount adds the
+ * A verified Wompi event for a Hey Pascal payment (ADR-078): an approved one with the right amount adds the
  * paid time (hey_settle_payment, which also frees pending CuentaFacil configurations) and tells the person.
  * Returns how to mark the inbox row.
  */

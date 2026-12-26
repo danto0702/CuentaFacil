@@ -1,4 +1,4 @@
--- Pascal Wallet (ADR-074): bootstrap, balances, loans, undo and own rows only.
+-- Pascal Wallet (ADR-077): bootstrap, balances, loans, undo and own rows only.
 create or replace function pg_temp.assert(ok boolean, msg text) returns void language plpgsql as $$
 begin if not coalesce(ok, false) then raise exception 'FAILED: %', msg; end if; end $$;
 

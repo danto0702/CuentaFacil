@@ -431,7 +431,7 @@ export type ChargeStatus = 'pending' | 'paid' | 'free' | 'pilot' | 'cancelled';
 export type ChargeMethod = 'wompi' | 'cash_code' | 'free_grant' | 'pilot' | 'transfer' | 'hey_pascal';
 
 // ---------------------------------------------------------------------------
-// Hey Pascal (ADR-072): one subscription for the Wallet and Daily skills
+// Hey Pascal (ADR-075): one subscription for the Wallet and Daily skills
 // ---------------------------------------------------------------------------
 export interface HeySettings {
   /** Off: Pascal behaves exactly as CuentaFacil did before Hey Pascal. */
@@ -439,7 +439,7 @@ export interface HeySettings {
 }
 
 // ---------------------------------------------------------------------------
-// Pascal Wallet (ADR-074)
+// Pascal Wallet (ADR-077)
 // ---------------------------------------------------------------------------
 export type WalletKind =
   | 'expense'

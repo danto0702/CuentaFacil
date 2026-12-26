@@ -11,10 +11,10 @@
 
 | Pieza | Dónde | Pruebas |
 |---|---|---|
-| **Audios largos:** tramos de 10 minutos con ffmpeg y unión sin palabras repetidas (ADR-071) | `apps/worker/src/ai/chunked-stt.ts`; `ffmpeg` agregado a `apps/worker/Dockerfile` | `apps/worker/test/chunked-stt.test.ts` (7) |
-| **Esquema Hey Pascal:** plan $19.900 con cupos, suscripción por persona, prueba de 7 días una sola vez, pagos (mes, año, paquete de 120 min), cupos mensuales, cuenta única (ADR-072) | `supabase/migrations/20261128000001_hey_pascal_core.sql` | `supabase/tests/hey_pascal.test.sql` |
+| **Audios largos:** tramos de 10 minutos con ffmpeg y unión sin palabras repetidas (ADR-074) | `apps/worker/src/ai/chunked-stt.ts`; `ffmpeg` agregado a `apps/worker/Dockerfile` | `apps/worker/test/chunked-stt.test.ts` (7) |
+| **Esquema Hey Pascal:** plan $19.900 con cupos, suscripción por persona, prueba de 7 días una sola vez, pagos (mes, año, paquete de 120 min), cupos mensuales, cuenta única (ADR-075) | `supabase/migrations/20261128000001_hey_pascal_core.sql` | `supabase/tests/hey_pascal.test.sql` |
 | **Configuración de CuentaFacil en $0 con Hey Pascal pagado;** durante la prueba se cobra; si paga después, el cobro pendiente se libera | `packages/conversation/src/hey.ts` (`waiveSetupsForHey`), `orchestrator.ts`, función SQL `hey_settle_payment` | `packages/conversation/test/hey.test.ts` (4) y la prueba SQL |
-| **Enrutador de servicios:** menú de Hey Pascal, «mi suscripción», prueba de 7 días, respuesta fija fuera de alcance (política de Meta), elección después del consentimiento; CuentaFacil intacto para contratistas, gestores y flujos en curso (ADR-073) | `packages/conversation/src/hey.ts` (`HeyPascal`), `AI.routeMessage` (`claude-ai.ts` con Haiku, `fakes.ts` por palabras clave) | `packages/conversation/test/hey.test.ts` (8) |
+| **Enrutador de servicios:** menú de Hey Pascal, «mi suscripción», prueba de 7 días, respuesta fija fuera de alcance (política de Meta), elección después del consentimiento; CuentaFacil intacto para contratistas, gestores y flujos en curso (ADR-076) | `packages/conversation/src/hey.ts` (`HeyPascal`), `AI.routeMessage` (`claude-ai.ts` con Haiku, `fakes.ts` por palabras clave) | `packages/conversation/test/hey.test.ts` (8) |
 | **Puertos y stores:** `getHeySettings`, `getHeyState` y `startHeyTrial` en el store de memoria y en el de Supabase | `ports.ts`, `memory-store.ts`, `supabase-store.ts` | Las conversaciones grabadas |
 | **Impeccable** instalado para diseñar los tableros | `.claude/skills/impeccable`, `.claude/agents/impeccable-*.md` | — |
 | **Borradores legales:** términos 2.0 y política 1.4, con preguntas para el abogado | `docs/legal/CAMBIOS_v2.0_HEY_PASCAL.md` | — |

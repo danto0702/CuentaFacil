@@ -329,7 +329,7 @@ export class Orchestrator {
           ? msg.replyId.slice('consent:yes:'.length)
           : null;
         if (allyCode) turn.out.push(referralText(await store.applyReferral(created.id, allyCode), allyCode));
-        // Hey Pascal (ADR-072): the person chooses what to do; otherwise CuentaFacil's setup as always.
+        // Hey Pascal (ADR-075): the person chooses what to do; otherwise CuentaFacil's setup as always.
         if (await this.hey.enabled()) turn.out.push(...this.hey.welcome());
         else await this.setup.start(turn);
         turn.state.updatedAt = this.deps.clock.now().toISOString();
@@ -1035,7 +1035,7 @@ export class Orchestrator {
     }
 
     // Contracts whose configuration is not paid yet are not active (terms, section 5).
-    // Hey Pascal paid after configuring: the pending configuration becomes free (ADR-072).
+    // Hey Pascal paid after configuring: the pending configuration becomes free (ADR-075).
     if (turn.state.flow !== SETUP_FLOW) {
       const waived = await waiveSetupsForHey(this.deps.store, turn.user.id);
       if (waived.length) {
@@ -1114,7 +1114,7 @@ export class Orchestrator {
       }
     }
 
-    // Hey Pascal (ADR-072): its own menu, subscription and skills; everything else stays in CuentaFacil.
+    // Hey Pascal (ADR-075): its own menu, subscription and skills; everything else stays in CuentaFacil.
     if (msg.kind === 'text' || msg.replyId?.startsWith('hey:') || msg.replyId?.startsWith('wal:')) {
       const hey = await this.hey.route({
         userId: turn.user.id,
@@ -4649,7 +4649,7 @@ ${lines.join('\n')}${due.length ? '' : '\n\nNo tienes nada pendiente. 👍'}`,
   private async setupGate(turn: Turn, justConfigured: boolean): Promise<boolean> {
     const all = await this.deps.store.listContracts(turn.user.id);
     if (!all.length) return false;
-    // Hey Pascal paid: the configuration is free (ADR-072).
+    // Hey Pascal paid: the configuration is free (ADR-075).
     if ((await waiveSetupsForHey(this.deps.store, turn.user.id)).length) {
       turn.out.push(text(justConfigured ? `${HEY_SETUP_FREE}\n\n${CONTRACT_ACTIVE}` : HEY_SETUP_FREE));
       return false;

@@ -252,7 +252,7 @@ export class SupabaseStore implements Store {
   // Billing (ADR-034)
   // -------------------------------------------------------------------------
   // -------------------------------------------------------------------------
-  // Pascal Wallet (ADR-074)
+  // Pascal Wallet (ADR-077)
   // -------------------------------------------------------------------------
   async walletBootstrap(userId: string): Promise<void> {
     must(await this.sb.rpc('wallet_bootstrap', { p_user: userId }), 'walletBootstrap');
@@ -450,7 +450,7 @@ export class SupabaseStore implements Store {
   }
 
   // -------------------------------------------------------------------------
-  // Hey Pascal (ADR-072)
+  // Hey Pascal (ADR-075)
   // -------------------------------------------------------------------------
   async getHeySettings(): Promise<HeySettings> {
     const row = must(

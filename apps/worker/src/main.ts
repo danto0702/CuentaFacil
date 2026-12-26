@@ -109,7 +109,7 @@ const orchestrator = new Orchestrator({
     { fast: cfg.AI_MODEL_FAST, smart: cfg.AI_MODEL_SMART, setup: cfg.AI_MODEL_SETUP },
     (doc) => docxToPdf(doc),
   ),
-  // Long recordings are cut into 10-minute pieces before transcription (ADR-071).
+  // Long recordings are cut into 10-minute pieces before transcription (ADR-074).
   stt: new ChunkedSTT(new OpenAISTT(new OpenAI({ apiKey: stt.apiKey, baseURL: stt.baseURL }), stt.model)),
   clock,
   generator: new AccountGenerator({ store, clock, templates: new StorageTemplateProvider(sb) }),
@@ -348,7 +348,7 @@ async function processWompi(inboxId: number): Promise<void> {
     await pipelineDb.markInbox(inboxId, 'rejected', 'invalid or unverified event');
     return;
   }
-  // Hey Pascal subscription (ADR-075).
+  // Hey Pascal subscription (ADR-078).
   if (isHeyReference(tx.reference)) {
     const r = await processHeyPayment(
       { store, send: (u, out, what) => deliver(deliverDeps, recipient(u), out, what) },

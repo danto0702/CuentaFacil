@@ -57,7 +57,7 @@ const INTENT_KINDS = [
   'unclear',
 ] as const;
 
-// Pascal Wallet (ADR-074): movements or a question in a message, in whole COP.
+// Pascal Wallet (ADR-077): movements or a question in a message, in whole COP.
 const WALLET_KINDS = [
   'expense',
   'income',
@@ -102,7 +102,7 @@ Kinds: expense (gasté, pagué, compré), income (me pagaron, recibí, me consig
 Amounts are whole pesos: «2000» = 2000, «2.000» = 2000, «dos mil» = 2000, «cuatro millones» = 4000000, «50 lucas» = 50000, «un palo» = 1000000, «1,5 millones» = 1500000. Never invent an amount: null if there is none.
 Use only the listed categories (or null). Use an account name only if the person names one. A message can have several movements.`;
 
-// Hey Pascal router (ADR-072): which skills a message is about. Meta forbids general-purpose assistants on
+// Hey Pascal router (ADR-075): which skills a message is about. Meta forbids general-purpose assistants on
 // the WhatsApp Business API, so anything outside the skills is out_of_scope and gets a fixed answer.
 const HEY_SKILLS = ['cuentafacil', 'wallet', 'daily', 'documents', 'account', 'out_of_scope'] as const;
 const routeSchema = z.object({

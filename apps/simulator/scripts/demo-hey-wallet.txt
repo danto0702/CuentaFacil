@@ -1,4 +1,4 @@
-# Hey Pascal Wallet (ADR-074) — una persona nueva, sin contratos. Fecha simulada: 2026-11-28.
+# Hey Pascal Wallet (ADR-077) — una persona nueva, sin contratos. Fecha simulada: 2026-11-28.
 hola
 1
 /boton hey:trial

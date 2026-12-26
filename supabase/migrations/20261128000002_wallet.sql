@@ -1,4 +1,4 @@
--- Pascal Wallet (ADR-074, docs/PLAN_HEY_PASCAL.md §3): personal finances fed by voice and text.
+-- Pascal Wallet (ADR-077, docs/PLAN_HEY_PASCAL.md §3): personal finances fed by voice and text.
 -- Amounts are whole COP (ADR-008). Wallet is personal: the portal uses portal_self_id(), never the person a
 -- gestor works for (ADR-065).
 

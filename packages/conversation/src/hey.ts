@@ -4,7 +4,7 @@ import { normalize } from './text.js';
 import { WalletSkill } from './wallet.js';
 
 /**
- * Hey Pascal paid (ADR-072): CuentaFacil configurations of the person are free (owner, 2026-11-28).
+ * Hey Pascal paid (ADR-075): CuentaFacil configurations of the person are free (owner, 2026-11-28).
  * Settles their pending configuration charges as free and returns the ids of the charges it waived. During the
  * trial the configuration is still charged; paying Hey Pascal later waives it here or in the database.
  */
@@ -25,7 +25,7 @@ export const HEY_SETUP_FREE =
   '🎁 Con tu suscripción a Hey Pascal la configuración de tus contratos no tiene costo.';
 
 // ---------------------------------------------------------------------------------------------------------
-// Router (ADR-072): which skill a message is for. CuentaFacil keeps working exactly as before; Hey Pascal
+// Router (ADR-075): which skill a message is for. CuentaFacil keeps working exactly as before; Hey Pascal
 // only answers what is clearly its own while Pascal waits for nothing (idle), and never for a gestor
 // working someone else's accounts.
 // ---------------------------------------------------------------------------------------------------------

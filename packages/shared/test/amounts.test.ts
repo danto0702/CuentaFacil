@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseCopAmount } from '../src/amounts.js';
 
-describe('parseCopAmount (Colombian amounts, ADR-074)', () => {
+describe('parseCopAmount (Colombian amounts, ADR-077)', () => {
   it.each([
     ['gasté 2000 pesos en un helado', 2_000],
     ['Hey Pascal, gasté 2.000 en un helado', 2_000],

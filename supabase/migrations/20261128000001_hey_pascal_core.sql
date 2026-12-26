@@ -1,4 +1,4 @@
--- Hey Pascal (ADR-072, docs/PLAN_HEY_PASCAL.md): one subscription per person that unlocks the Wallet and Daily
+-- Hey Pascal (ADR-075, docs/PLAN_HEY_PASCAL.md): one subscription per person that unlocks the Wallet and Daily
 -- skills, the chat quotas of Pascal Sign and PascalPDF, and a free CuentaFacil configuration while it is paid.
 -- Everything is off until system_settings.hey_pascal.enabled is true.
 

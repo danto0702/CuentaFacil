@@ -6,7 +6,7 @@
  *   pnpm sim -- --fecha 2026-08-31   simulate another date
  *   pnpm sim -- --script file.txt    run a scripted conversation
  *   pnpm sim -- --reset              start again from the demo data
- *   pnpm sim -- --hey                with Hey Pascal on (Wallet, ADR-072/074)
+ *   pnpm sim -- --hey                with Hey Pascal on (Wallet, ADR-075/074)
  */
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';

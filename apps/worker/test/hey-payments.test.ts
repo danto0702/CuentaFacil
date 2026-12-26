@@ -23,7 +23,7 @@ function setup() {
   return { store, sent, deps };
 }
 
-describe('Hey Pascal payments from Wompi (ADR-075)', () => {
+describe('Hey Pascal payments from Wompi (ADR-078)', () => {
   it('tells subscription references from CuentaFacil ones', () => {
     expect(isHeyReference('HP-1A2B3C4D')).toBe(true);
     expect(isHeyReference('CF-1a2b3c4d')).toBe(false);

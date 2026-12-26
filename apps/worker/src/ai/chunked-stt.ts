@@ -20,7 +20,7 @@ export interface ChunkedSTTOptions {
 }
 
 /**
- * Long recordings (meetings, ADR-071): providers accept about 25 MB per call, so audio longer than one piece
+ * Long recordings (meetings, ADR-074): providers accept about 25 MB per call, so audio longer than one piece
  * is cut with ffmpeg into mono 16 kHz Opus pieces, transcribed one after another and joined, removing the
  * words repeated by the overlap. Short voice notes keep going to the provider untouched.
  */

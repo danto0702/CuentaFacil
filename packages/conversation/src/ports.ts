@@ -130,7 +130,7 @@ export interface MessageIntent {
   date: IsoDate | null;
 }
 
-/** One money movement read from a message (Pascal Wallet, ADR-074). Names are as the person said them. */
+/** One money movement read from a message (Pascal Wallet, ADR-077). Names are as the person said them. */
 export interface MoneyItem {
   kind: WalletKind;
   /** Whole COP; null when the message gives no amount. */
@@ -154,7 +154,7 @@ export interface MoneyExtraction {
   } | null;
 }
 
-/** Hey Pascal skills a message can be about (ADR-072). */
+/** Hey Pascal skills a message can be about (ADR-075). */
 export type HeySkill = 'cuentafacil' | 'wallet' | 'daily' | 'documents' | 'account' | 'out_of_scope';
 
 /** Which skills a free-text message is about; several when one message mixes them. */
@@ -172,12 +172,12 @@ export interface InstitutionDocuments {
 export interface AI {
   /** Any free-text message: is it a work activity or a request to the assistant (cheapest model)? */
   interpretMessage(text: string, today: IsoDate): Promise<MessageIntent>;
-  /** Pascal Wallet (ADR-074): the movements or the question in a message (cheapest model). */
+  /** Pascal Wallet (ADR-077): the movements or the question in a message (cheapest model). */
   extractMoney(
     text: string,
     ctx: { today: IsoDate; accounts: string[]; categories: { kind: 'expense' | 'income'; name: string }[] },
   ): Promise<MoneyExtraction>;
-  /** Hey Pascal (ADR-072): which skills a free-text message is about (cheapest model). */
+  /** Hey Pascal (ADR-075): which skills a free-text message is about (cheapest model). */
   routeMessage(text: string): Promise<RouteResult>;
   classifyNote(text: string, obligations: Obligation[]): Promise<ClassifyResult>;
   /** Must only use facts present in the notes; returns needs_input when there is nothing to say. */
@@ -285,7 +285,7 @@ export interface Store {
   /** Stores the data read from a PILA (confirmed), linked to its support file. */
   saveSocialSecurity(ss: SocialSecurity, supportId: string): Promise<void>;
 
-  // Pascal Wallet (ADR-074)
+  // Pascal Wallet (ADR-077)
   /** Creates the cash account and the usual categories the first time (idempotent). */
   walletBootstrap(userId: string): Promise<void>;
   listWalletAccounts(userId: string): Promise<WalletAccount[]>;
@@ -304,7 +304,7 @@ export interface Store {
   walletLoans(userId: string): Promise<WalletLoan[]>;
   walletTotals(userId: string, from: IsoDate, to: IsoDate): Promise<WalletTotals>;
 
-  // Hey Pascal (ADR-072)
+  // Hey Pascal (ADR-075)
   getHeySettings(): Promise<HeySettings>;
   getHeyState(userId: string): Promise<HeyState>;
   /** Starts the one 7-day trial; false when the person already had it. */

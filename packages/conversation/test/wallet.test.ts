@@ -29,7 +29,7 @@ const button = (out: Outgoing[], prefix: string): string => {
   throw new Error(`no button ${prefix} in ${JSON.stringify(show(out))}`);
 };
 
-describe('Pascal Wallet in the chat (ADR-074)', () => {
+describe('Pascal Wallet in the chat (ADR-077)', () => {
   it('records an expense said in a sentence and lets the person undo it', async () => {
     const { h, user } = await withTrial();
     const out = await h.say('Hey Pascal, gasté 2000 pesos en un helado');

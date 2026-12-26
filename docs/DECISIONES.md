@@ -477,7 +477,7 @@
   - El trigger del portal borra los borradores de esas obligaciones, así que Pascal vuelve a redactarlas.
   - Copiar dos veces no duplica: se salta lo que ya está en el informe (misma obligación y mismo texto, sin contar mayúsculas, tildes ni espacios), y la lista lo muestra como «Ya está en este informe».
 
-## ADR-071 — Grabaciones largas en tramos de 10 minutos (2026-11-28)
+## ADR-074 — Grabaciones largas en tramos de 10 minutos (2026-11-28)
 
 - **Contexto:** Hey Pascal Daily va a transcribir reuniones grabadas. WhatsApp acepta audios de hasta 16 MB, y documentos de hasta 100 MB. Los proveedores de transcripción aceptan unos 25 MB por llamada, y el worker enviaba el audio entero en una sola.
 - **Decisión:**
@@ -491,7 +491,7 @@
   - La imagen del worker instala `ffmpeg`.
   - Las notas de voz cortas no cambian.
 
-## ADR-072 — Hey Pascal: suscripción, prueba, cupos y cuenta única (2026-11-28)
+## ADR-075 — Hey Pascal: suscripción, prueba, cupos y cuenta única (2026-11-28)
 
 - **Contexto:** el dueño aprobó Hey Pascal (`docs/PLAN_HEY_PASCAL.md`): una sola suscripción de $19.900 al mes que habilita Wallet y Daily, prueba gratis de 7 días, cupos mensuales y configuración de CuentaFacil sin costo para quien la tiene pagada.
 - **Decisión:**
@@ -511,7 +511,7 @@
   - Migración `20261128000001_hey_pascal_core.sql` y prueba `supabase/tests/hey_pascal.test.sql`. **No está aplicada en producción:** cambia el esquema y requiere la autorización del dueño.
   - El cobro de la suscripción por Wompi y el débito automático llegan en la fase H1. Mientras tanto, «mi suscripción» manda a *soporte* para pagar.
 
-## ADR-073 — Enrutador de Hey Pascal y respuesta fuera de alcance (2026-11-28)
+## ADR-076 — Enrutador de Hey Pascal y respuesta fuera de alcance (2026-11-28)
 
 - **Contexto:**
   - Pascal tiene que atender varias habilidades sin romper CuentaFacil.
@@ -531,7 +531,7 @@
   - Una llamada barata más por mensaje libre cuando Hey Pascal está encendido.
   - **No se debe encender en producción antes de H1**, ni antes de que el abogado apruebe la política 1.4 y los términos 2.0 (`docs/legal/CAMBIOS_v2.0_HEY_PASCAL.md`).
 
-## ADR-074 — Pascal Wallet en el chat (2026-11-28)
+## ADR-077 — Pascal Wallet en el chat (2026-11-28)
 
 - **Contexto:** primera habilidad de Hey Pascal (fase H1). El dueño pidió:
   - registrar por voz o texto («gasté 2000 en un helado», «me pagaron cuatro millones», «le presté 50 mil a Pedro»);
@@ -560,7 +560,7 @@
   - La migración de Wallet **no está aplicada en producción**; requiere la autorización del dueño.
   - El tablero `wallet.pascalia.lat` y las facturas y extractos llegan después (H1 tableros y H2).
 
-## ADR-075 — Cobro de la suscripción Hey Pascal (2026-11-28)
+## ADR-078 — Cobro de la suscripción Hey Pascal (2026-11-28)
 
 - **Contexto:** «mi suscripción» mandaba a *soporte* para pagar. El dueño decidió prepago para todos y débito automático opcional.
 - **Decisión:**
