@@ -674,3 +674,15 @@
   - **Archivo:** se guarda el PDF del ZIP, que se puede ver en el tablero; si no hay, el XML.
   - **Seguridad:** se rechaza XML con DOCTYPE, y hay topes de tamaño y de cantidad al descomprimir.
 - **Consecuencias:** no cambia la base de datos. No se valida la firma ni se consulta a la DIAN. Falta el correo de reenvío (`facturas.pascalia.lat`).
+
+## ADR-086 — Facturas reenviadas por correo (2026-12-26)
+
+- **Contexto:** las facturas electrónicas llegan al correo. El plan (§6.7) proponía Resend para recibirlas en `facturas.pascalia.lat`.
+- **Decisión:**
+  - **Dirección secreta por persona:** `<10 caracteres>@facturas.pascalia.lat`. Se pide en el chat con «mi correo de facturas», se cambia con un botón y se ve en los ajustes del tablero.
+  - **Sin webhook:** el worker consulta a Resend cada 2 minutos los correos recibidos. Así no hay otra función pública y no se gasta el único webhook del plan gratuito.
+  - **Qué se lee:** ZIP y XML con el lector de ADR-085; si no hay, los PDF como recibo. No se leen imágenes, para no confundir los logos con recibos.
+  - **Gmail:** el código que pide para reenviar solo se le pasa a la persona por WhatsApp.
+  - **Límites:** 30 correos por persona al día y 5 archivos por correo. Un correo sin factura se avisa como máximo una vez al día. Tras 5 fallos se le avisa a la persona.
+  - **Privacidad:** `wallet_mails` solo guarda el id, la persona, el resultado y las fechas, y se borra a los 60 días. Los correos de otros proyectos de la misma cuenta de Resend no se abren ni se registran. Resend conserva los correos según su plan (30 días en el gratuito, según fuentes de terceros).
+- **Consecuencias:** la migración `20261226000005_wallet_mail.sql` va antes de publicar. Queda apagado hasta tener `RESEND_RECEIVING_KEY` en el worker y el MX del subdominio. Los correos recibidos gastarían la misma cuota que los enviados. No se comprueba quién envía: la protección es que la dirección es secreta y todo se puede deshacer.

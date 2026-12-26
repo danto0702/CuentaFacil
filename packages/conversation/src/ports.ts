@@ -345,6 +345,9 @@ export interface Store {
   /** Saves (or overwrites, same id) a movement. */
   saveWalletTx(tx: WalletTx): Promise<void>;
   getWalletTx(id: string): Promise<WalletTx | null>;
+  // Mail address for invoices (ADR-086)
+  walletMailCode(userId: string): Promise<string | null>;
+  setWalletMailCode(userId: string, code: string): Promise<void>;
   // Receipts (ADR-084)
   /** Saves the file and joins it to its movement (the movement may change). */
   saveWalletReceipt(r: WalletReceipt, data: Buffer): Promise<void>;
@@ -533,6 +536,8 @@ export interface Deps {
   progress?: (to: string, out: Outgoing) => Promise<void>;
   /** Problems Pascal works around (a voice note it could not transcribe): for the logs and alerts. */
   warn?: (event: string, data: Record<string, unknown>) => void;
+  /** Domain of the addresses that receive forwarded invoices (ADR-086). Without it the feature is not offered. */
+  invoiceMailDomain?: string;
   /** Online payment links (Wompi). Without it only cash codes and free reports are offered. */
   payments?: { checkoutUrl(charge: Pick<Charge, 'amount' | 'reference'>, phone: string): string };
   /** Splits a PDF (pages from..to, 1-based). Without it, each support keeps the whole file. */

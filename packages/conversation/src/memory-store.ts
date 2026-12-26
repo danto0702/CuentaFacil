@@ -87,6 +87,7 @@ export interface MemoryData {
     txs: WalletTx[];
     receipts?: (WalletReceipt & { data: Buffer })[];
     startDays?: Record<string, number>;
+    mailCodes?: Record<string, string>;
     goals?: (Omit<WalletGoal, 'saved'> & { userId: string })[];
     goalMoves?: { id: string; goalId: string; userId: string; amount: number }[];
     budgets?: (WalletBudget & { userId: string })[];
@@ -640,6 +641,14 @@ export class MemoryStore implements Store {
   async stopWalletRecurring(userId: string, id: string): Promise<void> {
     const r = this.w().recurring?.find((x) => x.id === id && x.userId === userId);
     if (r) r.active = false;
+  }
+
+  // Mail address for invoices (ADR-086)
+  async walletMailCode(userId: string): Promise<string | null> {
+    return this.w().mailCodes?.[userId] ?? null;
+  }
+  async setWalletMailCode(userId: string, code: string): Promise<void> {
+    this.w().mailCodes = { ...this.w().mailCodes, [userId]: code };
   }
 
   // Receipts (ADR-084)

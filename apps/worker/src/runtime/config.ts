@@ -27,6 +27,9 @@ const schema = z.object({
   WOMPI_PUBLIC_KEY: z.string().trim().min(10).optional(),
   WOMPI_INTEGRITY_SECRET: z.string().trim().min(10).optional(),
   WOMPI_EVENTS_SECRET: z.string().trim().min(10).optional(),
+  // Invoices forwarded by e-mail (ADR-086): needs a Resend key that can read received mail.
+  RESEND_RECEIVING_KEY: z.string().trim().min(10).optional(),
+  INVOICE_MAIL_DOMAIN: z.string().trim().toLowerCase().default('facturas.pascalia.lat'),
   WORKER_POLL_MS: z.coerce.number().int().positive().default(1000),
   WORKER_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
 });

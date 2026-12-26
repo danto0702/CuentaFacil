@@ -445,6 +445,23 @@ export class SupabaseStore implements Store {
       }))
       .filter((l) => l.owedToMe !== 0 || l.iOwe !== 0);
   }
+  // Mail address for invoices (ADR-086)
+  async walletMailCode(userId: string): Promise<string | null> {
+    const r = must(
+      await this.sb.from('wallet_mailboxes').select('code').eq('user_id', userId).maybeSingle(),
+      'walletMailCode',
+    ) as { code: string } | null;
+    return r?.code ?? null;
+  }
+  async setWalletMailCode(userId: string, code: string): Promise<void> {
+    must(
+      await this.sb
+        .from('wallet_mailboxes')
+        .upsert({ user_id: userId, code, created_at: new Date().toISOString() }),
+      'setWalletMailCode',
+    );
+  }
+
   // Receipts (ADR-084)
   async saveWalletReceipt(r: WalletReceipt, data: Buffer): Promise<void> {
     const path = `${r.userId}/${r.id}.${extOf(r.mime)}`;

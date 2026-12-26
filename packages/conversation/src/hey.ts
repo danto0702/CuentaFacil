@@ -94,7 +94,12 @@ const heyButtons = (t: string, items: { id: string; title: string }[]): Outgoing
 export class HeyPascal {
   private readonly wallet: WalletSkill;
 
-  constructor(private readonly deps: Pick<Deps, 'store' | 'ai' | 'clock' | 'newId' | 'warn' | 'payments'>) {
+  constructor(
+    private readonly deps: Pick<
+      Deps,
+      'store' | 'ai' | 'clock' | 'newId' | 'warn' | 'payments' | 'invoiceMailDomain'
+    >,
+  ) {
     this.wallet = new WalletSkill(deps);
   }
 
@@ -126,6 +131,23 @@ export class HeyPascal {
         { id: 'hey:status', title: '⚙️ Mi suscripción', description: 'Hey Pascal: prueba, plan y pagos' },
       ],
     };
+  }
+
+  /** Files of a mail forwarded to the person's address (ADR-086). Null without Wallet. */
+  async mail(
+    userId: string,
+    files: { data: Buffer; mime: string }[],
+  ): Promise<{ out: Outgoing[]; found: boolean } | null> {
+    if (!(await this.enabled(userId)) || !(await this.hasAccess(userId))) return null;
+    const out: Outgoing[] = [];
+    for (const f of files) {
+      const got =
+        f.mime === 'application/pdf'
+          ? await this.wallet.receipt(userId, { ...f, caption: null }, false)
+          : await this.wallet.invoices(userId, f.data);
+      out.push(...(got ?? []));
+    }
+    return { out, found: out.length > 0 };
   }
 
   /** A photo (or, without contracts, a file) that arrives with nothing pending: a receipt for Wallet? (ADR-084) */
@@ -210,6 +232,15 @@ export class HeyPascal {
     if (/\b(probar hey pascal|prueba gratis de hey|activar (la )?prueba)\b/.test(t))
       return this.startTrial(input.userId);
     if (/^(hey pascal )?wallet$/.test(t)) return this.skill(input.userId, 'wallet');
+
+    // «mi correo de facturas» (ADR-086): the whole message, so notes about work that mention mail do not match.
+    if (
+      /^(hey pascal )?((cual es|dame|quiero|ver|muestrame) )?((mi|el|un) )?(correo|direccion)( de| para)( reenviar)?( mis| las)? facturas$/.test(
+        t.replace(/[¿?¡!.]/g, '').trim(),
+      ) &&
+      (await this.hasAccess(input.userId))
+    )
+      return { handled: true, out: await this.wallet.mailbox(input.userId) };
 
     // Words only Wallet uses: «¿cómo voy con mis topes?» would otherwise be CuentaFacil's «cómo voy».
     if (

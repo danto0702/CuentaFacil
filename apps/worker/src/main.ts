@@ -2,6 +2,7 @@
  * Worker entry point (Railway): consumes the `inbound` queue fed by the wa-webhook Edge Function,
  * runs the conversation and replies through the WhatsApp Cloud API.
  */
+
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
@@ -22,6 +23,7 @@ import { loadConfig, sttSettings } from './runtime/config.js';
 import { DELEGATION_TEMPLATE_TAG, onDelegationTemplateFailed } from './runtime/delegation-failed.js';
 import { type DeliverDeps, deliver, flushHeld, SHOW_HELD, SupabaseHeldStore } from './runtime/held.js';
 import { isHeyReference, processHeyPayment } from './runtime/hey-payments.js';
+import { checkInvoiceMail, ResendMail, SupabaseMailDb } from './runtime/invoice-mail.js';
 import { jsonLogger as log } from './runtime/log.js';
 import { InboundPipeline, type Logger, type Messenger } from './runtime/pipeline.js';
 import {
@@ -119,6 +121,7 @@ const orchestrator = new Orchestrator({
   warn: (event, data) => alertLog.error(event, data),
   // Interim "working on it" messages go out only on the first attempt, so retries don't repeat them.
   extractPages,
+  ...(cfg.RESEND_RECEIVING_KEY ? { invoiceMailDomain: cfg.INVOICE_MAIL_DOMAIN } : {}),
   ...(wompi ? { payments: { checkoutUrl: (charge) => checkoutUrl(wompi, charge) } } : {}),
   // Gestor (ADR-042): the authorization request goes as the approved template; it fails (and the
   // gestor is told to ask the person to write) while Meta has not approved it.
@@ -308,6 +311,34 @@ async function walletReminders(): Promise<void> {
     hour: new Date(Date.now() - 5 * 3600_000).getUTCHours(), // Bogotá, UTC-5 all year
     log: alertLog,
   });
+}
+
+/** Invoices forwarded by e-mail (ADR-086). It runs beside the queue, so a long mail holds no chat. */
+const MAIL_CHECK_MS = 2 * 60_000;
+const mailAttempts = new Map<string, number>();
+const mailDb = new SupabaseMailDb(sb);
+let mailRunning = false;
+async function invoiceMail(): Promise<void> {
+  if (!cfg.RESEND_RECEIVING_KEY || mailRunning) return;
+  mailRunning = true;
+  try {
+    await checkInvoiceMail({
+      source: new ResendMail(cfg.RESEND_RECEIVING_KEY),
+      db: mailDb,
+      domain: cfg.INVOICE_MAIL_DOMAIN,
+      record: (mailId, userId, files) =>
+        withTurnIds(`mail:${mailId}`, () => orchestrator.invoiceMail(userId, files)),
+      send: async (userId, out, what) =>
+        void (await deliver(deliverDeps, recipient(await store.getUser(userId)), out, what)),
+      log: alertLog,
+      now: new Date(),
+      attempts: mailAttempts,
+    });
+  } catch (e) {
+    log.error('invoice_mail.check_failed', { error: String(e) });
+  } finally {
+    mailRunning = false;
+  }
 }
 
 /** Daily failure summary to the owner (ADR-045), checked with the reminders. */
@@ -541,7 +572,12 @@ async function loop(): Promise<void> {
   let nextAllyCheck = 0;
   let nextReminderCheck = 0;
   let nextRetentionCheck = 0;
+  let nextMailCheck = 0;
   while (!stopping) {
+    if (Date.now() >= nextMailCheck) {
+      nextMailCheck = Date.now() + MAIL_CHECK_MS;
+      void invoiceMail();
+    }
     if (Date.now() >= nextReminderCheck) {
       nextReminderCheck = Date.now() + REMINDER_CHECK_MS;
       await supportReminders().catch((e) => log.error('reminders.check_failed', { error: String(e) }));

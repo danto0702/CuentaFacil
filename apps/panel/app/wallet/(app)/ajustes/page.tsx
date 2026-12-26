@@ -1,4 +1,4 @@
-import { type Category, listCategories, listRules, walletSession } from '@/lib/wallet';
+import { type Category, invoiceAddress, listCategories, listRules, walletSession } from '@/lib/wallet';
 import { ACCENTS, BLOCKS, THEMES } from '@/lib/wallet-prefs';
 import { changeBlock, deleteRule, saveCategory, saveLook, saveStartDay } from '../../actions';
 import { Icon } from '../../icons';
@@ -10,7 +10,11 @@ export const metadata = { title: 'Ajustes' };
 export default async function SettingsPage({ searchParams }: { searchParams: Search }) {
   const w = await walletSession();
   if (w.status === 'none') return null;
-  const [categories, rules] = await Promise.all([listCategories(w), listRules(w)]);
+  const [categories, rules, address] = await Promise.all([
+    listCategories(w),
+    listRules(w),
+    invoiceAddress(w),
+  ]);
   const p = w.prefs;
   return (
     <div className="wl-column">
@@ -112,6 +116,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
         <CategoryGroup title="De gastos" kind="expense" list={categories} canWrite={w.canWrite} />
         <CategoryGroup title="De ingresos" kind="income" list={categories} canWrite={w.canWrite} />
       </section>
+      {address && (
+        <section className="wl-block">
+          <h2>Tu correo de facturas</h2>
+          <p className="wl-address">{address}</p>
+          <small>
+            Reenvía ahí tus facturas electrónicas y Pascal las anota. Es solo tuya: no la compartas. Para
+            cambiarla, escríbele a Pascal «mi correo de facturas».
+          </small>
+        </section>
+      )}
       {rules.length > 0 && (
         <section className="wl-block">
           <h2>Lo que Pascal aprendió de ti</h2>

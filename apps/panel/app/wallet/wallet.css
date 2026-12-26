@@ -980,3 +980,9 @@
 .wl-receipt p {
   overflow-wrap: anywhere;
 }
+
+.wl-address {
+  overflow-wrap: anywhere;
+  font-weight: 700;
+  user-select: all;
+}

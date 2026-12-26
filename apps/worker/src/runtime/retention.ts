@@ -130,6 +130,14 @@ export async function purgeExpiredFiles(
     .select('id');
   result.requests = (declined?.length ?? 0) + (expired?.length ?? 0);
 
+  // Log of forwarded mail (ADR-086): only needed while Resend still lists it.
+  await must(
+    sb
+      .from('wallet_mails')
+      .delete()
+      .lt('created_at', new Date(now.getTime() - 60 * 86_400_000).toISOString()),
+  );
+
   if (result.supports || result.evidences || result.receipts || result.documents || result.requests)
     log.info('retention.purged', { ...result, cutoff });
   return result;

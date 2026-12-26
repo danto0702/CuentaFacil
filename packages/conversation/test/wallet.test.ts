@@ -392,4 +392,34 @@ describe('photos of receipts (ADR-084)', () => {
       expect(show(await xml(b.h))[0]).not.toMatch(/^En ese archivo/);
     });
   });
+
+  describe('invoices by mail (ADR-086)', () => {
+    it('gives each person a secret address and changes it only after asking', async () => {
+      const { h, user } = await start();
+      const code = () => h.store.data.wallet!.mailCodes![user.id]!;
+      expect(show(await h.say('¿Cuál es mi correo de facturas?'))[0]).toContain('@facturas.example.com');
+      const old = code();
+      expect(old).toMatch(/^[a-z2-9]{10}$/);
+      await h.say('mi correo para facturas');
+      expect(code()).toBe(old);
+      await h.press('wal:mailask');
+      expect(code()).toBe(old);
+      await h.press('wal:mailnew');
+      expect(code()).not.toBe(old);
+    });
+
+    it('records PDF and XML, also for a contractor, and nothing without Wallet', async () => {
+      const { DEMO_PHONES } = await import('../src/demo.js');
+      const { h, ai, user, txs } = await start(DEMO_PHONES.maria);
+      ai.receipt = reading();
+      const pdf = { data: Buffer.from('%PDF-1'), mime: 'application/pdf' };
+      const r = await h.orchestrator.invoiceMail(user.id, [pdf]);
+      expect(r?.found).toBe(true);
+      expect(show(r!.out)[0]).not.toContain('Es de mi informe');
+      expect(txs()).toHaveLength(1);
+      expect(await h.orchestrator.invoiceMail(user.id, [])).toEqual({ out: [], found: false });
+      h.store.data.hey = { enabled: false };
+      expect(await h.orchestrator.invoiceMail(user.id, [pdf])).toBeNull();
+    });
+  });
 });

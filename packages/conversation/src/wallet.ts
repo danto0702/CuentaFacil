@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomInt } from 'node:crypto';
 import {
   addDays,
   calendarDaysInclusive,
@@ -184,11 +184,37 @@ export function walletReminder(
  * person forwards themselves: Pascal never writes to the other person (owner).
  */
 export class WalletSkill {
-  constructor(private readonly deps: Pick<Deps, 'store' | 'ai' | 'clock' | 'newId' | 'warn'>) {}
+  constructor(
+    private readonly deps: Pick<Deps, 'store' | 'ai' | 'clock' | 'newId' | 'warn' | 'invoiceMailDomain'>,
+  ) {}
+
+  /** The secret address that receives invoices; `fresh` replaces it (ADR-086). */
+  async mailbox(userId: string, fresh = false): Promise<Outgoing[]> {
+    const { store, invoiceMailDomain: domain } = this.deps;
+    if (!domain)
+      return [
+        txt(
+          '📬 El correo para facturas todavía no está listo. Por ahora envíame el ZIP, el XML o una foto por aquí.',
+        ),
+      ];
+    let code = fresh ? null : await store.walletMailCode(userId);
+    if (!code) {
+      // No 0/o or 1/l: people copy it by hand.
+      const letters = 'abcdefghjkmnpqrstuvwxyz23456789';
+      code = Array.from({ length: 10 }, () => letters[randomInt(letters.length)]).join('');
+      await store.setWalletMailCode(userId, code);
+    }
+    return [
+      btns(
+        `📬 ${fresh ? 'Listo, la dirección anterior ya no funciona. ' : ''}Reenvía tus facturas electrónicas a esta dirección y yo las anoto:\n\n${code}@${domain}\n\nReenvía el correo completo, con su archivo adjunto. También puedes crear en tu correo una regla que las reenvíe solas; si Gmail pide un código, te lo paso por aquí.\n\nEs solo tuya: no la compartas.`,
+        [{ id: 'wal:mailask', title: 'Cambiar dirección' }],
+      ),
+    ];
+  }
 
   intro(): Outgoing {
     return txt(
-      '💰 *Pascal Wallet*: cuéntame tus gastos, ingresos y préstamos como me los dirías a mí, por texto o nota de voz.\n\nPor ejemplo: «gasté 2000 en un helado», «me pagaron 4 millones del trabajo», «le presté 50 mil a Pedro», «¿cuánto gasté en comida este mes?». O mándame la foto de un recibo, o el ZIP o XML de una factura electrónica.\n\nTambién puedo cuidarte un tope («ponme un tope de 400 mil en comida») y recordarte tus pagos fijos («el arriendo de 800 mil lo pago los 5 de cada mes») y llevar tus metas («quiero ahorrar 3 millones para un viaje»).',
+      `💰 *Pascal Wallet*: cuéntame tus gastos, ingresos y préstamos como me los dirías a mí, por texto o nota de voz.\n\nPor ejemplo: «gasté 2000 en un helado», «me pagaron 4 millones del trabajo», «le presté 50 mil a Pedro», «¿cuánto gasté en comida este mes?». O mándame la foto de un recibo, o el ZIP o XML de una factura electrónica.${this.deps.invoiceMailDomain ? ' Si prefieres reenviarlas por correo, escribe «mi correo de facturas».' : ''}\n\nTambién puedo cuidarte un tope («ponme un tope de 400 mil en comida») y recordarte tus pagos fijos («el arriendo de 800 mil lo pago los 5 de cada mes») y llevar tus metas («quiero ahorrar 3 millones para un viaje»).`,
     );
   }
 
@@ -920,6 +946,18 @@ export class WalletSkill {
   async onReply(userId: string, replyId: string): Promise<Outgoing[]> {
     const { store } = this.deps;
     const [, action, txId, other, value] = replyId.split(':');
+    if (action === 'mail') return this.mailbox(userId);
+    if (action === 'mailnew') return this.mailbox(userId, true);
+    if (action === 'mailask')
+      return [
+        btns(
+          'Si la cambio, la dirección actual deja de recibir facturas y tendrás que actualizar las reglas de tu correo. ¿La cambio?',
+          [
+            { id: 'wal:mailnew', title: 'Sí, cambiarla' },
+            { id: 'wal:mail', title: 'Dejar la misma' },
+          ],
+        ),
+      ];
     if (action === 'rnew' || action === 'rdel') {
       const receipt = await store.getWalletReceipt(userId, txId ?? '');
       if (!receipt) return [txt('Esa foto ya no está guardada.')];

@@ -4843,6 +4843,11 @@ ${lines.join('\n')}${due.length ? '' : '\n\nNo tienes nada pendiente. 👍'}`,
     return { to: owner.phone, out: turn.out };
   }
 
+  /** Invoices of a mail forwarded to the person's address (ADR-086). */
+  invoiceMail(userId: string, files: { data: Buffer; mime: string }[]) {
+    return this.hey.mail(userId, files);
+  }
+
   /** Online payment confirmed (Wompi) or transfer confirmed in the panel: thank and deliver the report. */
   async chargePaid(chargeId: string): Promise<{ to: string; out: Outgoing[] }> {
     const { store } = this.deps;

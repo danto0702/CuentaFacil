@@ -32,6 +32,7 @@ export function harness(opts: { today?: string; generator?: Generator; phone?: s
     generator: opts.generator ?? fakeGenerator,
     newId: () => `id-${++seq}`,
     confidenceThreshold: 0.6,
+    invoiceMailDomain: 'facturas.example.com',
   });
   const from = opts.phone ?? DEMO_PHONES.maria;
   const send = (m: Omit<Inbound, 'id' | 'from' | 'at'>) =>

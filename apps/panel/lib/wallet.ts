@@ -264,6 +264,13 @@ export async function listPeople({ sb, me }: WalletSession): Promise<Person[]> {
   return data as Person[];
 }
 
+/** The address that receives forwarded invoices, once the person asked Pascal for it (ADR-086). */
+export async function invoiceAddress({ sb, me }: WalletSession): Promise<string | null> {
+  const { data, error } = await sb.from('wallet_mailboxes').select('code').eq('user_id', me).maybeSingle();
+  if (error) throw error;
+  return data ? `${data.code}@${process.env.INVOICE_MAIL_DOMAIN || 'facturas.pascalia.lat'}` : null;
+}
+
 export async function listRules({ sb, me }: WalletSession) {
   const { data, error } = await sb
     .from('wallet_category_rules')
