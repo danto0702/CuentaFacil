@@ -7,7 +7,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import { BogotaClock, BRAND, type Inbound, Orchestrator, TRANSFER_TICKET } from '@cuentasbot/conversation';
-import { docxToPdf, extractPages } from '@cuentasbot/docgen';
+import { docxToPdf, extractPages, walletFile } from '@cuentasbot/docgen';
 import { formatCOP } from '@cuentasbot/shared';
 import { createClient } from '@supabase/supabase-js';
 import OpenAI from 'openai';
@@ -121,6 +121,7 @@ const orchestrator = new Orchestrator({
   warn: (event, data) => alertLog.error(event, data),
   // Interim "working on it" messages go out only on the first attempt, so retries don't repeat them.
   extractPages,
+  walletFile,
   ...(cfg.RESEND_RECEIVING_KEY ? { invoiceMailDomain: cfg.INVOICE_MAIL_DOMAIN } : {}),
   ...(wompi ? { payments: { checkoutUrl: (charge) => checkoutUrl(wompi, charge) } } : {}),
   // Gestor (ADR-042): the authorization request goes as the approved template; it fails (and the

@@ -33,6 +33,11 @@ export function harness(opts: { today?: string; generator?: Generator; phone?: s
     newId: () => `id-${++seq}`,
     confidenceThreshold: 0.6,
     invoiceMailDomain: 'facturas.example.com',
+    walletFile: async (x, format) => ({
+      filename: `Movimientos.${format}`,
+      mime: format,
+      data: Buffer.from(JSON.stringify(x)),
+    }),
   });
   const from = opts.phone ?? DEMO_PHONES.maria;
   const send = (m: Omit<Inbound, 'id' | 'from' | 'at'>) =>

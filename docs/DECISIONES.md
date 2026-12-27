@@ -736,3 +736,13 @@
   - **También a pedido:** «¿cómo me fue este mes?». Si el periodo no ha terminado, se compara con los mismos días del anterior.
 - **Datos:** cuatro columnas en `wallet_settings` y la función `wallet_claim_reports` (`20261227000003`), solo para el servicio.
 - **Consecuencias:** falta la exportación a Excel o PDF, que también es de H2.
+
+## ADR-091 — Exportar los movimientos a Excel o PDF (2026-12-27)
+
+- **Contexto:** es lo último de los reportes de H2: que la persona pueda sacar sus datos.
+- **Decisión:**
+  - **Un solo generador** (`walletFile`, en docgen) para el chat y el tablero, así el archivo es el mismo.
+  - **Excel:** una hoja con los movimientos (fechas y valores de verdad, para sumar y filtrar) y otra con el resumen. Las descripciones van como texto, nunca como fórmula. **PDF:** resumen y lista, para leer o imprimir.
+  - **En el chat:** «mándame mis movimientos en Excel», de una semana, un mes o el año. Sin formato, Pascal pregunta con dos botones.
+  - **En el tablero:** «Descargar» en Movimientos respeta el periodo y los filtros, y ofrece todo el año. Con la prueba vencida también se puede descargar: los datos son de la persona.
+- **Consecuencias:** no cambia la base de datos ni se guarda copia del archivo. `exceljs` pasa a ser dependencia de docgen y del panel.

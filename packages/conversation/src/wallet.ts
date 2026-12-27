@@ -3,6 +3,7 @@ import {
   addDays,
   calendarDaysInclusive,
   dueDate,
+  type ExportFormat,
   firstMonth,
   formatCOP,
   type IsoDate,
@@ -160,6 +161,7 @@ function range(
 ): [IsoDate, IsoDate, string] {
   if (period === 'today') return [today, today, 'hoy'];
   if (period === 'week') return [monday(today), today, 'esta semana'];
+  if (period === 'year') return [`${today.slice(0, 4)}-01-01`, today, 'este año'];
   if (period === 'last_week')
     return [addDays(monday(today), -7), addDays(monday(today), -1), 'la semana pasada'];
   // The person's own month: from payday to payday if they chose so in the dashboard (ADR-081).
@@ -243,7 +245,10 @@ export function walletReminder(
  */
 export class WalletSkill {
   constructor(
-    private readonly deps: Pick<Deps, 'store' | 'ai' | 'clock' | 'newId' | 'warn' | 'invoiceMailDomain'>,
+    private readonly deps: Pick<
+      Deps,
+      'store' | 'ai' | 'clock' | 'newId' | 'warn' | 'invoiceMailDomain' | 'walletFile'
+    >,
   ) {}
 
   /** The secret address that receives invoices; `fresh` replaces it (ADR-086). */
@@ -272,7 +277,7 @@ export class WalletSkill {
 
   intro(): Outgoing {
     return txt(
-      `💰 *Pascal Wallet*: cuéntame tus gastos, ingresos y préstamos como me los dirías a mí, por texto o nota de voz.\n\nPor ejemplo: «gasté 2000 en un helado», «me pagaron 4 millones del trabajo», «le presté 50 mil a Pedro», «¿cuánto gasté en comida este mes?». O mándame la foto de un recibo, el ZIP o XML de una factura electrónica, o el extracto de tu banco o tarjeta en PDF o Excel.${this.deps.invoiceMailDomain ? ' Si prefieres reenviarlas por correo, escribe «mi correo de facturas».' : ''}\n\nTambién puedo cuidarte un tope («ponme un tope de 400 mil en comida») y recordarte tus pagos fijos («el arriendo de 800 mil lo pago los 5 de cada mes») y llevar tus metas («quiero ahorrar 3 millones para un viaje»).\n\nCada lunes y al terminar tu mes te envío un resumen, y lo puedes pedir cuando quieras: «¿cómo me fue este mes?».`,
+      `💰 *Pascal Wallet*: cuéntame tus gastos, ingresos y préstamos como me los dirías a mí, por texto o nota de voz.\n\nPor ejemplo: «gasté 2000 en un helado», «me pagaron 4 millones del trabajo», «le presté 50 mil a Pedro», «¿cuánto gasté en comida este mes?». O mándame la foto de un recibo, el ZIP o XML de una factura electrónica, o el extracto de tu banco o tarjeta en PDF o Excel.${this.deps.invoiceMailDomain ? ' Si prefieres reenviarlas por correo, escribe «mi correo de facturas».' : ''}\n\nTambién puedo cuidarte un tope («ponme un tope de 400 mil en comida») y recordarte tus pagos fijos («el arriendo de 800 mil lo pago los 5 de cada mes») y llevar tus metas («quiero ahorrar 3 millones para un viaje»).\n\nCada lunes y al terminar tu mes te envío un resumen, y lo puedes pedir cuando quieras: «¿cómo me fue este mes?». También te los paso a un archivo: «mándame mis movimientos en Excel».`,
     );
   }
 
@@ -1590,10 +1595,11 @@ export class WalletSkill {
       );
     }
     const [from, to, label] = range(q.period, clock.today(), await store.walletStartDay(userId));
+    if (q.kind === 'export') return this.exportFile(userId, from, to, q.format ?? null, label);
     if (q.kind === 'report') {
       const week = q.period === 'week' || q.period === 'last_week';
-      // A single day is too short to compare: only its expenses.
-      if (q.period !== 'today')
+      // A day is too short to compare and a year is not over: only their expenses.
+      if (q.period !== 'today' && q.period !== 'year')
         return txt(
           await this.reportFor(
             userId,
@@ -1642,6 +1648,49 @@ export class WalletSkill {
     return txt(
       `${kind === 'income' ? '💼 Recibiste' : '🧾 Gastaste'} *${formatCOP(total)}* ${label}.${top.length ? `\n${top.join('\n')}` : ''}`,
     );
+  }
+
+  /** Movements between two dates as a file; without a format, it asks which (ADR-091). */
+  private async exportFile(
+    userId: string,
+    from: IsoDate,
+    to: IsoDate,
+    format: ExportFormat | null,
+    label = `del ${shortDate(from)} al ${shortDate(to)}`,
+  ): Promise<Outgoing> {
+    const { store, walletFile } = this.deps;
+    if (!walletFile) return txt(`Descárgalos en ${WALLET_URL}/movimientos`);
+    const txs = await store.walletTxsBetween(userId, from, to);
+    if (!txs.length) return txt(`No tienes movimientos anotados ${label}.`);
+    const count = txs.length === 1 ? '1 movimiento' : `${txs.length} movimientos`;
+    if (!format)
+      return btns(`📁 Tienes ${count} ${label}. ¿En qué archivo los quieres?`, [
+        { id: `wal:exp:xlsx:${from}:${to}`, title: 'Excel' },
+        { id: `wal:exp:pdf:${from}:${to}`, title: 'PDF' },
+      ]);
+    const [names, user] = await Promise.all([store.walletNames(userId), store.getUser(userId)]);
+    const name = (id: string | null) => (id ? (names.get(id) ?? null) : null);
+    const file = await walletFile(
+      {
+        owner: user.fullName,
+        from,
+        to,
+        rows: txs
+          .sort((a, b) => a.occurredOn.localeCompare(b.occurredOn))
+          .map((t) => ({
+            date: t.occurredOn,
+            kind: t.kind,
+            description: t.description,
+            category: name(t.categoryId),
+            person: name(t.counterpartyId),
+            account: name(t.accountId) ?? '',
+            toAccount: name(t.toAccountId),
+            amount: t.amount,
+          })),
+      },
+      format,
+    );
+    return { type: 'document', ...file, caption: `📁 ${count} ${label}.` };
   }
 
   /** The summary Pascal sends on its own when the week or the month ends (ADR-090). */
@@ -1742,6 +1791,11 @@ export class WalletSkill {
   async onReply(userId: string, replyId: string, mem: WalletMemory): Promise<Outgoing[]> {
     const { store } = this.deps;
     const [, action, txId, other, value] = replyId.split(':');
+    if (action === 'exp') {
+      const isDate = (d?: string) => /^20\d{2}-\d{2}-\d{2}$/.test(d ?? '');
+      if ((txId !== 'xlsx' && txId !== 'pdf') || !isDate(other) || !isDate(value)) return [];
+      return [await this.exportFile(userId, other!, value!, txId)];
+    }
     if ((action === 'rpoff' || action === 'rpon') && (txId === 'week' || txId === 'month')) {
       const on = action === 'rpon';
       await store.setWalletReport(userId, txId, on);

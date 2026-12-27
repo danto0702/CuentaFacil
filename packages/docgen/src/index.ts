@@ -11,4 +11,5 @@ export * from './tags.js';
 export * from './tags-doc.js';
 export * from './templates/hrno.js';
 export * from './text.js';
+export * from './wallet-export.js';
 export * from './zip.js';

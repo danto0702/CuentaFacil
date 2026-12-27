@@ -15,6 +15,7 @@
   "dependencies": {
     "@cuentasbot/shared": "workspace:*",
     "docx-templates": "^4.15.0",
+    "exceljs": "^4.4.0",
     "jszip": "^3.10.1",
     "pdf-lib": "^1.17.1",
     "sharp": "^0.34.0",

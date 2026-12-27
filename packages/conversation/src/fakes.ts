@@ -305,6 +305,16 @@ export class FakeAI implements AI {
         },
       };
     }
+    if (/^mandame mis movimientos/.test(t))
+      return {
+        items: [],
+        question: {
+          kind: 'export',
+          category: null,
+          period: /este ano/.test(t) ? 'year' : 'month',
+          format: /excel/.test(t) ? 'xlsx' : /pdf/.test(t) ? 'pdf' : null,
+        },
+      };
     if (/^(resumen de|como me fue)/.test(t))
       return {
         items: [],
@@ -397,7 +407,8 @@ export class FakeAI implements AI {
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '');
     const skills: HeySkill[] = [];
-    if (/^(resumen de mis gastos|como me fue)/.test(t)) return { skills: ['wallet'], confidence: 0.9 };
+    if (/^(resumen de mis gastos|como me fue|mandame mis movimientos)/.test(t))
+      return { skills: ['wallet'], confidence: 0.9 };
     if (/^cambia el nombre/.test(t)) return { skills: ['wallet'], confidence: 0.9 };
     if (/^elimina los [\d.]+ de/.test(t)) return { skills: ['wallet'], confidence: 0.9 };
     if (ctx?.recent?.length && /efectivo|bancolombia|nequi|borralo|\beran\b|eso es/.test(t))

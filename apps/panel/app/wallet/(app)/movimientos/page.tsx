@@ -8,22 +8,10 @@ import {
   summarize,
   walletSession,
 } from '@/lib/wallet';
-import { describe, Empty, Flash, one, PeriodPicker, type Search, TxList } from '../../parts';
+import { filterTx, readFilters, TYPES } from '../../filter';
+import { Empty, Flash, one, PeriodPicker, type Search, TxList } from '../../parts';
 
 export const metadata = { title: 'Movimientos' };
-
-const plain = (t: string) =>
-  t
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-
-const TYPES: Record<string, [string, (k: string) => boolean]> = {
-  gastos: ['Gastos', (k) => k === 'expense'],
-  ingresos: ['Ingresos', (k) => k === 'income'],
-  cuentas: ['Entre mis cuentas', (k) => k === 'transfer'],
-  prestamos: ['Préstamos', (k) => k.startsWith('loan') || k.startsWith('repayment')],
-};
 
 export default async function MovementsPage({ searchParams }: { searchParams: Search }) {
   const w = await walletSession();
@@ -37,22 +25,9 @@ export default async function MovementsPage({ searchParams }: { searchParams: Se
     listPeople(w),
   ]);
   const names = { accounts, categories, people };
-  const f = {
-    q: (one(sp.q) ?? '').slice(0, 60),
-    tipo: one(sp.tipo) ?? '',
-    cat: one(sp.cat) ?? '',
-    cuenta: one(sp.cuenta) ?? '',
-  };
-  const type = Object.hasOwn(TYPES, f.tipo) ? TYPES[f.tipo] : undefined;
-  const txs = all.filter((t) => {
-    if (type && !type[1](t.kind)) return false;
-    if (f.cuenta && t.accountId !== f.cuenta && t.toAccountId !== f.cuenta) return false;
-    if (f.cat === 'ninguna' ? t.kind !== 'expense' || t.categoryId : f.cat && t.categoryId !== f.cat)
-      return false;
-    if (!f.q) return true;
-    const x = describe(t, names);
-    return plain(`${x.title} ${x.detail}`).includes(plain(f.q));
-  });
+  const f = readFilters(sp);
+  const txs = filterTx(all, f, names);
+  const year = nav.period.from.slice(0, 4);
   const active = Object.values(f).some(Boolean);
   const sum = summarize(txs, categories);
   const extra = Object.entries(f)
@@ -127,6 +102,26 @@ export default async function MovementsPage({ searchParams }: { searchParams: Se
           </>
         )}
       </p>
+      {txs.length > 0 && (
+        <details className="wl-export">
+          <summary>Descargar</summary>
+          <p className="wl-mute">
+            {active ? 'Solo lo que ves con los filtros.' : 'Todo lo de este periodo.'}
+          </p>
+          <div>
+            {/* Plain links: they answer with a file, not a page. */}
+            <a className="wl-btn quiet" href={`/exportar?f=xlsx&m=${nav.period.key}${extra}`} download>
+              Excel
+            </a>
+            <a className="wl-btn quiet" href={`/exportar?f=pdf&m=${nav.period.key}${extra}`} download>
+              PDF
+            </a>
+            <a className="wl-btn quiet" href={`/exportar?f=xlsx&y=${year}${extra}`} download>
+              Excel de todo {year}
+            </a>
+          </div>
+        </details>
+      )}
       {txs.length ? (
         <TxList txs={txs} names={names} today={nav.today} />
       ) : active ? (

@@ -1,4 +1,4 @@
-import type { IsoDate } from '@cuentasbot/shared';
+import type { ExportFormat, IsoDate, WalletExport } from '@cuentasbot/shared';
 import type {
   AllyStatus,
   BankReading,
@@ -186,9 +186,11 @@ export interface MoneyExtraction {
   items: MoneyItem[];
   update?: MoneyUpdate | null;
   question: {
-    kind: 'balance' | 'loans' | 'spending' | 'income' | 'budgets' | 'bills' | 'goals' | 'report';
+    kind: 'balance' | 'loans' | 'spending' | 'income' | 'budgets' | 'bills' | 'goals' | 'report' | 'export';
     category: string | null;
-    period: 'today' | 'week' | 'last_week' | 'month' | 'last_month';
+    period: 'today' | 'week' | 'last_week' | 'month' | 'last_month' | 'year';
+    /** Only for `export`; null when they do not say which. */
+    format?: ExportFormat | null;
   } | null;
   /** A spending limit or a recurring payment to set up (ADR-081). */
   plan?: /** Another name for an account; `account` is null when they do not say which. */
@@ -386,6 +388,8 @@ export interface Store {
   renameWalletAccount(userId: string, id: string, name: string): Promise<boolean>;
   createWalletAccount(userId: string, name: string, kind: WalletAccount['kind']): Promise<WalletAccount>;
   listWalletCategories(userId: string): Promise<WalletCategory[]>;
+  /** Name of each account, category and person by id, archived ones too. */
+  walletNames(userId: string): Promise<Map<string, string>>;
   /** The person's own rule whose pattern appears in the text («Rappi → Domicilios»), if any. */
   matchCategoryRule(userId: string, text: string): Promise<string | null>;
   saveCategoryRule(userId: string, pattern: string, categoryId: string): Promise<void>;
@@ -599,6 +603,11 @@ export interface Deps {
   warn?: (event: string, data: Record<string, unknown>) => void;
   /** Domain of the addresses that receive forwarded invoices (ADR-086). Without it the feature is not offered. */
   invoiceMailDomain?: string;
+  /** Movements as an Excel or PDF file (ADR-091). Without it the export is not offered. */
+  walletFile?: (
+    x: WalletExport,
+    format: ExportFormat,
+  ) => Promise<{ filename: string; mime: string; data: Buffer }>;
   /** Online payment links (Wompi). Without it only cash codes and free reports are offered. */
   payments?: { checkoutUrl(charge: Pick<Charge, 'amount' | 'reference'>, phone: string): string };
   /** Splits a PDF (pages from..to, 1-based). Without it, each support keeps the whole file. */

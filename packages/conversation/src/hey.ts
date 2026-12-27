@@ -113,7 +113,7 @@ export class HeyPascal {
   constructor(
     private readonly deps: Pick<
       Deps,
-      'store' | 'ai' | 'clock' | 'newId' | 'warn' | 'payments' | 'invoiceMailDomain'
+      'store' | 'ai' | 'clock' | 'newId' | 'warn' | 'payments' | 'invoiceMailDomain' | 'walletFile'
     >,
   ) {
     this.wallet = new WalletSkill(deps);
