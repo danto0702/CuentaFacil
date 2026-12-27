@@ -103,6 +103,7 @@ const wompi =
 
 // Voice notes: OpenAI or Groq, both through the OpenAI SDK (Groq's API is compatible).
 const stt = sttSettings(cfg);
+const sttClient = new OpenAI({ apiKey: stt.apiKey, baseURL: stt.baseURL });
 log.info('stt.provider', { provider: cfg.STT_PROVIDER, model: stt.model });
 
 const orchestrator = new Orchestrator({
@@ -113,7 +114,7 @@ const orchestrator = new Orchestrator({
     (doc) => docxToPdf(doc),
   ),
   // Long recordings are cut into 10-minute pieces before transcription (ADR-074).
-  stt: new ChunkedSTT(new OpenAISTT(new OpenAI({ apiKey: stt.apiKey, baseURL: stt.baseURL }), stt.model)),
+  stt: new ChunkedSTT(new OpenAISTT(sttClient, stt.model)),
   clock,
   generator: new AccountGenerator({ store, clock, templates: new StorageTemplateProvider(sb) }),
   newId: turnId,
@@ -570,6 +571,11 @@ async function loop(): Promise<void> {
     (d.ok ? log.info : log.error)('wompi.keys', { ...d, problems: d.problems.join('; ') });
   }
   void whatsappDiagnostic();
+  // A key that stopped working shows here, not in someone's voice note.
+  void sttClient.models
+    .list()
+    .then(() => log.info('stt.key', { ok: true }))
+    .catch((e) => alertLog.error('stt.key_failed', { error: String(e) }));
   let nextRegistryCheck = 0;
   let nextAllyCheck = 0;
   let nextReminderCheck = 0;

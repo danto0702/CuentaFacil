@@ -38,6 +38,7 @@ export interface AlertDeps {
 export const FAILURE_KINDS: Record<string, string> = {
   inbound: 'Mensajes no procesados',
   'stt.failed': 'Notas de voz sin transcribir',
+  'stt.key_failed': 'La clave para transcribir notas de voz no funciona',
   'message.send_failed': 'Respuestas no enviadas',
   'deliver.send_failed': 'Avisos no enviados',
   'deliver.notice_failed': 'Plantillas de aviso no enviadas',

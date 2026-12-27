@@ -990,16 +990,22 @@ export class Orchestrator {
   private async dispatch(turn: Turn, msg: Inbound): Promise<void> {
     if (msg.kind === 'audio' && msg.media) {
       let transcript = '';
+      let refused = false;
       try {
         transcript = await this.deps.stt.transcribe(msg.media.data, msg.media.mime);
       } catch (e) {
         // No credits, provider down…: say so instead of failing the whole message.
         this.deps.warn?.('stt.failed', { userId: turn.user.id, error: String(e) });
+        // The key does not work: sending it again changes nothing.
+        const status = (e as { status?: number }).status;
+        refused = status === 401 || status === 403;
       }
       if (!transcript.trim()) {
         turn.out.push(
           text(
-            '🎙️ No pude escuchar bien tu nota de voz. ¿Me la escribes, o me la envías de nuevo en unos minutos?',
+            refused
+              ? '🎙️ Por ahora no puedo escuchar notas de voz: es una falla mía, no de tu audio. ¿Me lo escribes?'
+              : '🎙️ No pude escuchar bien tu nota de voz. ¿Me la escribes, o me la envías de nuevo en unos minutos?',
           ),
         );
         return;
