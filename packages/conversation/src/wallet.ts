@@ -23,7 +23,7 @@ import type {
   WalletRecurring,
   WalletTx,
 } from './domain.js';
-import type { Deps, MoneyExtraction, MoneyItem, Outgoing } from './ports.js';
+import type { Deps, MoneyExtraction, MoneyItem, MoneyUpdate, Outgoing, WalletMemory } from './ports.js';
 import { normalize } from './text.js';
 
 /** Same list as wallet_bootstrap in supabase/migrations/20261128000002_wallet.sql. */
@@ -85,11 +85,47 @@ const btns = (t: string, items: { id: string; title: string }[]): Outgoing => ({
 function accountKind(name: string): WalletAccount['kind'] {
   const n = normalize(name);
   if (/nequi|daviplata|movii|dale|rappipay|nu\b/.test(n)) return 'wallet';
+  if (/debito/.test(n)) return 'bank';
   if (/tarjeta|credito|visa|master/.test(n)) return 'credit_card';
   if (/bolsillo|ahorro para/.test(n)) return 'pocket';
   if (/efectivo|billetera|caja/.test(n)) return 'cash';
   return 'bank';
 }
+
+/** «mi cuenta débito de Bancolombia» → «Bancolombia»: a debit card or an account is its bank. */
+export function accountName(said: string): string {
+  let name = said.trim().replace(/\s+/g, ' ');
+  if (!/cr[eé]dito/i.test(name)) {
+    const before = /^(en|con|mi|la|el|una|cuenta|tarjeta|de|del|d[eé]bito|ahorros?|corriente)\s+/i;
+    while (before.test(name)) name = name.replace(before, '');
+    name = name.replace(/\s+(d[eé]bito|ahorros?|corriente)$/i, '');
+  }
+  return (name.charAt(0).toUpperCase() + name.slice(1)).slice(0, 40);
+}
+
+/** What was recorded longer ago is no longer «the last one». */
+const MEMORY_HOURS = 6;
+const MEMORY_TXS = 5;
+
+/** The memory kept in the conversation, or a new one. */
+export function walletMemory(kept: unknown, now: Date): WalletMemory {
+  const m = kept as WalletMemory | undefined;
+  if (m?.at && now.getTime() - new Date(m.at).getTime() < MEMORY_HOURS * 3_600_000) return structuredClone(m);
+  return { at: now.toISOString(), txs: [], unknown: [], drafts: [] };
+}
+
+/** A bare answer to Pascal's question («Nequi», «100 mil»): no need to ask the AI what it is for. */
+const BARE_ANSWER =
+  /^(fue |fueron |eran |en |con |de |por |desde |a |mi )*(efectivo|nequi|daviplata|bancolombia|davivienda|bbva|nu|rappipay|\$? ?[\d.,]+( mil| millon| millones| lucas)?( pesos)?)$/;
+export const answersWallet = (mem: WalletMemory, text: string): boolean =>
+  (mem.drafts.length > 0 || mem.unknown.length > 0) &&
+  BARE_ANSWER.test(
+    normalize(text)
+      .replace(/[¿?¡!]|\.$/g, '')
+      .trim(),
+  );
+
+const ENTERS: WalletKind[] = ['income', 'loan_received', 'repayment_in'];
 
 /** Monday of the week of `d` (ISO dates, Bogotá). */
 function monday(d: IsoDate): IsoDate {
@@ -218,7 +254,7 @@ export class WalletSkill {
     );
   }
 
-  async handle(userId: string, text: string, fromVoice: boolean): Promise<Outgoing[]> {
+  async handle(userId: string, text: string, fromVoice: boolean, mem: WalletMemory): Promise<Outgoing[]> {
     const { store, ai, clock } = this.deps;
     await store.walletBootstrap(userId);
     const [accounts, categories, goals] = await Promise.all([
@@ -226,6 +262,7 @@ export class WalletSkill {
       store.listWalletCategories(userId),
       store.listWalletGoals(userId),
     ]);
+    const recent = await this.recent(userId, mem, accounts, categories);
     let read: MoneyExtraction;
     try {
       read = await ai.extractMoney(text, {
@@ -233,6 +270,7 @@ export class WalletSkill {
         accounts: accounts.map((a) => a.name),
         categories: categories.map((c) => ({ kind: c.kind, name: c.name })),
         goals: goals.map((g) => g.name),
+        recent: recent.map((x) => x.line),
       });
     } catch (e) {
       this.deps.warn?.('wallet.extract_failed', { userId, error: String(e) });
@@ -244,8 +282,18 @@ export class WalletSkill {
     }
     if (read.plan) return [await this.plan(userId, read.plan, categories)];
     if (read.question) return [await this.answer(userId, read.question)];
-    if (!read.items.length) return [this.intro()];
     const out: Outgoing[] = [];
+    if (read.update && recent.length) {
+      const said = read.update.target.flatMap((n) => recent[n - 1] ?? []);
+      for (const x of said.length ? said : recent.slice(0, 1))
+        out.push(...(await this.amend(userId, x.ref, read.update, text, accounts, categories, mem)));
+    } else if (read.items.length) mem.drafts = [];
+    if (!out.length && !read.items.length)
+      return [
+        txt(
+          '🤔 No alcancé a entender ese movimiento. Cuéntame qué fue, cuánto y de dónde salió o a dónde entró la plata. Por ejemplo: «gasté 20 mil en almuerzo con Nequi».',
+        ),
+      ];
     for (const item of read.items)
       out.push(
         ...(await this.record(
@@ -257,8 +305,101 @@ export class WalletSkill {
           categories,
           // With several movements in one message, each one is matched by its own words.
           read.items.length === 1 ? `${item.description} ${text}` : item.description,
+          mem,
         )),
       );
+    return out;
+  }
+
+  /** The last movements, as the AI reads them, to understand a correction or an answer (ADR-088). */
+  async recent(
+    userId: string,
+    mem: WalletMemory,
+    accounts?: WalletAccount[],
+    categories?: WalletCategory[],
+  ): Promise<{ line: string; ref: WalletTx | WalletMemory['drafts'][number] }[]> {
+    const { store } = this.deps;
+    if (!mem.drafts.length && !mem.txs.length) return [];
+    const accs = accounts ?? (await store.listWalletAccounts(userId));
+    const cats = categories ?? (await store.listWalletCategories(userId));
+    const found = await Promise.all(mem.txs.map((id) => store.getWalletTx(id)));
+    const txs = found.filter((t): t is WalletTx => !!t && t.userId === userId && !t.deletedAt);
+    const name = (id: string | null) => accs.find((a) => a.id === id)?.name ?? 'other';
+    return [
+      ...mem.drafts.map((d) => ({
+        line: `UNFINISHED ${d.item.kind} ${d.item.amount ?? ''} «${d.item.description}», missing: ${d.missing}`,
+        ref: d,
+      })),
+      ...txs.map((t) => ({
+        line: `${t.kind} ${t.amount} «${t.description}», category ${cats.find((c) => c.id === t.categoryId)?.name ?? 'none'}, account ${
+          mem.unknown.includes(t.id) ? 'NOT SAID YET, Pascal asked' : name(t.accountId)
+        }${t.toAccountId ? ` to ${name(t.toAccountId)}` : ''}, ${t.occurredOn}`,
+        ref: t,
+      })),
+    ];
+  }
+
+  /** «No fue en efectivo, lo saqué de Bancolombia», «eran 120 mil», «bórralo». */
+  private async amend(
+    userId: string,
+    ref: WalletTx | WalletMemory['drafts'][number],
+    u: MoneyUpdate,
+    text: string,
+    accounts: WalletAccount[],
+    categories: WalletCategory[],
+    mem: WalletMemory,
+  ): Promise<Outgoing[]> {
+    const said = {
+      ...(u.kind ? { kind: u.kind } : {}),
+      ...(u.amount ? { amount: u.amount } : {}),
+      ...(u.account ? { account: u.account } : {}),
+      ...(u.toAccount ? { toAccount: u.toAccount } : {}),
+      ...(u.category ? { category: u.category } : {}),
+      ...(u.counterparty ? { counterparty: u.counterparty } : {}),
+      ...(u.description ? { description: u.description } : {}),
+      ...(u.date ? { date: u.date } : {}),
+    };
+    if (!('id' in ref)) {
+      mem.drafts = mem.drafts.filter((d) => d !== ref);
+      if (u.remove) return [txt('👌 Listo, no lo anoté.')];
+      // «A Nequi»: the only thing missing may come as the account.
+      if (ref.missing === 'toAccount' && !u.toAccount && u.account && ref.item.account) {
+        said.toAccount = u.account;
+        delete said.account;
+      }
+      const item = { ...ref.item, ...said };
+      const from = { source: ref.voice ? ('voice' as const) : ('text' as const) };
+      const words = `${item.description} ${ref.original}`;
+      return this.record(userId, item, ref.original, from, accounts, categories, words, mem);
+    }
+    if (u.remove) return this.onReply(userId, `wal:undo:${ref.id}`, mem);
+    if (!Object.keys(said).length) return [];
+    const item: MoneyItem = {
+      kind: ref.kind,
+      amount: ref.amount,
+      account: null,
+      toAccount: accounts.find((a) => a.id === ref.toAccountId)?.name ?? null,
+      category: categories.find((c) => c.id === ref.categoryId)?.name ?? null,
+      counterparty: null,
+      description: ref.description,
+      date: ref.occurredOn,
+      ...said,
+    };
+    const out = await this.record(
+      userId,
+      item,
+      text,
+      { source: ref.source, id: ref.id, keep: ref },
+      accounts,
+      categories,
+      item.description,
+      mem,
+    );
+    // Learn, as with «Cambiar»: the same words go to the same category next time.
+    const category = categories.find((c) => normalize(c.name) === normalize(u.category ?? ''));
+    const pattern = normalize(item.description).trim();
+    if (category && pattern.length >= 3 && pattern.length <= 60)
+      await this.deps.store.saveCategoryRule(userId, pattern, category.id);
     return out;
   }
 
@@ -270,6 +411,7 @@ export class WalletSkill {
     userId: string,
     file: { data: Buffer; mime: string; caption: string | null },
     contractor: boolean,
+    mem: WalletMemory,
   ): Promise<Outgoing[] | null> {
     const { store, ai, clock } = this.deps;
     await store.walletBootstrap(userId);
@@ -295,11 +437,11 @@ export class WalletSkill {
           `🧾 Vi el recibo${reading.merchant ? ` de *${reading.merchant}*` : ''}, pero no alcancé a leer el total en pesos. Envíame una foto más cerca y con buena luz, o escríbemelo: «gasté 45 mil en ${reading.description || 'mercado'}».`,
         ),
       ];
-    return this.saveReceipt(userId, reading, file, accounts, categories, [], contractor);
+    return this.saveReceipt(userId, reading, file, accounts, categories, [], contractor, mem);
   }
 
   /** The XML or ZIP of electronic invoices (ADR-085). Null when it holds none. */
-  async invoices(userId: string, data: Buffer): Promise<Outgoing[] | null> {
+  async invoices(userId: string, data: Buffer, mem: WalletMemory): Promise<Outgoing[] | null> {
     const { store, ai } = this.deps;
     await store.walletBootstrap(userId);
     const [accounts, categories, user] = await Promise.all([
@@ -314,7 +456,7 @@ export class WalletSkill {
     if (!found.length) return null;
     const out: Outgoing[] = [];
     for (const f of found.slice(0, MAX_INVOICES))
-      out.push(...(await this.invoice(userId, f, user.docNumber, accounts, categories)));
+      out.push(...(await this.invoice(userId, f, user.docNumber, accounts, categories, mem)));
     if (found.length > MAX_INVOICES)
       out.push(
         txt(
@@ -330,6 +472,7 @@ export class WalletSkill {
     docNumber: string,
     accounts: WalletAccount[],
     categories: WalletCategory[],
+    mem: WalletMemory,
   ): Promise<Outgoing[]> {
     const who = `${f.reading.merchant ? ` de *${f.reading.merchant}*` : ''}${f.reading.number ? ` (${f.reading.number})` : ''}`;
     if (f.creditNote)
@@ -364,7 +507,7 @@ export class WalletSkill {
             `⏳ Es a crédito y vence el ${shortDate(f.dueDate)}. Si todavía no ${mine ? 'te la pagan' : 'la pagas'}, toca *Deshacer* y envíamela ese día.`,
           ]
         : [];
-    return this.saveReceipt(userId, reading, f, accounts, categories, notes, false);
+    return this.saveReceipt(userId, reading, f, accounts, categories, notes, false, mem);
   }
 
   private async saveReceipt(
@@ -375,6 +518,7 @@ export class WalletSkill {
     categories: WalletCategory[],
     notes: string[],
     contractor: boolean,
+    mem: WalletMemory,
   ): Promise<Outgoing[]> {
     const { store, clock } = this.deps;
     const today = clock.today();
@@ -410,7 +554,7 @@ export class WalletSkill {
       ];
     }
     const txId = this.deps.newId();
-    const out = await this.recordReceipt(userId, reading, txId, accounts, categories, notes, contractor);
+    const out = await this.recordReceipt(userId, reading, txId, accounts, categories, notes, contractor, mem);
     try {
       await store.saveWalletReceipt({ ...receipt, txId }, file.data);
     } catch (e) {
@@ -432,6 +576,7 @@ export class WalletSkill {
     categories: WalletCategory[],
     notes: string[],
     contractor: boolean,
+    mem: WalletMemory,
   ): Promise<Outgoing[]> {
     const description = reading.description || reading.merchant || '';
     const said = `${description} ${reading.merchant ?? ''}`;
@@ -452,11 +597,12 @@ export class WalletSkill {
       accounts,
       categories,
       said,
+      mem,
     );
   }
 
   /** «Es otro gasto»: the receipt leaves the movement it was joined to and gets its own. */
-  private async splitReceipt(userId: string, receipt: WalletReceipt): Promise<Outgoing[]> {
+  private async splitReceipt(userId: string, receipt: WalletReceipt, mem: WalletMemory): Promise<Outgoing[]> {
     const { store } = this.deps;
     const joined = await store.getWalletTx(receipt.txId);
     if (joined?.source === 'receipt') return [txt(`Listo, ya quedó aparte: ${this.oneLine(joined)}.`)];
@@ -465,7 +611,7 @@ export class WalletSkill {
       store.listWalletCategories(userId),
     ]);
     const txId = this.deps.newId();
-    const out = await this.recordReceipt(userId, receipt.reading, txId, accounts, categories, [], false);
+    const out = await this.recordReceipt(userId, receipt.reading, txId, accounts, categories, [], false, mem);
     await store.moveWalletReceipt(userId, receipt.id, txId);
     return out;
   }
@@ -490,48 +636,78 @@ export class WalletSkill {
       id?: string;
       notes?: string[];
       action?: { id: string; title: string };
+      /** The movement being corrected: what the person did not mention stays. */
+      keep?: WalletTx;
     },
     accounts: WalletAccount[],
     categories: WalletCategory[],
     said: string,
+    mem: WalletMemory,
   ): Promise<Outgoing[]> {
     const { store, clock } = this.deps;
+    const { keep } = from;
+    // Something it cannot be recorded without: ask, and keep the rest for the next message.
+    const wait = (missing: string, question: string): Outgoing[] => {
+      mem.at = clock.now().toISOString();
+      if (!keep)
+        mem.drafts = [...mem.drafts, { item, missing, original, voice: from.source === 'voice' }].slice(-3);
+      return [txt(question)];
+    };
+    const about = item.description ? ` lo de «${item.description}»` : '';
+    const enters = ENTERS.includes(item.kind);
     const amount = item.amount ?? null;
     if (!amount || amount <= 0 || !Number.isInteger(amount))
-      return [
-        txt(
-          `No entendí el valor${item.description ? ` de «${item.description}»` : ''}. Dímelo con el monto, por ejemplo: «gasté 2000 en un helado».`,
-        ),
-      ];
+      return wait(
+        'amount',
+        about ? `¿Cuánto fue${about}?` : enters ? '¿Cuánto te entró?' : '¿Cuánto fue? Dime el valor.',
+      );
+    const loan = LOANS.includes(item.kind);
+    const who = item.counterparty?.trim() || null;
+    const sameWho = loan && !who ? (keep?.counterpartyId ?? null) : null;
+    if (loan && !who && !sameWho)
+      return wait(
+        'counterparty',
+        item.kind === 'loan_received' || item.kind === 'repayment_in' ? '¿Quién te la dio?' : '¿A quién?',
+      );
+    if (item.kind === 'transfer') {
+      if (!item.toAccount) return wait('toAccount', '¿A qué cuenta pasaste la plata?');
+      if (!item.account && !keep) return wait('account', '¿De qué cuenta salió la plata?');
+    }
     const notes: string[] = [...(from.notes ?? [])];
-    const account = (await this.account(userId, item.account, accounts, notes))!;
+    const kept = accounts.find((a) => a.id === keep?.accountId);
+    let account = item.account || !kept ? (await this.account(userId, item.account, accounts, notes))! : kept;
     const toAccount =
       item.kind === 'transfer' ? await this.account(userId, item.toAccount, accounts, notes, false) : null;
-    if (item.kind === 'transfer' && (!toAccount || toAccount.id === account.id))
-      return [txt('¿A qué cuenta pasaste la plata? Dímelo así: «pasé 100 mil de Efectivo a Nequi».')];
+    if (toAccount && toAccount.id === account.id) {
+      item = { ...item, toAccount: null };
+      return wait('toAccount', `Esa plata ya estaba en *${account.name}*. ¿A qué otra cuenta la pasaste?`);
+    }
 
     const today = clock.today();
     const bill =
-      item.kind === 'expense' ? matchRecurring(said, await store.walletUpcoming(userId), today) : null;
+      item.kind === 'expense' && !keep
+        ? matchRecurring(said, await store.walletUpcoming(userId), today)
+        : null;
+    const billAccount = item.account ? null : accounts.find((a) => a.id === bill?.accountId);
+    if (billAccount) account = billAccount;
+    const accountKnown = !!item.account || !!billAccount || (!!keep && !mem.unknown.includes(keep.id));
+    let vague = false;
     let category: WalletCategory | null = null;
     if (item.kind === 'expense' || item.kind === 'income') {
       // Rules are saved normalized (no accents, lower case), so the text is compared the same way.
-      const ruled = await store.matchCategoryRule(userId, normalize(original));
+      const ruled = keep ? null : await store.matchCategoryRule(userId, normalize(original));
       category =
         categories.find((c) => c.id === ruled) ??
         categories.find((c) => bill && c.id === bill.categoryId) ??
         categories.find(
           (c) => c.kind === item.kind && normalize(c.name) === normalize(item.category ?? ''),
         ) ??
-        categories.find((c) => c.kind === item.kind && c.name.startsWith('Otros')) ??
         null;
+      vague = !category;
+      category ??= categories.find((c) => c.kind === item.kind && c.name.startsWith('Otros')) ?? null;
     }
-    let counterpartyId: string | null = null;
-    const who = item.counterparty?.trim() || null;
-    if (LOANS.includes(item.kind)) {
-      if (!who) return [txt('¿A quién? Dímelo con el nombre, por ejemplo: «le presté 50 mil a Pedro».')];
-      counterpartyId = await store.counterpartyId(userId, who);
-    }
+    const counterpartyId = loan ? (sameWho ?? (await store.counterpartyId(userId, who!))) : null;
+    const person = who ?? (await store.walletLoans(userId)).find((l) => l.counterpartyId === sameWho)?.name;
     const tx: WalletTx = {
       id: from.id ?? this.deps.newId(),
       userId,
@@ -545,46 +721,81 @@ export class WalletSkill {
       occurredOn: item.date && item.date <= today ? item.date : today,
       source: from.source,
       ...(bill ? { recurringId: bill.id, recurringDue: bill.nextDue } : {}),
+      ...(keep?.recurringId && item.kind === 'expense'
+        ? { recurringId: keep.recurringId, recurringDue: keep.recurringDue ?? null }
+        : {}),
     };
     await store.saveWalletTx(tx);
+    mem.at = clock.now().toISOString();
+    mem.txs = [tx.id, ...mem.txs.filter((x) => x !== tx.id)].slice(0, MEMORY_TXS);
+    mem.unknown = [...mem.unknown.filter((x) => x !== tx.id && mem.txs.includes(x))];
+    if (!accountKnown) mem.unknown.push(tx.id);
     if (bill) {
       const next = (await store.walletUpcoming(userId)).find((r) => r.id === bill.id);
       notes.push(
         `📌 Marqué *${bill.name}* como pagado.${next ? ` El próximo es el ${shortDate(next.nextDue)}.` : ''}`,
       );
     }
-    notes.push(...(await this.limits(userId, tx, category)));
+    // A limit already announced is not announced again when only the account changes.
+    if (!keep || keep.amount !== tx.amount || keep.categoryId !== tx.categoryId || keep.kind !== tx.kind)
+      notes.push(...(await this.limits(userId, tx, category)));
 
     const when = tx.occurredOn === today ? 'hoy' : shortDate(tx.occurredOn);
     const what = tx.description ? `\n${tx.description} · ${when}` : `\n${when}`;
+    const head = keep ? '✏️ Corregido:' : '✅';
+    const place = accountKnown ? ` · ${account.name}` : '';
     let line: string;
     if (tx.kind === 'transfer')
-      line = `✅ ${LABEL.transfer} ${formatCOP(amount)} de ${account.name} a ${toAccount!.name}`;
-    else if (LOANS.includes(tx.kind)) {
-      const loan = (await store.walletLoans(userId)).find((l) => l.counterpartyId === counterpartyId);
-      const pending = loan
-        ? loan.owedToMe > 0
-          ? `\n${who} te debe ${formatCOP(loan.owedToMe)}.`
-          : loan.iOwe > 0
-            ? `\nLe debes ${formatCOP(loan.iOwe)} a ${who}.`
-            : `\n${who} y tú quedaron a paz y salvo. 🙌`
-        : `\n${who} y tú quedaron a paz y salvo. 🙌`;
+      line = `${head} ${LABEL.transfer} ${formatCOP(amount)} de ${account.name} a ${toAccount!.name}`;
+    else if (loan) {
+      const debt = (await store.walletLoans(userId)).find((l) => l.counterpartyId === counterpartyId);
+      const name = person ?? debt?.name ?? 'Esa persona';
+      const pending = debt
+        ? debt.owedToMe > 0
+          ? `\n${name} te debe ${formatCOP(debt.owedToMe)}.`
+          : debt.iOwe > 0
+            ? `\nLe debes ${formatCOP(debt.iOwe)} a ${name}.`
+            : `\n${name} y tú quedaron a paz y salvo. 🙌`
+        : `\n${name} y tú quedaron a paz y salvo. 🙌`;
       const verb =
         tx.kind === 'loan_given' || tx.kind === 'repayment_out'
-          ? `${LABEL[tx.kind]} a *${who}*`
-          : `*${who}* ${LABEL[tx.kind].toLowerCase()}`;
-      line = `✅ ${verb} ${formatCOP(amount)} · ${account.name}${pending}`;
+          ? `${LABEL[tx.kind]} a *${name}*`
+          : `*${name}* ${LABEL[tx.kind].toLowerCase()}`;
+      line = `${head} ${verb} ${formatCOP(amount)}${place}${pending}`;
     } else
-      line = `✅ ${LABEL[tx.kind]} ${formatCOP(amount)} · ${category ? `${category.icon} ${category.name}` : 'Sin categoría'} · ${account.name}`;
+      line = `${head} ${LABEL[tx.kind]} ${formatCOP(amount)} · ${category ? `${category.icon} ${category.name}` : 'Sin categoría'}${place}`;
 
-    const actions = [
-      { id: `wal:chg:${tx.id}`, title: 'Cambiar' },
-      { id: `wal:undo:${tx.id}`, title: 'Deshacer' },
-    ];
+    // What the person did not say is asked, never supposed in silence (ADR-088).
+    const ask: string[] = [];
+    if (vague && !tx.description)
+      ask.push(tx.kind === 'income' ? '¿De qué fue ese ingreso?' : '¿En qué lo gastaste?');
+    else if (vague) ask.push('¿En qué categoría lo pongo?');
+    if (!accountKnown)
+      ask.push(
+        `${enters ? '¿A dónde entró la plata?' : '¿De dónde salió la plata?'} Por ahora quedó en *${account.name}*: escríbeme el banco, la app o la tarjeta, o escoge aquí.`,
+      );
+
+    const actions: { id: string; title: string }[] = [];
+    if (tx.kind === 'loan_given') actions.push({ id: `wal:ask:${tx.id}`, title: 'Mensaje para cobrar' });
+    if (!accountKnown)
+      actions.push(...accounts.slice(0, 6).map((a) => ({ id: `wal:acc:${tx.id}:${a.id}`, title: a.name })));
+    if (accountKnown || !loan)
+      actions.push({
+        id: `wal:chg:${tx.id}`,
+        title: accountKnown ? 'Cambiar' : 'Cambiar categoría',
+      });
+    actions.push({ id: `wal:undo:${tx.id}`, title: 'Deshacer' });
     if (from.action) actions.push(from.action);
-    if (tx.kind === 'loan_given') actions.unshift({ id: `wal:ask:${tx.id}`, title: 'Mensaje para cobrar' });
-    const extra = notes.length ? `\n\n${notes.join('\n')}` : '';
-    return [btns(`${line}${what}${extra}`, actions)];
+    const body = [`${line}${what}`, notes.join('\n'), ask.join(' ')].filter(Boolean).join('\n\n');
+    if (actions.length <= 3 && actions.every((x) => x.title.length <= 20)) return [btns(body, actions)];
+    return [
+      {
+        type: 'list',
+        text: body,
+        button: accountKnown ? 'Ver opciones' : 'Escoger',
+        rows: actions.map((x) => ({ id: x.id, title: x.title.slice(0, 24) })),
+      },
+    ];
   }
 
   /** What to say when this expense takes the person past 80 % or 100 % of a limit (only when crossing it). */
@@ -785,7 +996,13 @@ export class WalletSkill {
   }
 
   /** Buttons of a reminder or of a new recurring payment. */
-  private async onBill(userId: string, action: string, id: string, due: string): Promise<Outgoing[]> {
+  private async onBill(
+    userId: string,
+    action: string,
+    id: string,
+    due: string,
+    mem: WalletMemory,
+  ): Promise<Outgoing[]> {
     const { store, clock } = this.deps;
     const bill = (await store.walletUpcoming(userId)).find((r) => r.id === id);
     if (!bill) return [txt('Ese pago fijo ya no está en tu lista.')];
@@ -827,6 +1044,7 @@ export class WalletSkill {
       accounts,
       categories,
       bill.name,
+      mem,
     );
   }
 
@@ -838,15 +1056,13 @@ export class WalletSkill {
     notes: string[],
     fallback = true,
   ): Promise<WalletAccount | null> {
-    const wanted = name?.trim();
+    const wanted = accountName(name ?? '');
     if (!wanted) return fallback ? (accounts.find((a) => a.isDefault) ?? accounts[0] ?? null) : null;
-    const found = accounts.find((a) => normalize(a.name) === normalize(wanted));
-    if (found) return found;
-    const created = await this.deps.store.createWalletAccount(
-      userId,
-      wanted.slice(0, 40),
-      accountKind(wanted),
+    const found = accounts.find((a) =>
+      [a.name, accountName(a.name)].some((n) => normalize(n) === normalize(wanted)),
     );
+    if (found) return found;
+    const created = await this.deps.store.createWalletAccount(userId, wanted, accountKind(wanted));
     accounts.push(created);
     notes.push(`🆕 Creé la cuenta *${created.name}*.`);
     return created;
@@ -943,7 +1159,7 @@ export class WalletSkill {
   }
 
   /** Buttons and list rows of Wallet messages (`wal:*`). */
-  async onReply(userId: string, replyId: string): Promise<Outgoing[]> {
+  async onReply(userId: string, replyId: string, mem: WalletMemory): Promise<Outgoing[]> {
     const { store } = this.deps;
     const [, action, txId, other, value] = replyId.split(':');
     if (action === 'mail') return this.mailbox(userId);
@@ -967,7 +1183,7 @@ export class WalletSkill {
           txt(`🗑️ Borré ${receipt.reading.xml ? 'la factura' : 'la foto'}. El movimiento sigue anotado.`),
         ];
       }
-      return this.splitReceipt(userId, receipt);
+      return this.splitReceipt(userId, receipt, mem);
     }
     if (action === 'gundo')
       return [
@@ -995,11 +1211,16 @@ export class WalletSkill {
       return [await this.moveGoal(userId, goal, other, amount)];
     }
     if (action === 'paid' || action === 'skip' || action === 'stop')
-      return this.onBill(userId, action, txId ?? '', other ?? '');
+      return this.onBill(userId, action, txId ?? '', other ?? '', mem);
     const tx = txId ? await store.getWalletTx(txId) : null;
     if (!tx || tx.userId !== userId || tx.deletedAt)
       return [txt('Ese movimiento ya no está. Escribe *wallet* para ver qué puedes hacer.')];
+    // The movement they are touching is the one «no, fue con Nequi» will be about.
+    mem.at = this.deps.clock.now().toISOString();
+    mem.txs = [tx.id, ...mem.txs.filter((x) => x !== tx.id)].slice(0, MEMORY_TXS);
     if (action === 'undo') {
+      mem.txs = mem.txs.filter((x) => x !== tx.id);
+      mem.unknown = mem.unknown.filter((x) => x !== tx.id);
       const receipt = await store.walletReceiptOf(userId, tx.id);
       if (receipt) await store.deleteWalletReceipt(userId, receipt.id);
       await store.deleteWalletTx(tx.id);
@@ -1055,6 +1276,8 @@ export class WalletSkill {
     if (action === 'acc' && other) {
       const acc = (await store.listWalletAccounts(userId)).find((a) => a.id === other);
       if (!acc) return [txt('No encontré esa cuenta.')];
+      mem.unknown = mem.unknown.filter((x) => x !== tx.id);
+      if (acc.id === tx.accountId) return [txt(`✅ Listo, queda en *${acc.name}*.`)];
       await store.saveWalletTx({ ...tx, accountId: acc.id });
       return [txt(`✅ Lo pasé a la cuenta *${acc.name}*.`)];
     }
@@ -1066,9 +1289,9 @@ export class WalletSkill {
     return [
       {
         type: 'list',
-        text: '¿De qué cuenta salió o a cuál entró?',
+        text: '¿De qué cuenta salió o a cuál entró? Si no está aquí, escríbeme cuál es.',
         button: 'Ver cuentas',
-        rows: accs.slice(0, 10).map((a) => ({ id: `wal:acc:${tx.id}:${a.id}`, title: a.name })),
+        rows: accs.slice(0, 10).map((a) => ({ id: `wal:acc:${tx.id}:${a.id}`, title: a.name.slice(0, 24) })),
       },
     ];
   }

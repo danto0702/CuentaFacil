@@ -150,9 +150,36 @@ export interface MoneyItem {
   date: IsoDate | null;
 }
 
+/** What a message corrects or completes of the last movements (ADR-088); null fields stay as they were. */
+export interface MoneyUpdate {
+  /** Numbers of the recent lines it is about (from 1); empty means the last one. */
+  target: number[];
+  remove: boolean;
+  kind: WalletKind | null;
+  amount: number | null;
+  account: string | null;
+  toAccount: string | null;
+  category: string | null;
+  counterparty: string | null;
+  description: string | null;
+  date: IsoDate | null;
+}
+
+/** What Wallet remembers between messages (ADR-088), in the conversation context. */
+export interface WalletMemory {
+  at: string;
+  /** Last movements recorded, newest first. */
+  txs: string[];
+  /** Those whose account the person has not said: it was supposed. */
+  unknown: string[];
+  /** Movements waiting for something they cannot be recorded without. */
+  drafts: { item: MoneyItem; missing: string; original: string; voice: boolean }[];
+}
+
 /** What a Wallet message asks: movements to record, or a question about the money. */
 export interface MoneyExtraction {
   items: MoneyItem[];
+  update?: MoneyUpdate | null;
   question: {
     kind: 'balance' | 'loans' | 'spending' | 'income' | 'budgets' | 'bills' | 'goals';
     category: string | null;
@@ -220,10 +247,12 @@ export interface AI {
       accounts: string[];
       categories: { kind: 'expense' | 'income'; name: string }[];
       goals?: string[];
+      /** The last movements and what is still missing, to understand «no, fue con Nequi». */
+      recent?: string[];
     },
   ): Promise<MoneyExtraction>;
   /** Hey Pascal (ADR-075): which skills a free-text message is about (cheapest model). */
-  routeMessage(text: string, ctx: { contractor: boolean }): Promise<RouteResult>;
+  routeMessage(text: string, ctx: { contractor: boolean; recent?: string[] }): Promise<RouteResult>;
   classifyNote(text: string, obligations: Obligation[]): Promise<ClassifyResult>;
   /** Must only use facts present in the notes; returns needs_input when there is nothing to say. */
   draftObligation(obligation: Obligation, notes: Note[], style?: WritingStyle | null): Promise<DraftResult>;

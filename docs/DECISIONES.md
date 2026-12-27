@@ -696,3 +696,13 @@
   - **Pregunta solo si hay duda** entre finanzas y contrato (confianza menor de 0,6). El mensaje se guarda y no hay que repetirlo.
   - **«Hola» y «menú»** muestran todo Pascal a quien tenga Hey Pascal. «CuentaFacil» abre su menú de siempre. «Ayuda» sigue siendo la de CuentaFacil para contratistas.
 - **Consecuencias:** no cambia la base de datos ni a quien no tiene Hey Pascal. En medio de un paso de CuentaFacil, el mensaje sigue siendo la respuesta a ese paso.
+
+## ADR-088 — Wallet conversa: pregunta lo que falta y entiende correcciones (2026-12-26)
+
+- **Contexto:** Wallet leía cada mensaje aislado. «No fue en efectivo, lo saqué de Bancolombia» recibía el texto de ayuda, y sin cuenta suponía «Efectivo» en silencio. El dueño pidió un chat natural que siempre capte cuánto, la categoría y de dónde salió o a dónde entró la plata.
+- **Decisión:**
+  - **Memoria corta** en el contexto de la conversación (6 horas): los ids de los últimos 5 movimientos, cuáles no tienen cuenta dicha y lo que quedó a medias.
+  - **Una corrección cambia el mismo movimiento** (valor, cuenta, categoría, fecha, persona o tipo) o lo borra. Lo que no se menciona queda igual. Corregir la categoría enseña una regla, como «Cambiar».
+  - **Lo que falta se pregunta.** Sin valor, sin persona en un préstamo o sin cuentas en un traspaso, no se anota hasta tener la respuesta. Sin cuenta o categoría, se anota para no perderlo y se pregunta; mientras tanto queda en la cuenta principal, y Pascal lo dice.
+  - **Cuentas por su banco:** una tarjeta débito o cuenta de ahorros es «Bancolombia»; la de crédito va aparte.
+- **Consecuencias:** no cambia la base de datos ni aumenta el número de llamadas a la IA. Las facturas por correo preguntan con botones, pero no entran en la memoria del chat.

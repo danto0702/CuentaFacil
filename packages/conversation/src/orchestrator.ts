@@ -35,10 +35,19 @@ import { contractSupportTypes, GOAL_ALERT, goalLine, periodGoals } from './goals
 import { HEY_SETUP_FREE, HeyPascal, waiveSetupsForHey } from './hey.js';
 import { type Command, forcedNote, isNoteRequest, matchCommand, matchMonthRequest } from './intents.js';
 import { type NoteSuspicion, PHOTO_RECORD_PREFIX, suspectNote } from './note-check.js';
-import type { Deps, Inbound, ListRow, MessageIntent, MessageIntentKind, Outgoing } from './ports.js';
+import type {
+  Deps,
+  Inbound,
+  ListRow,
+  MessageIntent,
+  MessageIntentKind,
+  Outgoing,
+  WalletMemory,
+} from './ports.js';
 import { isWordMime, POLICY_VERSION, SETUP_FLOW, SetupFlow, TERMS_VERSION } from './setup.js';
 import { DISCARDED, learnWritingStyle, PREVIOUS_REPORT, STYLE_UPLOAD_TEXT } from './style.js';
 import { type ActivityWhen, clip, MONTHS, normalize, parseActivityDate, parseActivityWhen } from './text.js';
+import { walletMemory } from './wallet.js';
 
 const MAX_BUTTONS = 3;
 const MAX_ROWS = 10;
@@ -57,6 +66,7 @@ const STICKY_KEYS = [
   'loopCount',
   'lastOut',
   'profileAskedOn',
+  'wallet',
 ] as const;
 /** Transfer receipts among the supports, and the request the owner sees while one waits (ADR-055). */
 export const PAYMENT_RECEIPT = 'COMPROBANTE_PAGO';
@@ -890,6 +900,11 @@ export class Orchestrator {
     return true;
   }
 
+  /** What Wallet remembers of the last movements (ADR-088). */
+  private walletMemory(turn: Turn): WalletMemory {
+    return walletMemory(turn.state.context.wallet, this.deps.clock.now());
+  }
+
   private idle(userId: string): ConversationState {
     return { userId, flow: 'idle', step: 'start', context: {}, updatedAt: new Date(0).toISOString() };
   }
@@ -1141,7 +1156,9 @@ export class Orchestrator {
         );
       }
       if (msg.replyId === 'hey:to:wallet' && !this.forOther(turn)) {
-        turn.out.push(...(await this.hey.toWallet(turn.user.id, waiting.text, waiting.fromVoice)));
+        const memory = this.walletMemory(turn);
+        turn.out.push(...(await this.hey.toWallet(turn.user.id, waiting.text, waiting.fromVoice, memory)));
+        turn.state.context = { ...turn.state.context, wallet: memory };
         return;
       }
       turn.skipHey = true;
@@ -1157,7 +1174,9 @@ export class Orchestrator {
       !turn.skipHey &&
       (msg.kind === 'text' || msg.replyId?.startsWith('hey:') || msg.replyId?.startsWith('wal:'))
     ) {
+      const memory = this.walletMemory(turn);
       const hey = await this.hey.route({
+        memory,
         userId: actorOf(turn).id,
         text: msg.kind === 'text' ? (msg.text ?? null) : null,
         replyId: msg.replyId ?? null,
@@ -1176,6 +1195,7 @@ export class Orchestrator {
       if (hey.handled) {
         turn.out.push(...hey.out);
         turn.personal = !hey.photo;
+        turn.state.context = { ...turn.state.context, wallet: memory };
         if (hey.ask !== undefined)
           turn.state.context = {
             ...turn.state.context,
@@ -1199,7 +1219,9 @@ export class Orchestrator {
       }
     }
     if ((msg.kind === 'image' || msg.kind === 'document') && msg.media && turn.state.flow === 'idle') {
+      const memory = this.walletMemory(turn);
       const hey = await this.hey.file({
+        memory,
         userId: turn.user.id,
         data: msg.media.data,
         mime: msg.media.mime,
@@ -1207,6 +1229,7 @@ export class Orchestrator {
         forOther: this.forOther(turn),
       });
       if (hey.handled) {
+        turn.state.context = { ...turn.state.context, wallet: memory };
         turn.out.push(...hey.out);
         return;
       }

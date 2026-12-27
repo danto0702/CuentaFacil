@@ -2,9 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { InvoiceReading, ReceiptReading } from '../src/domain.js';
 import { FakeAI } from '../src/fakes.js';
 import type { Outgoing } from '../src/ports.js';
+import { accountName } from '../src/wallet.js';
 import { harness, show } from './harness.js';
 
 const PHONE = '+573009998855';
+/** The account is asked, not supposed (owner, 2026-12-26, ADR-088): these tests expected « · Efectivo». */
+const WHERE =
+  '¿De dónde salió la plata? Por ahora quedó en *Efectivo*: escríbeme el banco, la app o la tarjeta, o escoge aquí.';
 
 /** A new person with Hey Pascal on, the data policy accepted and the 7-day trial started. */
 async function withTrial() {
@@ -35,7 +39,9 @@ describe('Pascal Wallet in the chat (ADR-077)', () => {
   it('records an expense said in a sentence and lets the person undo it', async () => {
     const { h, user } = await withTrial();
     const out = await h.say('Hey Pascal, gasté 2000 pesos en un helado');
-    expect(show(out)[0]).toBe('✅ Gasto $ 2.000 · 🍽️ Comida · Efectivo\nhelado · hoy [Cambiar] [Deshacer]');
+    expect(show(out)[0]).toBe(
+      `✅ Gasto $ 2.000 · 🍽️ Comida\nhelado · hoy\n\n${WHERE} [Efectivo] [Cambiar categoría] [Deshacer]`,
+    );
     expect((await h.store.walletBalances(user.id))[0]).toMatchObject({ name: 'Efectivo', balance: -2_000 });
 
     const undone = show(await h.press(button(out, 'wal:undo:')));
@@ -47,7 +53,7 @@ describe('Pascal Wallet in the chat (ADR-077)', () => {
     const { h, user } = await withTrial();
     const out = show(await h.audio('Me pagaron de mi trabajo cuatro millones de pesos'));
     expect(out[0]).toMatch(/^🎙️ Te entendí/);
-    expect(out[1]).toMatch(/^✅ Ingreso \$ 4\.000\.000 · 💼 Salario · Efectivo/);
+    expect(out[1]).toMatch(/^✅ Ingreso \$ 4\.000\.000 · 💼 Salario\n[\s\S]*¿A dónde entró la plata\?/);
     const tx = h.store.data.wallet!.txs.find((t) => t.userId === user.id)!;
     expect(tx).toMatchObject({ kind: 'income', amount: 4_000_000, source: 'voice' });
   });
@@ -55,9 +61,7 @@ describe('Pascal Wallet in the chat (ADR-077)', () => {
   it('a loan: says what the person owes, gives a message to forward, and counts what they pay back', async () => {
     const { h } = await withTrial();
     const out = await h.say('Hey Pascal, le presté cincuenta mil pesos a Pedro');
-    expect(show(out)[0]).toMatch(
-      /^✅ Le prestaste a \*Pedro\* \$ 50\.000 · Efectivo\nPedro te debe \$ 50\.000\./,
-    );
+    expect(show(out)[0]).toMatch(/^✅ Le prestaste a \*Pedro\* \$ 50\.000\nPedro te debe \$ 50\.000\./);
     expect(show(out)[0]).toContain('[Mensaje para cobrar]');
 
     const msg = show(await h.press(button(out, 'wal:ask:')));
@@ -67,7 +71,7 @@ describe('Pascal Wallet in the chat (ADR-077)', () => {
     );
 
     expect(show(await h.say('Pedro me pagó 20 mil'))[0]).toMatch(
-      /^✅ \*Pedro\* te pagó \$ 20\.000 · Efectivo\nPedro te debe \$ 30\.000\./,
+      /^✅ \*Pedro\* te pagó \$ 20\.000\nPedro te debe \$ 30\.000\./,
     );
     expect(show(await h.say('¿cuánto me debe Pedro?'))[0]).toBe('🤝 Te deben:\n• Pedro: $ 30.000');
   });
@@ -75,7 +79,9 @@ describe('Pascal Wallet in the chat (ADR-077)', () => {
   it('«Cambiar» moves it to another category and learns it for next time', async () => {
     const { h } = await withTrial();
     const out = await h.say('gasté 30 mil en la peluquería');
-    expect(show(out)[0]).toMatch(/^✅ Gasto \$ 30\.000 · • Otros gastos · Efectivo/);
+    expect(show(out)[0]).toMatch(
+      /^✅ Gasto \$ 30\.000 · • Otros gastos\n[\s\S]*¿En qué categoría lo pongo\? ¿De dónde/,
+    );
     const list = await h.press(button(out, 'wal:chg:'));
     expect(show(list)[0]).toMatch(
       /^¿En qué categoría va «peluqueria»\?|^¿En qué categoría va «peluquería»\?/,
@@ -85,7 +91,7 @@ describe('Pascal Wallet in the chat (ADR-077)', () => {
       /^✅ Lo pasé a 🩺 \*Salud\*\. La próxima vez que me digas «peluquer/,
     );
     expect(show(await h.say('gasté 25 mil en la peluquería'))[0]).toMatch(
-      /^✅ Gasto \$ 25\.000 · 🩺 Salud · Efectivo/,
+      /^✅ Gasto \$ 25\.000 · 🩺 Salud\n/,
     );
   });
 
@@ -122,6 +128,76 @@ describe('Pascal Wallet in the chat (ADR-077)', () => {
     expect(show(await other.press(undo))[0]).toBe(
       'Ese movimiento ya no está. Escribe *wallet* para ver qué puedes hacer.',
     );
+  });
+});
+
+describe('a natural conversation (ADR-088)', () => {
+  const txs = (h: Awaited<ReturnType<typeof withTrial>>['h']) =>
+    h.store.data.wallet!.txs.filter((t) => !t.deletedAt);
+  const accountOf = (h: Awaited<ReturnType<typeof withTrial>>['h'], id: string) =>
+    h.store.data.wallet!.accounts.find((a) => a.id === id);
+
+  it('«no fue en efectivo, lo saqué de mi cuenta débito de Bancolombia» corrects the last one', async () => {
+    const { h } = await withTrial();
+    await h.say('gasté 100 mil en gasolina');
+    const out = show(await h.say('No fue en efectivo, lo saqué de mi cuenta débito de Bancolombia'));
+    expect(out).toEqual([
+      '✏️ Corregido: Gasto $ 100.000 · 🚌 Transporte · Bancolombia\ngasolina · hoy\n\n🆕 Creé la cuenta *Bancolombia*. [Cambiar] [Deshacer]',
+    ]);
+    expect(txs(h)).toHaveLength(1);
+    expect(accountOf(h, txs(h)[0]!.accountId)).toMatchObject({ name: 'Bancolombia', kind: 'bank' });
+    // And again, on the same one: the amount, the day and the category.
+    expect(show(await h.say('eran 120 mil'))[0]).toMatch(/^✏️ Corregido: Gasto \$ 120\.000 .* Bancolombia/);
+    expect(show(await h.say('eso es salud'))[0]).toMatch(/🩺 Salud · Bancolombia/);
+    expect(show(await h.say('bórralo'))[0]).toBe('↩️ Listo, deshice: Gasto $ 120.000 (gasolina).');
+    expect(txs(h)).toHaveLength(0);
+  });
+
+  it('asks where the money came from; answering by text or button finishes it', async () => {
+    const { h } = await withTrial();
+    await h.say('gasté 5000 en un helado');
+    expect(show(await h.say('con Nequi'))[0]).toMatch(/· Nequi\nhelado/);
+    const out = await h.say('gasté 7000 en un almuerzo');
+    // With more accounts they come in a list.
+    expect(show(out)[0]).toContain('{Efectivo | Nequi | Cambiar categoría | Deshacer}');
+    const nequi = out[0]!.type === 'list' ? out[0]!.rows.find((r) => r.title === 'Nequi')!.id : '';
+    expect(show(await h.press(nequi))[0]).toBe('✅ Lo pasé a la cuenta *Nequi*.');
+    expect(txs(h).map((t) => accountOf(h, t.accountId)!.name)).toEqual(['Nequi', 'Nequi']);
+    // Said from the start: nothing to ask.
+    expect(show(await h.say('gasté 2000 en un helado con Nequi'))[0]).not.toContain('¿');
+  });
+
+  it('asks how much and to whom, and keeps the rest', async () => {
+    const { h } = await withTrial();
+    expect(show(await h.say('gasté plata en gasolina'))).toEqual(['¿Cuánto fue lo de «gasolina»?']);
+    expect(txs(h)).toHaveLength(0);
+    expect(show(await h.say('100 mil'))[0]).toMatch(/^✅ Gasto \$ 100\.000 · 🚌 Transporte\ngasolina/);
+    expect(show(await h.say('presté 50 mil con Nequi'))).toEqual(['¿A quién?']);
+    expect(show(await h.say('gasté 9000 en un helado con Nequi'))[0]).toMatch(/^✅ Gasto \$ 9\.000/);
+    expect(txs(h)).toHaveLength(2);
+  });
+
+  it('asks what it was when the person does not say', async () => {
+    const { h } = await withTrial();
+    expect(show(await h.say('gasté 30 mil'))[0]).toContain('¿En qué lo gastaste? ¿De dónde salió la plata?');
+  });
+
+  it('does not announce a limit again when only the account changes', async () => {
+    const { h } = await withTrial();
+    await h.say('ponme un tope de 10 mil en comida');
+    expect(show(await h.say('gasté 12000 en un helado'))[0]).toContain('🔴 Te pasaste');
+    expect(show(await h.say('con Nequi'))[0]).not.toContain('🔴');
+  });
+
+  it('names an account by its bank', () => {
+    for (const [said, name] of [
+      ['mi cuenta débito de Bancolombia', 'Bancolombia'],
+      ['tarjeta débito Davivienda', 'Davivienda'],
+      ['cuenta de ahorros del Banco de Bogotá', 'Banco de Bogotá'],
+      ['tarjeta de crédito Bancolombia', 'Tarjeta de crédito Bancolombia'],
+      ['nequi', 'Nequi'],
+    ])
+      expect(accountName(said!)).toBe(name);
   });
 });
 
@@ -164,9 +240,7 @@ describe('limits and recurring payments in the chat (ADR-081)', () => {
     await h.say('El arriendo de 800 mil lo pago los 5 de cada mes');
     const [r] = await h.store.walletUpcoming(user.id);
     const paid = `wal:paid:${r!.id}:2026-12-05`;
-    expect(show(await h.press(paid))[0]).toMatch(
-      /^✅ Gasto \$ 800\.000 · 🏠 Vivienda · Efectivo\nArriendo · hoy/,
-    );
+    expect(show(await h.press(paid))[0]).toMatch(/^✅ Gasto \$ 800\.000 · 🏠 Vivienda\nArriendo · hoy/);
     expect(show(await h.press(paid))[0]).toBe('*Arriendo* ya estaba al día. El próximo es el 5 ene.');
     expect(h.store.data.wallet!.txs).toHaveLength(1);
     expect(show(await h.press(`wal:skip:${r!.id}:2027-01-05`))[0]).toBe(
@@ -280,7 +354,7 @@ describe('photos of receipts (ADR-084)', () => {
     ai.receipt = reading();
     const out = await h.photo();
     expect(show(out)[0]).toBe(
-      '✅ Gasto $ 45.900 · 🛒 Mercado · Efectivo\nmercado en Éxito · 27 nov [Cambiar] [Deshacer]',
+      `✅ Gasto $ 45.900 · 🛒 Mercado\nmercado en Éxito · 27 nov\n\n${WHERE} [Efectivo] [Cambiar categoría] [Deshacer]`,
     );
     expect(txs()[0]).toMatchObject({ source: 'receipt', amount: 45_900 });
     expect(show(await h.photo())[0]).toContain(
@@ -356,7 +430,7 @@ describe('photos of receipts (ADR-084)', () => {
       const out = show(await h.file('correo.zip', 'application/zip', 'PK\u0003\u0004'));
       expect(out).toHaveLength(2);
       expect(out[0]).toContain('🧾 Factura electrónica: tomé los datos de su archivo XML.');
-      expect(out[0]).toMatch(/\[Cambiar\] \[Deshacer\]$/);
+      expect(out[0]).toMatch(/\[Cambiar categoría\] \[Deshacer\]$/);
       expect(out[1]).toContain('Es a crédito y vence el 15 dic');
       expect(show(await xml(h))[0]).toContain('Esa factura ya la tenía');
       expect(txs()).toHaveLength(2);

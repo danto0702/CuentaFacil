@@ -186,7 +186,12 @@ export class FakeAI implements AI {
 
   async extractMoney(
     text: string,
-    ctx: { today: IsoDate; accounts: string[]; categories: { kind: 'expense' | 'income'; name: string }[] },
+    ctx: {
+      today: IsoDate;
+      accounts: string[];
+      categories: { kind: 'expense' | 'income'; name: string }[];
+      recent?: string[];
+    },
   ): Promise<MoneyExtraction> {
     const t = text
       .toLowerCase()
@@ -200,6 +205,34 @@ export class FakeAI implements AI {
           .replace(/[\u0300-\u036f]/g, ''),
       ),
     );
+    if (
+      ctx.recent?.length &&
+      !/\b(gaste|pague|pago|compre|me pagaron|preste|pase|ahorre|cuanto|mis)\b/.test(t)
+    ) {
+      const bank = /(?:cuenta d[eé]bito de )?(bancolombia|nequi|efectivo)/i;
+      // «No fue en efectivo, …»: what comes after the denial.
+      const account = bank.exec(text.replace(/^no fue en efectivo/i, ''))?.[0] ?? null;
+      const amount = parseCopAmount(text);
+      const remove = /borralo/.test(t);
+      const counterparty = /^a ([A-Z][a-z]+)$/.exec(text)?.[1] ?? null;
+      if (account || amount || remove || listed || counterparty)
+        return {
+          items: [],
+          question: null,
+          update: {
+            target: /^todo/.test(t) ? ctx.recent.map((_, i) => i + 1) : [],
+            remove,
+            kind: null,
+            amount,
+            account,
+            toAccount: null,
+            category: listed?.name ?? null,
+            counterparty,
+            description: null,
+            date: /\bayer\b/.test(t) ? addDays(ctx.today, -1) : null,
+          },
+        };
+    }
     if (/mis metas|metas de ahorro/.test(t))
       return { items: [], question: { kind: 'goals', category: null, period: 'month' } };
     if (/recuerdame (apartar|ahorrar)/.test(t))
@@ -326,12 +359,14 @@ export class FakeAI implements AI {
   }
 
   /** Keyword router for tests and the simulator; the worker uses Claude (ADR-075). */
-  async routeMessage(text: string, _ctx?: { contractor: boolean }): Promise<RouteResult> {
+  async routeMessage(text: string, ctx?: { contractor: boolean; recent?: string[] }): Promise<RouteResult> {
     const t = text
       .toLowerCase()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '');
     const skills: HeySkill[] = [];
+    if (ctx?.recent?.length && /efectivo|bancolombia|nequi|borralo|\beran\b|eso es/.test(t))
+      return { skills: ['wallet'], confidence: 0.9 };
     if (
       /\b(gaste|pague|compre|me pagaron|me pago|me devolvio|me abono|me presto|preste|me debe|le debo|ahorr|apartar|aparte|saque|presupuesto|tope|que pagos|cada mes|saldo|nequi|daviplata|cuanto tengo|cuanto gaste|cuanto recibi)/.test(
         t,

@@ -1,7 +1,7 @@
 import { formatCOP } from '@cuentasbot/shared';
-import type { Deps, Outgoing, Store } from './ports.js';
+import type { Deps, Outgoing, Store, WalletMemory } from './ports.js';
 import { normalize } from './text.js';
-import { WalletSkill } from './wallet.js';
+import { answersWallet, WalletSkill, walletMemory } from './wallet.js';
 
 /**
  * Hey Pascal paid (ADR-075): CuentaFacil configurations of the person are free (owner, 2026-11-28).
@@ -60,6 +60,8 @@ export interface HeyInput {
   idle: boolean;
   /** Name of the person whose accounts a gestor is working (ADR-042); `userId` is always who writes. */
   forOther: string | null;
+  /** What Wallet remembers of the conversation; it is updated in place (ADR-088). */
+  memory: WalletMemory;
   /** A CuentaFacil command the message matched, if any. */
   command: string | null;
   /** The text came from a voice note. */
@@ -157,11 +159,12 @@ export class HeyPascal {
   ): Promise<{ out: Outgoing[]; found: boolean } | null> {
     if (!(await this.enabled(userId)) || !(await this.hasAccess(userId))) return null;
     const out: Outgoing[] = [];
+    const memory = walletMemory(null, this.deps.clock.now());
     for (const f of files) {
       const got =
         f.mime === 'application/pdf'
-          ? await this.wallet.receipt(userId, { ...f, caption: null }, false)
-          : await this.wallet.invoices(userId, f.data);
+          ? await this.wallet.receipt(userId, { ...f, caption: null }, false, memory)
+          : await this.wallet.invoices(userId, f.data, memory);
       out.push(...(got ?? []));
     }
     return { out, found: out.length > 0 };
@@ -174,6 +177,7 @@ export class HeyPascal {
     mime: string;
     caption: string | null;
     forOther: boolean;
+    memory: WalletMemory;
   }): Promise<HeyResult> {
     const { store } = this.deps;
     if (input.forOther || !(await this.enabled(input.userId)) || !(await this.hasAccess(input.userId)))
@@ -185,7 +189,7 @@ export class HeyPascal {
     const mime = input.mime.toLowerCase();
     if (!image && !mime.includes('officedocument') && (zip || looksXml(input.data))) {
       try {
-        const out = await this.wallet.invoices(input.userId, input.data);
+        const out = await this.wallet.invoices(input.userId, input.data, input.memory);
         if (out) return { handled: true, out };
       } catch (e) {
         this.deps.warn?.('wallet.invoice_failed', { userId: input.userId, error: String(e) });
@@ -207,7 +211,7 @@ export class HeyPascal {
     // Contractors' files are the supports of their account.
     if (!image && (contractor || input.mime.split(';')[0] !== 'application/pdf')) return NOT_MINE;
     try {
-      const out = await this.wallet.receipt(input.userId, input, contractor);
+      const out = await this.wallet.receipt(input.userId, input, contractor, input.memory);
       if (out) return { handled: true, out };
     } catch (e) {
       this.deps.warn?.('wallet.receipt_failed', { userId: input.userId, error: String(e) });
@@ -237,7 +241,7 @@ export class HeyPascal {
           ? { handled: true, out: [heyText('↩️ Listo, no es un gasto.')], photo }
           : { handled: true, out: [heyText('Esa foto ya no está guardada. Envíamela de nuevo.')] };
       }
-      return { handled: true, out: await this.wallet.onReply(input.userId, input.replyId) };
+      return { handled: true, out: await this.wallet.onReply(input.userId, input.replyId, input.memory) };
     }
     const reply = input.replyId?.startsWith('hey:') ? input.replyId.slice(4) : null;
     if (reply?.startsWith('pay:')) return this.pay(input.userId, reply.slice(4), input.phone ?? '');
@@ -255,10 +259,13 @@ export class HeyPascal {
       return { handled: true, out: await this.wallet.mailbox(input.userId) };
 
     // Words only Wallet uses: «¿cómo voy con mis topes?» would otherwise be CuentaFacil's «cómo voy».
-    if (ONLY_WALLET.test(t) && (await this.hasAccess(input.userId)))
+    if (
+      (ONLY_WALLET.test(t) || answersWallet(input.memory, input.text ?? '')) &&
+      (await this.hasAccess(input.userId))
+    )
       return {
         handled: true,
-        out: await this.wallet.handle(input.userId, input.text ?? '', input.fromVoice === true),
+        out: await this.wallet.handle(input.userId, input.text ?? '', input.fromVoice === true, input.memory),
       };
 
     const hasContracts = (await this.deps.store.listContracts(input.userId)).length > 0;
@@ -270,7 +277,10 @@ export class HeyPascal {
     let skills: string[];
     let sure: boolean;
     try {
-      const r = await this.deps.ai.routeMessage(input.text ?? '', { contractor: hasContracts });
+      const r = await this.deps.ai.routeMessage(input.text ?? '', {
+        contractor: hasContracts,
+        recent: (await this.wallet.recent(input.userId, input.memory)).map((x) => x.line),
+      });
       skills = r.skills;
       sure = r.confidence >= ROUTE_SURE;
     } catch (e) {
@@ -301,7 +311,12 @@ export class HeyPascal {
     if (other === 'out_of_scope') return this.outOfScope();
     if (other === 'account') return this.status(input.userId);
     if (skills.includes('wallet') && (await this.hasAccess(input.userId))) {
-      const out = await this.wallet.handle(input.userId, input.text ?? '', input.fromVoice === true);
+      const out = await this.wallet.handle(
+        input.userId,
+        input.text ?? '',
+        input.fromVoice === true,
+        input.memory,
+      );
       // One message can mix skills: what is not built yet says so after the money part.
       if (skills.includes('daily'))
         out.push(heyText('📅 Lo de la agenda lo podrás hacer muy pronto con *Pascal Daily*.'));
@@ -352,10 +367,15 @@ export class HeyPascal {
   }
 
   /** «Mis finanzas»: the message that was waiting goes to Wallet. */
-  async toWallet(userId: string, text: string, fromVoice: boolean): Promise<Outgoing[]> {
+  async toWallet(
+    userId: string,
+    text: string,
+    fromVoice: boolean,
+    memory: WalletMemory,
+  ): Promise<Outgoing[]> {
     if (!(await this.enabled(userId)) || !(await this.hasAccess(userId)))
       return (await this.skill(userId, 'wallet')).out;
-    return this.wallet.handle(userId, text, fromVoice);
+    return this.wallet.handle(userId, text, fromVoice, memory);
   }
 
   private async onReply(userId: string, reply: string): Promise<HeyResult> {
