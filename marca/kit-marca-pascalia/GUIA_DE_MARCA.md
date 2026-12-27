@@ -1,6 +1,6 @@
-# Guía de marca PascalIA · v1.0
+# Guía de marca PascaliA · v1.1
 
-Identidad visual y de movimiento para **todas** las páginas, paneles y herramientas que crea PascalIA. La implementación de referencia es la página de MesaViva en pascalia.lat; este kit la convierte en un sistema que se puede copiar.
+Identidad visual y de movimiento para **todas** las páginas, paneles y herramientas que crea PascaliA. La implementación de referencia es la página de MesaViva en pascalia.lat; este kit la convierte en un sistema que se puede copiar.
 
 > Abre `guia-visual.html` en el navegador para ver todo funcionando (colores, tipografía, componentes, íconos y animaciones).
 
@@ -10,7 +10,7 @@ Identidad visual y de movimiento para **todas** las páginas, paneles y herramie
 
 | | |
 |---|---|
-| **Nombre** | Pascal**IA**: "Pascal" en grafito, "IA" en amarillo. Escrito siempre junto, con IA en mayúsculas. |
+| **Nombre** | Pascal**iA**: "Pascal" en grafito, "iA" en amarillo. Escrito siempre junto, con la **i minúscula** (con su punto) y la **A mayúscula**. Así la I no se confunde con una ele. Vigente desde el 27 de diciembre de 2026; antes se escribía "PascalIA". |
 | **Promesa** | *Ideas que hacen florecer tu organización.* |
 | **Frase de apoyo** | *Conocimiento. Tecnología. Personas. Resultados.* · *Empresas que evolucionan, personas que florecen.* |
 | **Servicios** | Consultoría (Analiza · Conecta · Transforma) · Desarrollo (Automatiza · Integra · Escala) · Capacitación (Aprende · Aplica · Florece) |
@@ -47,8 +47,8 @@ Las letras del logo están convertidas a curvas (Montserrat 800, tracking −0.0
 <a class="logo" href="/">
   <svg class="flor" aria-hidden="true"><use href="#flor"/></svg>
   <span class="logo-txt">
-    <span class="logo-name">Pascal<b>IA</b></span>
-    <span class="logo-by">Sub-producto <b>de PascalIA</b></span> <!-- opcional -->
+    <span class="logo-name">Pascal<b>iA</b></span>
+    <span class="logo-by">Sub-producto <b>de PascaliA</b></span> <!-- opcional -->
   </span>
 </a>
 ```
@@ -58,7 +58,7 @@ Las letras del logo están convertidas a curvas (Montserrat 800, tracking −0.0
 - **Área de protección:** alrededor del logo, un espacio libre igual a la altura de la "P".
 - **Tamaño mínimo:** flor de 24 px en pantalla (16 px solo en favicon, sin palabra); logo horizontal de 120 px de ancho; impreso, 25 mm.
 - **Fondos permitidos:** blanco, crema (#FFF8E1), grafito (#1F1F1F, versión blanca), fotos con velo oscuro del 60 % o más.
-- **No hagas:** cambiar colores de pétalos, quitar venas o nodos, rotar, deformar, añadir sombras o contornos, poner el logo sobre amarillo, separar "IA" del resto, escribir "Pascalia", "PascaLIA" o "Pascal IA".
+- **No hagas:** cambiar colores de pétalos, quitar venas o nodos, rotar, deformar, añadir sombras o contornos, poner el logo sobre amarillo, separar "iA" del resto, escribir "PascalIA", "Pascalia", "PascaLIA" o "Pascal iA".
 
 ---
 
@@ -292,16 +292,16 @@ Una sola curva para todo: **`cubic-bezier(.22, 1, .36, 1)`** (sale rápido, lleg
 
 ## 12. Sub-marcas
 
-Las soluciones conservan su propia identidad y PascalIA las **enmarca**, no las repinta:
+Las soluciones conservan su propia identidad y PascaliA las **enmarca**, no las repinta:
 
 | Sub-marca | Identidad | Cómo se firma |
 |---|---|---|
-| **CuentaFácil** | Logo del calendario con check sobre amarillo (`sub-marcas/cuentafacil/`). Asistente: Pascal. | "CuentaFácil de PascalIA" |
-| **NANA DNT** | Azul `#0C2858` y dorado `#E1A823`, logo propio (`sub-marcas/nana-dnt/`). | "NANA DNT · una solución de PascalIA" |
-| **Misión Médica** | Logo oficial del módulo (`sub-marcas/mision-medica/`), sin alterar. | "Desarrollado por PascalIA" |
-| **MesaViva** | Usa el sistema PascalIA completo (es la referencia). | "MesaViva de PascalIA" |
+| **CuentaFácil** | Logo del calendario con check sobre amarillo (`sub-marcas/cuentafacil/`). Asistente: Pascal. | "CuentaFácil de PascaliA" |
+| **NANA DNT** | Azul `#0C2858` y dorado `#E1A823`, logo propio (`sub-marcas/nana-dnt/`). | "NANA DNT · una solución de PascaliA" |
+| **Misión Médica** | Logo oficial del módulo (`sub-marcas/mision-medica/`), sin alterar. | "Desarrollado por PascaliA" |
+| **MesaViva** | Usa el sistema PascaliA completo (es la referencia). | "MesaViva de PascaliA" |
 
-En una página de sub-marca: el logo de la sub-marca va en el nav con `.logo-by` ("de **PascalIA**"); botones, tipografía, movimiento y pie siguen este sistema.
+En una página de sub-marca: el logo de la sub-marca va en el nav con `.logo-by` ("de **PascaliA**"); botones, tipografía, movimiento y pie siguen este sistema.
 
 ---
 
@@ -317,5 +317,5 @@ En una página de sub-marca: el logo de la sub-marca va en el nav con `.logo-by`
 - [ ] Botón primario único por bloque; verbo + objeto.
 - [ ] Probado a 360 px y 1440 px, sin scroll horizontal.
 - [ ] Foco visible al navegar con teclado; `prefers-reduced-motion` respetado.
-- [ ] Favicon, `theme-color #FFC107`, título "Página · PascalIA", descripción y tarjeta social 1200 × 630.
+- [ ] Favicon, `theme-color #FFC107`, título "Página · PascaliA", descripción y tarjeta social 1200 × 630.
 - [ ] Textos en español de Colombia, tuteo, sin cifras ni testimonios inventados.

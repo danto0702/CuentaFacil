@@ -12,6 +12,6 @@ const { chromium } = require('playwright'), path = require('path');
     s.querySelectorAll('.body *').forEach(e => { const q = e.getBoundingClientRect(); if (q.right > r.right - 40 && e.tagName !== 'IMG' && !e.closest('.box,.bc,.sheet,svg')) o.push(`p${i + 1}: se sale a la derecha ${e.tagName}`); if (e.tagName === 'IMG' && !e.naturalWidth) o.push(`p${i + 1}: imagen rota ${e.src}`); });
     return [...new Set(o)]; }));
   console.log(bad.length ? bad.join('\n') : 'sin desbordes ni imágenes rotas');
-  await p.pdf({ path: path.join(__dirname, 'Manual-de-identidad-PascalIA.pdf'), width: '1400px', height: '992px', printBackground: true, tagged: true, outline: true });
+  await p.pdf({ path: path.join(__dirname, 'Manual-de-identidad-PascaliA.pdf'), width: '1400px', height: '992px', printBackground: true, tagged: true, outline: true });
   await b.close();
 })();

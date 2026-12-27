@@ -1,4 +1,4 @@
-// PascalIA · comportamiento de marca: entradas al hacer scroll, marcador, nav, barra de progreso,
+// PascaliA · comportamiento de marca: entradas al hacer scroll, marcador, nav, barra de progreso,
 // titular palabra por palabra, menú móvil, pestañas, barra de Pascal, resplandor y volver arriba.
 // Sin dependencias. Respeta prefers-reduced-motion. Úsalo con <script src="js/pascalia.js" defer></script>.
 (function () {

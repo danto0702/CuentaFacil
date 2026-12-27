@@ -6,6 +6,7 @@ const jobs = [
   ['logo-horizontal-una-tinta.svg', 'logo-horizontal-una-tinta.png', 1200, null, 'transparent'],
   ['logo-vertical.svg', 'logo-vertical.png', 800, null, 'transparent'],
   ['logo-vertical-blanco.svg', 'logo-vertical-blanco.png', 800, null, 'transparent'],
+  ['logo-vertical-una-tinta.svg', 'logo-vertical-una-tinta.png', 800, null, 'transparent'],
   ['flor.svg', 'flor-1024.png', 1024, 1024, 'transparent'],
   ['flor.svg', 'flor-512.png', 512, 512, 'transparent'],
   ['flor-sobre-oscuro.svg', 'flor-sobre-oscuro-512.png', 512, 512, 'transparent'],

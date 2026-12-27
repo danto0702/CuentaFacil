@@ -1,4 +1,4 @@
-/* PascalIA · movimiento. Una sola curva (--ease), entradas cortas, loops lentos y sutiles. */
+/* PascaliA · movimiento. Una sola curva (--ease), entradas cortas, loops lentos y sutiles. */
 @keyframes shimmer { 0%, 70% { transform: skewX(-20deg) translateX(-120%); } 100% { transform: skewX(-20deg) translateX(560%); } }
 @keyframes shimmer-once { from { transform: skewX(-20deg) translateX(-120%); } to { transform: skewX(-20deg) translateX(560%); } }
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } }

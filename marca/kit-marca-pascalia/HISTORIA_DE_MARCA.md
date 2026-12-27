@@ -1,8 +1,8 @@
-# Concepto e historia de marca · PascalIA
+# Concepto e historia de marca · PascaliA
 
 > Ideas que hacen florecer tu organización.
 
-Este documento explica **por qué** PascalIA se llama así, qué significa su símbolo y su color, y cómo contar la marca. La guía visual (`GUIA_DE_MARCA.md`) explica **cómo** se ve.
+Este documento explica **por qué** PascaliA se llama así, qué significa su símbolo y su color, y cómo contar la marca. La guía visual (`GUIA_DE_MARCA.md`) explica **cómo** se ve.
 
 ---
 
@@ -12,7 +12,7 @@ Este documento explica **por qué** PascalIA se llama así, qué significa su s�
 
 Pascal fue matemático, físico, inventor, filósofo y escritor: un **polímata** que resolvió problemas de muchas disciplinas. Dos rasgos suyos definen a la empresa:
 
-| Rasgo de Pascal | Qué significa para PascalIA |
+| Rasgo de Pascal | Qué significa para PascaliA |
 |---|---|
 | **La Pascalina.** A los 19 años inventó una de las primeras calculadoras mecánicas de la historia para aliviar el trabajo de su padre, que pasaba noches sumando impuestos. | Eso es lo que hacemos: crear herramientas e integrar tecnología e IA para **quitarle a las personas la carga operativa** y dejarles el trabajo que importa. |
 | **La polimatía.** Dominaba la matemática, la física y la filosofía, y las conectaba entre sí. | No nos encasillamos: miramos los problemas de una organización **desde varios ángulos** (procesos, datos, personas) para entregar soluciones completas. |
@@ -22,7 +22,7 @@ Datos que sirven de gancho en piezas de difusión:
 - El **triángulo de Pascal** se estudia en los colegios de todo el mundo.
 - Junto con Fermat sentó las bases de la **teoría de la probabilidad**, la misma matemática que hoy usan los modelos de IA para predecir.
 
-**"IA" siempre resaltada:** Pascal**IA**, con "IA" en amarillo. Lo humano y la tecnología, en una sola palabra.
+**"iA" siempre resaltada:** Pascal**iA**, con "iA" en amarillo, i minúscula y A mayúscula. Lo humano y la tecnología, en una sola palabra.
 
 ---
 
@@ -35,11 +35,11 @@ Datos que sirven de gancho en piezas de difusión:
 - **Seis pétalos, tres ejes:** cada par de pétalos acompaña uno de los tres servicios: Consultoría, Desarrollo y Capacitación. Ninguno florece solo; juntos forman la flor.
 - **Uso:** la flor no se redibuja ni se recolorea (ver `GUIA_DE_MARCA.md`, sección 2).
 
-> Nota: en piezas públicas habla de "la flor de PascalIA" o "la Pascalia" como símbolo, sin entrar en detalles botánicos de la planta real.
+> Nota: en piezas públicas habla de "la flor de PascaliA" o "la Pascalia" como símbolo, sin entrar en detalles botánicos de la planta real.
 
 ---
 
-## 3. El color: amarillo PascalIA (#FFC107)
+## 3. El color: amarillo PascaliA (#FFC107)
 
 | Razón | Explicación |
 |---|---|
@@ -66,13 +66,13 @@ Lo acompañan el **grafito #1F1F1F** (solidez, resultados), la **crema #FFF8E1**
 
 ### Versión larga (juntas directivas, gerencias, propuestas)
 
-> En PascalIA nos inspiramos en el espíritu del polímata Blaise Pascal: la capacidad de conectar distintos campos del conocimiento para resolver problemas complejos. Así como él creó la Pascalina para aliviar el trabajo de su padre, nosotros creamos herramientas que le quitan a las personas la carga operativa.
+> En PascaliA nos inspiramos en el espíritu del polímata Blaise Pascal: la capacidad de conectar distintos campos del conocimiento para resolver problemas complejos. Así como él creó la Pascalina para aliviar el trabajo de su padre, nosotros creamos herramientas que le quitan a las personas la carga operativa.
 >
 > No vemos la Inteligencia Artificial como un software aislado, sino como una herramienta viva que se integra en el corazón de las organizaciones. Con la **Consultoría** (el análisis), el **Desarrollo** a la medida (la ingeniería) y la **Capacitación** (el florecimiento del talento humano), hacemos que los procesos evolucionen y las personas florezcan.
 
 ### Versión corta (redes, presentación personal, 15 segundos)
 
-> PascalIA lleva el nombre de Blaise Pascal, el inventor de una de las primeras calculadoras. Como él, creamos tecnología e IA que le quita trabajo pesado a las personas: analizamos, desarrollamos y capacitamos para que tu organización florezca.
+> PascaliA lleva el nombre de Blaise Pascal, el inventor de una de las primeras calculadoras. Como él, creamos tecnología e IA que le quita trabajo pesado a las personas: analizamos, desarrollamos y capacitamos para que tu organización florezca.
 
 ### Una línea
 

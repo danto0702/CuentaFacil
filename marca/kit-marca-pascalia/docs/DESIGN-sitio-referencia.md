@@ -1,6 +1,6 @@
 ---
-name: PascalIA
-description: "Ideas que hacen florecer tu organización": warm white and cream pages, yellow for action, graphite for results, and the original six-petal PascalIA flower.
+name: PascaliA
+description: "Ideas que hacen florecer tu organización": warm white and cream pages, yellow for action, graphite for results, and the original six-petal PascaliA flower.
 colors:
   yellow: "#FFC107"
   yellow-hover: "#FFB300"
@@ -168,17 +168,17 @@ components:
     textColor: "{colors.graphite}"
 ---
 
-# Design System: PascalIA
+# Design System: PascaliA
 
-> **Scope.** This system is recorded from the redesigned MesaViva sales page (`/mesaviva/`: `mesaviva.css`, `mesaviva.js`, `mesaviva/img/`), the first surface built in the PascalIA corporate world fixed by the owner's brand sheet. It is the system going forward for pascalia.lat. **The other pages (home, `/desarrollos/`, `/cuentafacil/`, the public health suite pages, legal pages) have not been migrated to it yet**: they still run on `sitio.css` / `pascalia.css` / `inicio.css`, which share the brand palette but use older components. Do not read those stylesheets as the reference for new work. Sub-brands keep their own identities (CuentaFacil green with its calendar-with-check logo, NANA DNT's own logo and palette, Misión Médica's official module logo); this system frames them as PascalIA, it does not repaint them.
+> **Scope.** This system is recorded from the redesigned MesaViva sales page (`/mesaviva/`: `mesaviva.css`, `mesaviva.js`, `mesaviva/img/`), the first surface built in the PascaliA corporate world fixed by the owner's brand sheet. It is the system going forward for pascalia.lat. **The other pages (home, `/desarrollos/`, `/cuentafacil/`, the public health suite pages, legal pages) have not been migrated to it yet**: they still run on `sitio.css` / `pascalia.css` / `inicio.css`, which share the brand palette but use older components. Do not read those stylesheets as the reference for new work. Sub-brands keep their own identities (CuentaFacil green with its calendar-with-check logo, NANA DNT's own logo and palette, Misión Médica's official module logo); this system frames them as PascaliA, it does not repaint them.
 
 ## Overview
 
 **Creative North Star: "The Idea That Blooms"**
 
-PascalIA pages are bright, warm and conversational. White carries most of the page, cream (#FFF8E1 family) marks alternating sections and inner panels, and graphite takes over only where something resolves: the recommended plan, the strip of rules, the closing call, the footer. Yellow is not a background color; it is the color of doing something (buttons, the send button, picked chips, checked options), of emphasis (the marker drawn under a key phrase) and of the flower mark. Everything interactive is round: pills and circles, never sharp corners.
+PascaliA pages are bright, warm and conversational. White carries most of the page, cream (#FFF8E1 family) marks alternating sections and inner panels, and graphite takes over only where something resolves: the recommended plan, the strip of rules, the closing call, the footer. Yellow is not a background color; it is the color of doing something (buttons, the send button, picked chips, checked options), of emphasis (the marker drawn under a key phrase) and of the flower mark. Everything interactive is round: pills and circles, never sharp corners.
 
-The signature is the original PascalIA flower (`/flower.svg`): six pointed petals in Amarillo PascalIA at 82 % fill opacity, so their overlaps read slightly deeper, with curved white veins running out from the center and white nodes at the vein tips. It is the logo mark, it turns slowly and very faintly behind the hero, it blooms from the corner of the graphite result card, and it watermarks the footer. Pascal, the 3D character in the yellow cap, is a real presence on the page, always in the site's own art from `/pascal/`: his face is the avatar in the ask bar and in his replies, a yellow full-body panel of him leans into the hero as a tilted card, and a wink panel stands beside the FAQ.
+The signature is the original PascaliA flower (`/flower.svg`): six pointed petals in Amarillo PascaliA at 82 % fill opacity, so their overlaps read slightly deeper, with curved white veins running out from the center and white nodes at the vein tips. It is the logo mark, it turns slowly and very faintly behind the hero, it blooms from the corner of the graphite result card, and it watermarks the footer. Pascal, the 3D character in the yellow cap, is a real presence on the page, always in the site's own art from `/pascal/`: his face is the avatar in the ask bar and in his replies, a yellow full-body panel of him leans into the hero as a tilted card, and a wink panel stands beside the FAQ.
 
 The page feels like a conversation you can touch: an ask bar where you write to Pascal, suggestion chips, white interface mockups that assemble themselves as you scroll, and numbers set in Montserrat with tabular figures so sums line up. Density is relaxed: sections breathe at 104px, cards have 22–36px of padding, and text sits at 1.65 line height.
 
@@ -195,7 +195,7 @@ The page feels like a conversation you can touch: an ask bar where you write to 
 A sunny yellow family over white and cream, grounded by near-black graphite and a single mid-gray for secondary text.
 
 ### Primary
-- **Amarillo PascalIA** (`yellow`): the flower mark (at 82 % fill opacity), primary buttons, the ask-bar send button, play dots, picked chips and checked options, check bullets, the highlighter marker under key phrases, the active nav underline, progress bars, and the large figures on graphite.
+- **Amarillo PascaliA** (`yellow`): the flower mark (at 82 % fill opacity), primary buttons, the ask-bar send button, play dots, picked chips and checked options, check bullets, the highlighter marker under key phrases, the active nav underline, progress bars, and the large figures on graphite.
 - **Amarillo Hover** (`yellow-hover`): hover state of every yellow control, the input caret and typing cursor, small stroke accents (ticks, chip icons in the marquee).
 - **Amarillo Suave** (`yellow-soft`): the light end of the brand gradient (`yellow-soft → yellow → yellow-hover`, 135deg) used on the small floating dots in the hero and on the split fill bars (never on the flower, which is flat yellow); text selection; secondary highlight lines on graphite.
 - **Tinta Dorada** (`gold-ink`): the only yellow-family tone allowed to carry meaning on white at small size (a status icon inside a cream badge). Use sparingly.
@@ -288,7 +288,7 @@ The brand sheet's "Ver cómo trabajamos" control: a 48px yellow circle with a gr
 The "Cuéntale a Pascal…" input: a white pill with a 1px outline and long soft shadow, Pascal's face (40px circle, 2px yellow ring) at its left end, a 52px input in Inter 500, a self-typing placeholder with a blinking yellow caret, and a 52px yellow circular send button. Below it, segmented tabs (pill track at gray 55 %, white sliding indicator with a 3px yellow underline) switch the chip set. Pascal answers in a reply bubble beside the same face avatar (44px), with the plan name set on a yellow tag.
 
 ### Brand Mark
-The original PascalIA flower, `/flower.svg` (inlined on the page as a symbol with the same geometry): six pointed petals in Amarillo PascalIA at 0.82 fill opacity, curved white veins (3.5 stroke, round caps) from the center to five of the petals plus one straight vein down, a 9-unit white center node and 8-unit white nodes at the vein tips. `/flower-outline.svg` is the line version (warm gray strokes, no fill) for quiet backgrounds. Sizes in use: 34px in the logo, 20px in window bars, 64px in mockups, 240px in the result card and closing section, 640px behind the hero at 13 % opacity, and a 520px footer watermark under a 94 % graphite veil. The wordmark sets "Pascal" in graphite and "IA" in yellow, Montserrat 800.
+The original PascaliA flower, `/flower.svg` (inlined on the page as a symbol with the same geometry): six pointed petals in Amarillo PascaliA at 0.82 fill opacity, curved white veins (3.5 stroke, round caps) from the center to five of the petals plus one straight vein down, a 9-unit white center node and 8-unit white nodes at the vein tips. `/flower-outline.svg` is the line version (warm gray strokes, no fill) for quiet backgrounds. Sizes in use: 34px in the logo, 20px in window bars, 64px in mockups, 240px in the result card and closing section, 640px behind the hero at 13 % opacity, and a 520px footer watermark under a 94 % graphite veil. The wordmark sets "Pascal" in graphite and "IA" in yellow, Montserrat 800.
 
 ### Pascal
 The character always comes from the site's own art: `/pascal/pascal-rostro.webp` (face, cropped to a circle with a 2px yellow ring) for avatars, `mesaviva/img/pascal-panel.webp` (yellow full-body panel cropped from `/pascal/pascal.webp`) as a 22px card tilted -3deg with the lift shadow beside the ask bar on wide screens (hidden below 1080px), and `mesaviva/img/pascal-guino.webp` (wink panel) as a 22px card with the card shadow beside the FAQ heading (hidden on phones).
@@ -307,7 +307,7 @@ The character always comes from the site's own art: `/pascal/pascal-rostro.webp`
 - **Stepper:** a pill track with 44px cream circular buttons (hover yellow) around a Montserrat 800 tabular count.
 
 ### Navigation
-Sticky white bar with the flower and a two-line wordmark (product name in Montserrat 800, "de PascalIA" with "IA" bold). Links are Montserrat 600 0.95rem muted; hover turns graphite and grows a 2px yellow underline from the left. The link back to PascalIA keeps a 35 % underline at rest (the brand sheet's "Iniciar sesión" treatment). A yellow reading-progress line runs under the bar. Below 860px a 46px yellow circular menu button opens a full-screen white sheet with 1.6rem Montserrat 800 links separated by gray rules, staggered in.
+Sticky white bar with the flower and a two-line wordmark (product name in Montserrat 800, "de PascaliA" with "iA" bold). Links are Montserrat 600 0.95rem muted; hover turns graphite and grows a 2px yellow underline from the left. The link back to PascaliA keeps a 35 % underline at rest (the brand sheet's "Iniciar sesión" treatment). A yellow reading-progress line runs under the bar. Below 860px a 46px yellow circular menu button opens a full-screen white sheet with 1.6rem Montserrat 800 links separated by gray rules, staggered in.
 
 ### Numbered Steps
 Circular step markers: 32px yellow circles with Montserrat 800 numbers in the demo stage; 48px circles with A–D letters in the method list (white with a graphite ring at rest, yellow when active, the active row on cream with a yellow left bar).

@@ -1,6 +1,6 @@
-# Kit de marca PascalIA · v1.0
+# Kit de marca PascaliA · v1.1
 
-Todo lo necesario para que cualquier página, panel o herramienta de PascalIA tenga la misma identidad.
+Todo lo necesario para que cualquier página, panel o herramienta de PascaliA tenga la misma identidad.
 
 ## Empieza aquí
 
@@ -43,4 +43,4 @@ theme: { extend: {
 } }
 ```
 
-Las fuentes Montserrat e Inter tienen licencia SIL Open Font License 1.1. Logos, flor, íconos y Pascal son propiedad de PascalIA: uso interno y para proyectos de PascalIA.
+Las fuentes Montserrat e Inter tienen licencia SIL Open Font License 1.1. Logos, flor, íconos y Pascal son propiedad de PascaliA: uso interno y para proyectos de PascaliA.
