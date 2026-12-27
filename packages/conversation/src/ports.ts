@@ -152,7 +152,7 @@ export interface MoneyItem {
 
 /** What a message corrects or completes of the last movements (ADR-088); null fields stay as they were. */
 export interface MoneyUpdate {
-  /** Numbers of the recent lines it is about (from 1); empty means the last one. */
+  /** Numbers of the recent lines it is about (from 1); empty: the last one; 0: one that is not there. */
   target: number[];
   remove: boolean;
   kind: WalletKind | null;
@@ -396,6 +396,8 @@ export interface Store {
     to: IsoDate,
   ): Promise<WalletTx[]>;
   deleteWalletReceipt(userId: string, id: string): Promise<void>;
+  /** The last movements recorded, from any channel, newest first. */
+  latestWalletTxs(userId: string, limit: number): Promise<WalletTx[]>;
   /** «Deshacer»: hides the movement. */
   deleteWalletTx(id: string): Promise<void>;
   walletBalances(userId: string): Promise<WalletBalance[]>;

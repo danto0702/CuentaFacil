@@ -213,17 +213,20 @@ export class FakeAI implements AI {
       // «No fue en efectivo, …»: what comes after the denial.
       const account = bank.exec(text.replace(/^no fue en efectivo/i, ''))?.[0] ?? null;
       const amount = parseCopAmount(text);
-      const remove = /borralo/.test(t);
+      const remove = /borralo|elimina/.test(t);
+      // «Elimina los 100.000 de gasolina»: the line with those words, or 0 when there is none.
+      const named = /^elimina .* de (\w+)$/.exec(t)?.[1];
+      const line = ctx.recent.findIndex((l) => l.includes(`«${named}»`)) + 1;
       const counterparty = /^a ([A-Z][a-z]+)$/.exec(text)?.[1] ?? null;
       if (account || amount || remove || listed || counterparty)
         return {
           items: [],
           question: null,
           update: {
-            target: /^todo/.test(t) ? ctx.recent.map((_, i) => i + 1) : [],
+            target: /^todo/.test(t) ? ctx.recent.map((_, i) => i + 1) : named ? [line] : [],
             remove,
             kind: null,
-            amount,
+            amount: remove ? null : amount,
             account,
             toAccount: null,
             category: listed?.name ?? null,
@@ -365,6 +368,7 @@ export class FakeAI implements AI {
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '');
     const skills: HeySkill[] = [];
+    if (/^elimina los [\d.]+ de/.test(t)) return { skills: ['wallet'], confidence: 0.9 };
     if (ctx?.recent?.length && /efectivo|bancolombia|nequi|borralo|\beran\b|eso es/.test(t))
       return { skills: ['wallet'], confidence: 0.9 };
     if (

@@ -567,6 +567,19 @@ export class SupabaseStore implements Store {
     // One receipt per movement: the API answers with an object or null (a list in older versions).
     return rows.filter((r) => ![r.wallet_receipts].flat().some(Boolean)).map((r) => this.toWalletTx(r));
   }
+  async latestWalletTxs(userId: string, limit: number): Promise<WalletTx[]> {
+    const rows = must(
+      await this.sb
+        .from('wallet_transactions')
+        .select('*')
+        .eq('user_id', userId)
+        .is('deleted_at', null)
+        .order('created_at', { ascending: false })
+        .limit(limit),
+      'latestWalletTxs',
+    ) as Row[];
+    return rows.map((r) => this.toWalletTx(r));
+  }
   async deleteWalletReceipt(userId: string, id: string): Promise<void> {
     const r = await this.receiptBy(userId, 'id', id);
     if (!r) return;

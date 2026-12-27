@@ -106,6 +106,8 @@ export function accountName(said: string): string {
 /** What was recorded longer ago is no longer «the last one». */
 const MEMORY_HOURS = 6;
 const MEMORY_TXS = 5;
+/** Saved movements a message can also be about, however long ago they were recorded. */
+const SAVED_TXS = 30;
 
 /** The memory kept in the conversation, or a new one. */
 export function walletMemory(kept: unknown, now: Date): WalletMemory {
@@ -262,7 +264,12 @@ export class WalletSkill {
       store.listWalletCategories(userId),
       store.listWalletGoals(userId),
     ]);
-    const recent = await this.recent(userId, mem, accounts, categories);
+    const current = await this.recent(userId, mem, accounts, categories);
+    const saved = (await store.latestWalletTxs(userId, SAVED_TXS)).filter((t) => !mem.txs.includes(t.id));
+    const recent = [
+      ...current,
+      ...saved.map((t) => ({ line: this.line(t, accounts, categories, mem), ref: t })),
+    ];
     let read: MoneyExtraction;
     try {
       read = await ai.extractMoney(text, {
@@ -284,8 +291,11 @@ export class WalletSkill {
     if (read.question) return [await this.answer(userId, read.question)];
     const out: Outgoing[] = [];
     if (read.update && recent.length) {
-      const said = read.update.target.flatMap((n) => recent[n - 1] ?? []);
-      for (const x of said.length ? said : recent.slice(0, 1))
+      const { target, remove } = read.update;
+      const said = [...new Set(target)].flatMap((n) => recent[n - 1] ?? []);
+      // Never touch another one: without a clear movement, ask which.
+      if (!said.length && (target.length || !current.length)) return [this.which(recent, remove)];
+      for (const x of said.length ? said : current.slice(0, 1))
         out.push(...(await this.amend(userId, x.ref, read.update, text, accounts, categories, mem)));
     } else if (read.items.length) mem.drafts = [];
     if (!out.length && !read.items.length)
@@ -324,19 +334,36 @@ export class WalletSkill {
     const cats = categories ?? (await store.listWalletCategories(userId));
     const found = await Promise.all(mem.txs.map((id) => store.getWalletTx(id)));
     const txs = found.filter((t): t is WalletTx => !!t && t.userId === userId && !t.deletedAt);
-    const name = (id: string | null) => accs.find((a) => a.id === id)?.name ?? 'other';
     return [
       ...mem.drafts.map((d) => ({
         line: `UNFINISHED ${d.item.kind} ${d.item.amount ?? ''} «${d.item.description}», missing: ${d.missing}`,
         ref: d,
       })),
-      ...txs.map((t) => ({
-        line: `${t.kind} ${t.amount} «${t.description}», category ${cats.find((c) => c.id === t.categoryId)?.name ?? 'none'}, account ${
-          mem.unknown.includes(t.id) ? 'NOT SAID YET, Pascal asked' : name(t.accountId)
-        }${t.toAccountId ? ` to ${name(t.toAccountId)}` : ''}, ${t.occurredOn}`,
-        ref: t,
-      })),
+      ...txs.map((t) => ({ line: this.line(t, accs, cats, mem), ref: t })),
     ];
+  }
+
+  private line(t: WalletTx, accounts: WalletAccount[], categories: WalletCategory[], mem: WalletMemory) {
+    const name = (id: string | null) => accounts.find((a) => a.id === id)?.name ?? 'other';
+    return `${t.kind} ${t.amount} «${t.description}», category ${categories.find((c) => c.id === t.categoryId)?.name ?? 'none'}, account ${
+      mem.unknown.includes(t.id) ? 'NOT SAID YET, Pascal asked' : name(t.accountId)
+    }${t.toAccountId ? ` to ${name(t.toAccountId)}` : ''}, ${t.occurredOn}`;
+  }
+
+  /** «¿Cuál?», when the message does not say it or names one that is not there. */
+  private which(recent: { ref: WalletTx | WalletMemory['drafts'][number] }[], remove: boolean): Outgoing {
+    const txs = recent.flatMap(({ ref }) => ('id' in ref ? [ref] : [])).slice(0, 8);
+    if (!txs.length) return txt('No encontré ese movimiento.');
+    return {
+      type: 'list',
+      text: `No tengo claro cuál movimiento es. ¿Cuál quieres ${remove ? 'borrar' : 'cambiar'}?`,
+      button: 'Ver movimientos',
+      rows: txs.map((t) => ({
+        id: `wal:${remove ? 'undo' : 'chg'}:${t.id}`,
+        title: `${formatCOP(t.amount)} · ${shortDate(t.occurredOn)}`.slice(0, 24),
+        description: (t.description || LABEL[t.kind]).slice(0, 72),
+      })),
+    };
   }
 
   /** «No fue en efectivo, lo saqué de Bancolombia», «eran 120 mil», «bórralo». */

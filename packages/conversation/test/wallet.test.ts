@@ -189,6 +189,22 @@ describe('a natural conversation (ADR-088)', () => {
     expect(show(await h.say('con Nequi'))[0]).not.toContain('🔴');
   });
 
+  it('«elimina los 100.000 de gasolina» finds it although the chat no longer remembers it', async () => {
+    const { h, user } = await withTrial();
+    await h.say('gasté 100 mil en gasolina');
+    await h.say('gasté 5000 en un helado');
+    // Recorded before the memory existed, days ago or in the portal.
+    const state = (await h.store.getConversation(user.id))!;
+    await h.store.saveConversation({ ...state, context: { ...state.context, wallet: undefined } });
+    // Without a clear one it asks, and touches nothing.
+    expect(show(await h.say('elimina los 30.000 de taxi'))[0]).toMatch(/^No tengo claro cuál .*borrar\?/);
+    expect(txs(h)).toHaveLength(2);
+    expect(show(await h.say('Elimina los 100.000 de gasolina'))).toEqual([
+      '↩️ Listo, deshice: Gasto $ 100.000 (gasolina).',
+    ]);
+    expect(txs(h).map((t) => t.description)).toEqual(['helado']);
+  });
+
   it('names an account by its bank', () => {
     for (const [said, name] of [
       ['mi cuenta débito de Bancolombia', 'Bancolombia'],

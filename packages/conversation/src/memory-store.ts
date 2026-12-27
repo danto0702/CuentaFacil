@@ -713,6 +713,13 @@ export class MemoryStore implements Store {
       .sort((a, b) => b.occurredOn.localeCompare(a.occurredOn))
       .map(clone);
   }
+  async latestWalletTxs(userId: string, limit: number): Promise<WalletTx[]> {
+    return this.w()
+      .txs.filter((t) => t.userId === userId && !t.deletedAt)
+      .slice(-limit)
+      .reverse()
+      .map(clone);
+  }
   async deleteWalletReceipt(userId: string, id: string): Promise<void> {
     this.w().receipts = this.receipts().filter((x) => !(x.id === id && x.userId === userId));
   }

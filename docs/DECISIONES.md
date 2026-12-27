@@ -702,6 +702,7 @@
 - **Contexto:** Wallet leía cada mensaje aislado. «No fue en efectivo, lo saqué de Bancolombia» recibía el texto de ayuda, y sin cuenta suponía «Efectivo» en silencio. El dueño pidió un chat natural que siempre capte cuánto, la categoría y de dónde salió o a dónde entró la plata.
 - **Decisión:**
   - **Memoria corta** en el contexto de la conversación (6 horas): los ids de los últimos 5 movimientos, cuáles no tienen cuenta dicha y lo que quedó a medias.
+  - **También los movimientos guardados:** la IA recibe además los últimos 30 de la base de datos, para entender «elimina los 100.000 de gasolina» aunque sea de otro día o del portal. Si no es claro cuál es, Pascal muestra la lista y no toca ninguno.
   - **Una corrección cambia el mismo movimiento** (valor, cuenta, categoría, fecha, persona o tipo) o lo borra. Lo que no se menciona queda igual. Corregir la categoría enseña una regla, como «Cambiar».
   - **Lo que falta se pregunta.** Sin valor, sin persona en un préstamo o sin cuentas en un traspaso, no se anota hasta tener la respuesta. Sin cuenta o categoría, se anota para no perderlo y se pregunta; mientras tanto queda en la cuenta principal, y Pascal lo dice.
   - **Cuentas por su banco:** una tarjeta débito o cuenta de ahorros es «Bancolombia»; la de crédito va aparte.
