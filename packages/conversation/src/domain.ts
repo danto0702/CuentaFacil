@@ -514,7 +514,7 @@ export interface WalletTx {
   counterpartyId: string | null;
   description: string;
   occurredOn: IsoDate;
-  source: 'voice' | 'text' | 'receipt' | 'portal';
+  source: 'voice' | 'text' | 'receipt' | 'statement' | 'portal';
   deletedAt?: string | null;
   /** The recurring payment this movement pays, and which of its due dates (ADR-081). */
   recurringId?: string | null;
@@ -559,6 +559,56 @@ export interface InvoiceReading {
   dueDate: IsoDate | null;
   data: Buffer;
   mime: string;
+}
+
+/** One line of a bank or card statement (ADR-089). */
+export interface StatementRow {
+  date: IsoDate;
+  /** Clean and short: «Terpel», «cuota de manejo». */
+  description: string;
+  /** Whole COP; for a purchase in installments, its full value. */
+  amount: number;
+  /** The money enters the account (or lowers what is owed on the card). */
+  in: boolean;
+  /** Only `normal` is spending or income; the others move the person's own money. */
+  type: 'normal' | 'card_payment' | 'cash_withdrawal' | 'own_transfer';
+  category: string | null;
+}
+
+export interface StatementReading {
+  bank: string | null;
+  card: boolean;
+  last4: string | null;
+  from: IsoDate | null;
+  to: IsoDate | null;
+  /** The person's account it belongs to, if it is one of theirs. */
+  account: string | null;
+  /** Name for the account when it is new. */
+  name: string;
+  /** What is missing for the rows to add up to the balances it prints; null when it cannot be checked. */
+  difference: number | null;
+  rows: StatementRow[];
+  /** Rows in another currency, and rows whose value could not be confirmed: not recorded. */
+  foreign: number;
+  unread: number;
+}
+
+/** Why a file cannot be read as a statement: a password Pascal does not know, or an old Excel. */
+export type StatementProblem = 'locked' | 'old_excel' | 'too_long';
+
+export interface WalletStatement {
+  id: string;
+  userId: string;
+  sha256: string;
+  accountId: string | null;
+  status: 'pending' | 'done' | 'discarded' | 'undone';
+  reading: StatementReading;
+  result: {
+    /** Movements it created. */
+    txIds?: string[];
+    /** Rows equal to something recorded in another account, still to be answered. */
+    doubts?: { row: number; txId: string }[];
+  };
 }
 
 export interface WalletReceipt {

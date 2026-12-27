@@ -41,6 +41,7 @@ import type {
   WalletLoan,
   WalletReceipt,
   WalletRecurring,
+  WalletStatement,
   WalletTotals,
   WalletTx,
   WritingStyle,
@@ -371,24 +372,29 @@ export class SupabaseStore implements Store {
     return r.id;
   }
   async saveWalletTx(tx: WalletTx): Promise<void> {
+    await this.saveWalletTxs([tx]);
+  }
+  async saveWalletTxs(txs: WalletTx[]): Promise<void> {
     must(
-      await this.sb.from('wallet_transactions').upsert({
-        id: tx.id,
-        user_id: tx.userId,
-        kind: tx.kind,
-        amount: tx.amount,
-        account_id: tx.accountId,
-        to_account_id: tx.toAccountId,
-        category_id: tx.categoryId,
-        counterparty_id: tx.counterpartyId,
-        description: tx.description,
-        occurred_on: tx.occurredOn,
-        source: tx.source,
-        recurring_id: tx.recurringId ?? null,
-        recurring_due: tx.recurringDue ?? null,
-        updated_at: new Date().toISOString(),
-      }),
-      'saveWalletTx',
+      await this.sb.from('wallet_transactions').upsert(
+        txs.map((tx) => ({
+          id: tx.id,
+          user_id: tx.userId,
+          kind: tx.kind,
+          amount: tx.amount,
+          account_id: tx.accountId,
+          to_account_id: tx.toAccountId,
+          category_id: tx.categoryId,
+          counterparty_id: tx.counterpartyId,
+          description: tx.description,
+          occurred_on: tx.occurredOn,
+          source: tx.source,
+          recurring_id: tx.recurringId ?? null,
+          recurring_due: tx.recurringDue ?? null,
+          updated_at: new Date().toISOString(),
+        })),
+      ),
+      'saveWalletTxs',
     );
   }
   async getWalletTx(id: string): Promise<WalletTx | null> {
@@ -421,6 +427,96 @@ export class SupabaseStore implements Store {
       await this.sb.from('wallet_transactions').update({ deleted_at: new Date().toISOString() }).eq('id', id),
       'deleteWalletTx',
     );
+  }
+  async deleteWalletTxs(userId: string, ids: string[]): Promise<void> {
+    // In parts: the ids travel in the address of the request.
+    for (let i = 0; i < ids.length; i += 100)
+      must(
+        await this.sb
+          .from('wallet_transactions')
+          .update({ deleted_at: new Date().toISOString() })
+          .eq('user_id', userId)
+          .in('id', ids.slice(i, i + 100)),
+        'deleteWalletTxs',
+      );
+  }
+  async walletTxsBetween(userId: string, from: IsoDate, to: IsoDate): Promise<WalletTx[]> {
+    const out: WalletTx[] = [];
+    // The API gives at most 1,000 rows at a time.
+    for (let at = 0; ; at += 1000) {
+      const rows = must(
+        await this.sb
+          .from('wallet_transactions')
+          .select('*')
+          .eq('user_id', userId)
+          .is('deleted_at', null)
+          .gte('occurred_on', from)
+          .lte('occurred_on', to)
+          .order('occurred_on')
+          .order('id')
+          .range(at, at + 999),
+        'walletTxsBetween',
+      ) as Row[];
+      out.push(...rows.map((r) => this.toWalletTx(r)));
+      if (rows.length < 1000) return out;
+    }
+  }
+  async listCategoryRules(userId: string): Promise<{ pattern: string; categoryId: string }[]> {
+    const rows = must(
+      await this.sb.from('wallet_category_rules').select('pattern, category_id').eq('user_id', userId),
+      'listCategoryRules',
+    ) as { pattern: string; category_id: string }[];
+    return rows.map((r) => ({ pattern: r.pattern, categoryId: r.category_id }));
+  }
+
+  // Statements (ADR-089)
+  async saveWalletStatement(s: WalletStatement): Promise<void> {
+    must(
+      await this.sb.from('wallet_statements').upsert({
+        id: s.id,
+        user_id: s.userId,
+        sha256: s.sha256,
+        account_id: s.accountId,
+        status: s.status,
+        reading: s.reading,
+        result: s.result,
+      }),
+      'saveWalletStatement',
+    );
+  }
+  private toStatement(r: Row | null): WalletStatement | null {
+    return (
+      r && {
+        id: r.id as string,
+        userId: r.user_id as string,
+        sha256: r.sha256 as string,
+        accountId: (r.account_id as string | null) ?? null,
+        status: r.status as WalletStatement['status'],
+        reading: r.reading as WalletStatement['reading'],
+        result: r.result as WalletStatement['result'],
+      }
+    );
+  }
+  async getWalletStatement(userId: string, id: string): Promise<WalletStatement | null> {
+    return this.toStatement(
+      must(
+        await this.sb.from('wallet_statements').select('*').eq('user_id', userId).eq('id', id).maybeSingle(),
+        'getWalletStatement',
+      ) as Row | null,
+    );
+  }
+  async findWalletStatement(userId: string, sha256: string): Promise<WalletStatement | null> {
+    const rows = must(
+      await this.sb
+        .from('wallet_statements')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('sha256', sha256)
+        .eq('status', 'done')
+        .limit(1),
+      'findWalletStatement',
+    ) as Row[];
+    return this.toStatement(rows[0] ?? null);
   }
   async walletBalances(userId: string): Promise<WalletBalance[]> {
     const rows = must(await this.sb.rpc('wallet_balances', { p_user: userId }), 'walletBalances') as {
@@ -574,14 +670,12 @@ export class SupabaseStore implements Store {
     // One receipt per movement: the API answers with an object or null (a list in older versions).
     return rows.filter((r) => ![r.wallet_receipts].flat().some(Boolean)).map((r) => this.toWalletTx(r));
   }
-  async latestWalletTxs(userId: string, limit: number): Promise<WalletTx[]> {
+  async latestWalletTxs(userId: string, limit: number, statements: boolean): Promise<WalletTx[]> {
+    const q = this.sb.from('wallet_transactions').select('*').eq('user_id', userId).is('deleted_at', null);
     const rows = must(
-      await this.sb
-        .from('wallet_transactions')
-        .select('*')
-        .eq('user_id', userId)
-        .is('deleted_at', null)
+      await (statements ? q.eq('source', 'statement') : q.neq('source', 'statement'))
         .order('created_at', { ascending: false })
+        .order('occurred_on', { ascending: false })
         .limit(limit),
       'latestWalletTxs',
     ) as Row[];

@@ -15,15 +15,18 @@ import {
 import type {
   InvoiceReading,
   ReceiptReading,
+  StatementRow,
   WalletAccount,
   WalletCategory,
   WalletGoal,
   WalletKind,
   WalletReceipt,
   WalletRecurring,
+  WalletStatement,
   WalletTx,
 } from './domain.js';
 import type { Deps, MoneyExtraction, MoneyItem, MoneyUpdate, Outgoing, WalletMemory } from './ports.js';
+import { NEAR_DAYS, type RowPlan, reconcile, rowTxId, statementDates } from './statement.js';
 import { normalize } from './text.js';
 
 /** Same list as wallet_bootstrap in supabase/migrations/20261128000002_wallet.sql. */
@@ -129,6 +132,17 @@ export const answersWallet = (mem: WalletMemory, text: string): boolean =>
       .replace(/[¿?¡!]|\.$/g, '')
       .trim(),
   );
+
+const STATEMENT_ACTIONS = new Set([
+  'stok',
+  'stno',
+  'stacc',
+  'stset',
+  'stundo',
+  'stsame',
+  'stother',
+  'stnone',
+]);
 
 const ENTERS: WalletKind[] = ['income', 'loan_received', 'repayment_in'];
 
@@ -255,7 +269,7 @@ export class WalletSkill {
 
   intro(): Outgoing {
     return txt(
-      `💰 *Pascal Wallet*: cuéntame tus gastos, ingresos y préstamos como me los dirías a mí, por texto o nota de voz.\n\nPor ejemplo: «gasté 2000 en un helado», «me pagaron 4 millones del trabajo», «le presté 50 mil a Pedro», «¿cuánto gasté en comida este mes?». O mándame la foto de un recibo, o el ZIP o XML de una factura electrónica.${this.deps.invoiceMailDomain ? ' Si prefieres reenviarlas por correo, escribe «mi correo de facturas».' : ''}\n\nTambién puedo cuidarte un tope («ponme un tope de 400 mil en comida») y recordarte tus pagos fijos («el arriendo de 800 mil lo pago los 5 de cada mes») y llevar tus metas («quiero ahorrar 3 millones para un viaje»).`,
+      `💰 *Pascal Wallet*: cuéntame tus gastos, ingresos y préstamos como me los dirías a mí, por texto o nota de voz.\n\nPor ejemplo: «gasté 2000 en un helado», «me pagaron 4 millones del trabajo», «le presté 50 mil a Pedro», «¿cuánto gasté en comida este mes?». O mándame la foto de un recibo, el ZIP o XML de una factura electrónica, o el extracto de tu banco o tarjeta en PDF o Excel.${this.deps.invoiceMailDomain ? ' Si prefieres reenviarlas por correo, escribe «mi correo de facturas».' : ''}\n\nTambién puedo cuidarte un tope («ponme un tope de 400 mil en comida») y recordarte tus pagos fijos («el arriendo de 800 mil lo pago los 5 de cada mes») y llevar tus metas («quiero ahorrar 3 millones para un viaje»).`,
     );
   }
 
@@ -268,7 +282,14 @@ export class WalletSkill {
       store.listWalletGoals(userId),
     ]);
     const current = await this.recent(userId, mem, accounts, categories);
-    const saved = (await store.latestWalletTxs(userId, SAVED_TXS)).filter((t) => !mem.txs.includes(t.id));
+    const saved = (
+      await Promise.all([
+        store.latestWalletTxs(userId, SAVED_TXS, false),
+        store.latestWalletTxs(userId, SAVED_TXS, true),
+      ])
+    )
+      .flat()
+      .filter((t) => !mem.txs.includes(t.id));
     const recent = [
       ...current,
       ...saved.map((t) => ({ line: this.line(t, accounts, categories, mem), ref: t })),
@@ -468,6 +489,387 @@ export class WalletSkill {
         ),
       ];
     return this.saveReceipt(userId, reading, file, accounts, categories, [], contractor, mem);
+  }
+
+  /**
+   * A bank or card statement (ADR-089): compares it with what is recorded and shows a summary; nothing is
+   * recorded until the person says so. Null when it is not a statement. `sure` false: say nothing about a file
+   * that cannot be opened, it may be something else.
+   */
+  async statement(
+    userId: string,
+    file: { data: Buffer; mime: string; filename: string | null },
+    mem: WalletMemory,
+    sure = true,
+  ): Promise<Outgoing[] | null> {
+    const { store, ai, clock } = this.deps;
+    await store.walletBootstrap(userId);
+    const [accounts, categories, user] = await Promise.all([
+      store.listWalletAccounts(userId),
+      store.listWalletCategories(userId),
+      store.getUser(userId),
+    ]);
+    const reading = await ai.readStatement(file, {
+      today: clock.today(),
+      accounts: accounts.map((a) => ({ name: a.name, card: a.kind === 'credit_card' })),
+      categories: categories.map((c) => ({ kind: c.kind, name: c.name })),
+      docNumber: user.docNumber,
+    });
+    if (!reading) return null;
+    if (reading === 'locked')
+      return sure
+        ? [
+            txt(
+              '🔒 Ese PDF tiene clave y no la pude abrir con tu número de documento. Ábrelo en tu celular, guárdalo sin clave (*Imprimir → Guardar como PDF*) y envíamelo de nuevo. No me escribas la clave por aquí.',
+            ),
+          ]
+        : null;
+    if (reading === 'old_excel')
+      return sure
+        ? [
+            txt(
+              'Ese archivo es de un Excel antiguo (.xls). Ábrelo, guárdalo como *.xlsx* y envíamelo de nuevo.',
+            ),
+          ]
+        : null;
+    if (reading === 'too_long')
+      return [txt('📄 Ese extracto es muy largo. Envíamelo por partes, de uno o dos meses cada una.')];
+    if (!reading.rows.length)
+      return [
+        txt('📄 Vi que es un extracto, pero no encontré movimientos en pesos que pueda leer. No anoté nada.'),
+      ];
+    const id = this.deps.newId();
+    const sha256 = createHash('sha256').update(file.data).digest('hex');
+    if (await store.findWalletStatement(userId, sha256))
+      return [txt('📄 Ese extracto ya lo tenía anotado. No lo anoté otra vez.')];
+    const kind = (a: WalletAccount) => (a.kind === 'credit_card') === reading.card;
+    const account = accounts.find(
+      (a) =>
+        kind(a) &&
+        [reading.account, reading.name].some(
+          (n) => n && normalize(accountName(a.name)) === normalize(accountName(n)),
+        ),
+    );
+    const s: WalletStatement = {
+      id,
+      userId,
+      sha256,
+      accountId: account?.id ?? null,
+      status: 'pending',
+      reading,
+      result: {},
+    };
+    await store.saveWalletStatement(s);
+    return this.statementSummary(s, mem);
+  }
+
+  private async compare(s: WalletStatement, accounts: WalletAccount[]) {
+    const [from, to] = statementDates(s.reading);
+    const own = new Set(s.reading.rows.map((_, i) => rowTxId(s.id, i)));
+    const around = 5 + NEAR_DAYS;
+    const txs = await this.deps.store.walletTxsBetween(s.userId, addDays(from, -around), addDays(to, around));
+    return {
+      from,
+      to,
+      // What an interrupted attempt of this same statement recorded does not count.
+      ...reconcile(
+        s.reading,
+        s.accountId,
+        accounts,
+        txs.filter((t) => !own.has(t.id)),
+      ),
+    };
+  }
+
+  private async statementSummary(s: WalletStatement, mem: WalletMemory): Promise<Outgoing[]> {
+    const { store, clock } = this.deps;
+    const accounts = await store.listWalletAccounts(s.userId);
+    const { from, to, plans, missing } = await this.compare(s, accounts);
+    const r = s.reading;
+    const account = accounts.find((a) => a.id === s.accountId);
+    const of = (action: RowPlan['action']) =>
+      plans.filter((p) => p.action === action).map((p) => r.rows[p.row]!);
+    const added = plans.filter((p) => p.action === 'new');
+    const sum = (kind: string) => {
+      const list = added.filter((p) => p.kind === kind).map((p) => r.rows[p.row]!.amount);
+      return { n: list.length, total: list.reduce((a, b) => a + b, 0) };
+    };
+    const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+    const [out, income, moved] = [sum('expense'), sum('income'), sum('transfer')];
+    const lines = [
+      `📄 Extracto de *${account?.name ?? r.name}*${r.last4 ? ` (termina en ${r.last4})` : ''}, del ${shortDate(from)} al ${shortDate(to)}: ${n(r.rows.length, 'movimiento', 'movimientos')}.`,
+    ];
+    const news: string[] = [];
+    if (out.n) news.push(`• ${n(out.n, 'gasto', 'gastos')}: ${formatCOP(out.total)}`);
+    if (income.n) news.push(`• ${n(income.n, 'ingreso', 'ingresos')}: ${formatCOP(income.total)}`);
+    if (moved.n)
+      news.push(
+        `• ${n(moved.n, 'pasada', 'pasadas')} entre tus cuentas: ${formatCOP(moved.total)} (no es gasto)`,
+      );
+    if (news.length) lines.push(`*Nuevos*\n${news.join('\n')}`);
+    const big = added
+      .filter((p) => p.kind !== 'transfer')
+      .map((p) => r.rows[p.row]!)
+      .sort((a, b) => b.amount - a.amount)
+      .slice(0, 5);
+    if (big.length) lines.push(`Los más grandes:\n${big.map((x) => `• ${this.rowLine(x)}`).join('\n')}`);
+    const rest: string[] = [];
+    if (of('known').length)
+      rest.push(`✔️ ${n(of('known').length, 'ya lo tenías anotado', 'ya los tenías anotados')}.`);
+    if (of('doubt').length)
+      rest.push(
+        `❓ ${n(of('doubt').length, 'se parece a algo que anotaste', 'se parecen a algo que anotaste')} en otra cuenta. Te pregunto después.`,
+      );
+    if (of('pending').length)
+      rest.push(
+        `↔️ ${n(of('pending').length, 'pasada entre tus cuentas que no anoto, porque no sé', 'pasadas entre tus cuentas que no anoto, porque no sé')} cuál es la otra cuenta: ${of(
+          'pending',
+        )
+          .slice(0, 3)
+          .map((x) => this.rowLine(x))
+          .join('; ')}. Dímelo así: «pasé 200 mil de ${account?.name ?? r.name} a Nequi».`,
+      );
+    if (of('old').length)
+      rest.push(
+        `🗓️ ${n(of('old').length, 'compra es de otro mes', 'compras son de otros meses')} (cuotas): no la${of('old').length === 1 ? '' : 's'} anoto otra vez.`,
+      );
+    if (r.foreign) rest.push(`💵 ${n(r.foreign, 'está', 'están')} en otra moneda, y solo anoto pesos.`);
+    if (missing.length)
+      rest.push(
+        `🔎 ${n(missing.length, 'movimiento que anotaste no sale', 'movimientos que anotaste no salen')} en el extracto: ${missing
+          .slice(0, 3)
+          .map((t) => this.oneLine(t))
+          .join('; ')}.`,
+      );
+    if (r.unread)
+      rest.push(
+        `⚠️ ${n(r.unread, 'fila no la leí', 'filas no las leí')} con seguridad y no la${r.unread === 1 ? '' : 's'} anoto.`,
+      );
+    if (r.difference)
+      rest.push(
+        `⚠️ Lo que leí no cuadra con los saldos del extracto por ${formatCOP(Math.abs(r.difference))}. Puede faltar algún movimiento: revísalo antes de anotar.`,
+      );
+    if (rest.length) lines.push(rest.join('\n'));
+    if (!added.length && !of('doubt').length) {
+      await store.saveWalletStatement({ ...s, status: 'discarded' });
+      if (mem.statement === s.id) delete mem.statement;
+      return [txt([...lines, 'No hay nada nuevo por anotar.'].join('\n\n'))];
+    }
+    mem.at = clock.now().toISOString();
+    mem.statement = s.id;
+    // Apart: WhatsApp cuts the text of a message with buttons at 1,024 letters.
+    return [
+      txt(lines.join('\n\n')),
+      btns(
+        account
+          ? `¿Lo anoto en *${account.name}*?`
+          : `No tienes esa cuenta en Wallet. ¿Creo *${r.name}* y lo anoto ahí?`,
+        [
+          { id: `wal:stok:${s.id}`, title: account ? 'Sí, anotar' : 'Crear y anotar' },
+          { id: `wal:stacc:${s.id}`, title: 'Es de otra cuenta' },
+          { id: `wal:stno:${s.id}`, title: 'No anotar' },
+        ],
+      ),
+    ];
+  }
+
+  private rowLine(r: StatementRow): string {
+    return `${r.in ? '+' : ''}${formatCOP(r.amount)} ${r.description} (${shortDate(r.date)})`;
+  }
+
+  private async onStatement(
+    userId: string,
+    action: string,
+    id: string,
+    other: string,
+    mem: WalletMemory,
+  ): Promise<Outgoing[]> {
+    const { store } = this.deps;
+    const s = await store.getWalletStatement(userId, id);
+    if (!s) return [txt('Ese extracto ya no lo tengo. Envíamelo de nuevo.')];
+    if (action === 'stundo') {
+      if (s.status !== 'done') return [txt('Ese extracto ya no está anotado.')];
+      await store.deleteWalletTxs(userId, s.result.txIds ?? []);
+      await store.saveWalletStatement({ ...s, status: 'undone', result: {} });
+      return [txt(`↩️ Listo, quité los ${s.result.txIds?.length ?? 0} movimientos de ese extracto.`)];
+    }
+    if (action === 'stsame' || action === 'stother' || action === 'stnone')
+      return this.settleDoubt(s, action, Number(other));
+    if (s.status === 'done') return [txt('Ese extracto ya quedó anotado.')];
+    if (s.status !== 'pending')
+      return [txt('Ese extracto quedó sin anotar. Si lo quieres, envíamelo de nuevo.')];
+    if (action === 'stno') {
+      await store.saveWalletStatement({ ...s, status: 'discarded' });
+      if (mem.statement === id) delete mem.statement;
+      return [txt('👌 Listo, no anoté nada de ese extracto.')];
+    }
+    const accounts = await store.listWalletAccounts(userId);
+    // A card statement goes to a card, and the others to the rest.
+    const fits = accounts.filter((a) => (a.kind === 'credit_card') === s.reading.card && a.kind !== 'cash');
+    if (action === 'stacc')
+      return [
+        {
+          type: 'list',
+          text: '¿De qué cuenta es este extracto?',
+          button: 'Ver cuentas',
+          rows: [
+            ...fits.slice(0, 9).map((a) => ({
+              id: `wal:stset:${id}:${a.id}`,
+              title: a.name.slice(0, 24),
+              ...(a.name.length > 24 ? { description: a.name } : {}),
+            })),
+            { id: `wal:stset:${id}:new`, title: 'Crear una cuenta', description: s.reading.name },
+          ],
+        },
+      ];
+    if (action === 'stset') {
+      if (other !== 'new' && !fits.some((a) => a.id === other))
+        return [txt('Esa cuenta ya no está en tu lista.')];
+      const next = { ...s, accountId: other === 'new' ? null : other };
+      await store.saveWalletStatement(next);
+      return this.statementSummary(next, mem);
+    }
+    return this.recordStatement(s, accounts, mem);
+  }
+
+  private async recordStatement(
+    s: WalletStatement,
+    accounts: WalletAccount[],
+    mem: WalletMemory,
+  ): Promise<Outgoing[]> {
+    const { store } = this.deps;
+    const { userId, reading } = s;
+    const notes: string[] = [];
+    let account = accounts.find((a) => a.id === s.accountId);
+    if (!account) {
+      // «Es de otra cuenta → Crear» with a name that is taken: «Bancolombia 1234».
+      const taken = (n: string) => accounts.some((a) => normalize(a.name) === normalize(n));
+      const name = taken(reading.name) ? `${reading.name} ${reading.last4 ?? '2'}` : reading.name;
+      account =
+        accounts.find((a) => normalize(a.name) === normalize(name)) ??
+        (await store.createWalletAccount(
+          userId,
+          name.slice(0, ACCOUNT_NAME),
+          reading.card ? 'credit_card' : accountKind(name) === 'wallet' ? 'wallet' : 'bank',
+        ));
+      if (!accounts.includes(account)) accounts.push(account);
+      notes.push(`🆕 Creé la cuenta *${account.name}*.`);
+      s = { ...s, accountId: account.id };
+      await store.saveWalletStatement(s);
+    }
+    const { plans } = await this.compare(s, accounts);
+    const make = await this.txMaker(s);
+    const txs = plans.flatMap((p) => (p.action === 'new' ? [make(p.row, p.kind, p.from, p.to)] : []));
+    const doubts = plans.flatMap((p) => (p.action === 'doubt' ? [{ row: p.row, txId: p.txId }] : []));
+    if (txs.length) await store.saveWalletTxs(txs);
+    const done: WalletStatement = {
+      ...s,
+      status: 'done',
+      result: { txIds: txs.map((t) => t.id), doubts },
+    };
+    await store.saveWalletStatement(done);
+    delete mem.statement;
+    notes.push(
+      `Míralos en tu tablero: ${WALLET_URL}. Si alguno quedó en otra categoría, dímelo: «lo de Terpel es transporte».`,
+    );
+    const out: Outgoing[] = [];
+    if (txs.length)
+      out.push(
+        btns(
+          `✅ Anoté ${txs.length} ${txs.length === 1 ? 'movimiento' : 'movimientos'} en *${account.name}*.\n\n${notes.join('\n')}`,
+          [{ id: `wal:stundo:${s.id}`, title: 'Deshacer todo' }],
+        ),
+      );
+    const ask = await this.nextDoubt(done);
+    if (ask) out.push(ask);
+    return out.length ? out : [txt('No había nada nuevo por anotar.')];
+  }
+
+  /** Turns rows into movements, with the person's own category rules first. */
+  private async txMaker(s: WalletStatement) {
+    const { store } = this.deps;
+    const [categories, rules] = await Promise.all([
+      store.listWalletCategories(s.userId),
+      store.listCategoryRules(s.userId),
+    ]);
+    rules.sort((a, b) => b.pattern.length - a.pattern.length);
+    return (
+      i: number,
+      kind: 'expense' | 'income' | 'transfer',
+      from: string,
+      to: string | null,
+    ): WalletTx => {
+      const row = s.reading.rows[i]!;
+      const words = normalize(row.description);
+      const mine = categories.filter((c) => c.kind === kind);
+      const rule = rules.find(
+        (r) => words.includes(normalize(r.pattern)) && mine.some((c) => c.id === r.categoryId),
+      );
+      const category =
+        mine.find((c) => c.id === rule?.categoryId) ??
+        mine.find((c) => normalize(c.name) === normalize(row.category ?? '')) ??
+        mine.find((c) => c.name.startsWith('Otros'));
+      return {
+        id: rowTxId(s.id, i),
+        userId: s.userId,
+        kind,
+        amount: row.amount,
+        accountId: from,
+        toAccountId: to,
+        categoryId: category?.id ?? null,
+        counterpartyId: null,
+        description: row.description.slice(0, 200),
+        occurredOn: row.date,
+        source: 'statement',
+      };
+    };
+  }
+
+  /** «¿Es el mismo?», one at a time; those deleted meanwhile are simply new. */
+  private async nextDoubt(s: WalletStatement): Promise<Outgoing | null> {
+    const [d, ...more] = s.result.doubts ?? [];
+    if (!d) return null;
+    const tx = await this.deps.store.getWalletTx(d.txId);
+    const account = (await this.deps.store.listWalletAccounts(s.userId)).find((a) => a.id === tx?.accountId);
+    const told = tx
+      ? `${this.oneLine(tx)}${account ? `, en ${account.name}` : ''}`
+      : 'un movimiento que borraste';
+    return btns(
+      `❓ En el extracto sale *${this.rowLine(s.reading.rows[d.row]!)}*, y tú anotaste ${told}. ¿Es el mismo?${more.length ? `\n\n(Después de este ${more.length === 1 ? 'queda 1' : `quedan ${more.length}`} por revisar)` : ''}`,
+      [
+        { id: `wal:stsame:${s.id}:${d.row}`, title: 'Es el mismo' },
+        { id: `wal:stother:${s.id}:${d.row}`, title: 'Son distintos' },
+        ...(more.length ? [{ id: `wal:stnone:${s.id}`, title: 'Todos son distintos' }] : []),
+      ],
+    );
+  }
+
+  private async settleDoubt(s: WalletStatement, action: string, row: number): Promise<Outgoing[]> {
+    const { store } = this.deps;
+    const doubts = s.result.doubts ?? [];
+    const now = action === 'stnone' ? doubts : doubts.filter((d) => d.row === row);
+    if (s.status !== 'done' || !now.length || !s.accountId) return [txt('Eso ya quedó resuelto.')];
+    const said: string[] = [];
+    const txIds = [...(s.result.txIds ?? [])];
+    if (action === 'stsame') {
+      const tx = await store.getWalletTx(now[0]!.txId);
+      if (!tx || tx.userId !== s.userId || tx.deletedAt) return this.settleDoubt(s, 'stother', row);
+      await store.saveWalletTx({ ...tx, accountId: s.accountId });
+      const name = (await store.listWalletAccounts(s.userId)).find((a) => a.id === s.accountId)?.name;
+      said.push(`✅ Es el mismo: lo pasé a *${name}* y no lo anoté otra vez.`);
+    } else {
+      const make = await this.txMaker(s);
+      const txs = now.map((d) =>
+        make(d.row, s.reading.rows[d.row]!.in ? 'income' : 'expense', s.accountId!, null),
+      );
+      await store.saveWalletTxs(txs);
+      txIds.push(...txs.map((t) => t.id));
+      said.push(`✅ Anoté aparte ${txs.map((t) => `${formatCOP(t.amount)} (${t.description})`).join(', ')}.`);
+    }
+    const next = { ...s, result: { txIds, doubts: doubts.filter((d) => !now.includes(d)) } };
+    await store.saveWalletStatement(next);
+    const ask = await this.nextDoubt(next);
+    return [txt(said.join('\n')), ...(ask ? [ask] : [])];
   }
 
   /** The XML or ZIP of electronic invoices (ADR-085). Null when it holds none. */
@@ -1252,6 +1654,8 @@ export class WalletSkill {
       }
       return this.splitReceipt(userId, receipt, mem);
     }
+    if (action && STATEMENT_ACTIONS.has(action))
+      return this.onStatement(userId, action, txId ?? '', other ?? '', mem);
     if (action === 'gundo')
       return [
         txt(

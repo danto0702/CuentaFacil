@@ -12,6 +12,8 @@ export const RETENTION_MONTHS = 24;
 const BATCH = 200;
 /** Delivery copies in the outputs bucket (packages, held messages). */
 export const OUTPUTS_DAYS = 30;
+/** What Pascal read from bank statements; the file itself is never kept. */
+export const STATEMENT_DAYS = 30;
 /** Gestor requests not answered (data policy 4-D). */
 export const DELEGATION_DAYS = 30;
 
@@ -129,6 +131,14 @@ export async function purgeExpiredFiles(
     .lt('created_at', requestCutoff)
     .select('id');
   result.requests = (declined?.length ?? 0) + (expired?.length ?? 0);
+
+  // Rows read from statements (ADR-089): the movements stay.
+  await must(
+    sb
+      .from('wallet_statements')
+      .delete()
+      .lt('created_at', new Date(now.getTime() - STATEMENT_DAYS * 86_400_000).toISOString()),
+  );
 
   // Log of forwarded mail (ADR-086): only needed while Resend still lists it.
   await must(

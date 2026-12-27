@@ -139,7 +139,7 @@ export class HeyPascal {
       text: '¿Qué quieres hacer? Puedes escogerlo aquí o escribirme (o mandarme una nota de voz) lo que necesitas.',
       button: 'Ver opciones',
       rows: [
-        { id: 'hey:wallet', title: '💰 Wallet', description: 'Tus gastos, ingresos, préstamos y facturas' },
+        { id: 'hey:wallet', title: '💰 Wallet', description: 'Tus gastos, ingresos, facturas y extractos' },
         { id: 'hey:daily', title: '📅 Daily', description: 'Agenda, tareas, recordatorios y actas' },
         {
           id: 'hey:cf',
@@ -162,9 +162,10 @@ export class HeyPascal {
     const memory = walletMemory(null, this.deps.clock.now());
     for (const f of files) {
       const got =
-        f.mime === 'application/pdf'
+        (await this.wallet.statement(userId, { ...f, filename: null }, memory)) ??
+        (f.mime === 'application/pdf'
           ? await this.wallet.receipt(userId, { ...f, caption: null }, false, memory)
-          : await this.wallet.invoices(userId, f.data, memory);
+          : await this.wallet.invoices(userId, f.data, memory));
       out.push(...(got ?? []));
     }
     return { out, found: out.length > 0 };
@@ -176,6 +177,7 @@ export class HeyPascal {
     data: Buffer;
     mime: string;
     caption: string | null;
+    filename: string | null;
     forOther: boolean;
     memory: WalletMemory;
   }): Promise<HeyResult> {
@@ -184,6 +186,20 @@ export class HeyPascal {
       return NOT_MINE;
     const image = input.mime.startsWith('image/');
     const contractor = (await store.listContracts(input.userId)).length > 0;
+    if (!image) {
+      try {
+        // A locked PDF of a contractor can be a support: it is theirs to say that it is a statement.
+        const sure = !contractor || /extracto|estado de cuenta/i.test(`${input.caption} ${input.filename}`);
+        const out = await this.wallet.statement(input.userId, input, input.memory, sure);
+        if (out) return { handled: true, out };
+      } catch (e) {
+        this.deps.warn?.('wallet.statement_failed', { userId: input.userId, error: String(e) });
+        return {
+          handled: true,
+          out: [heyText('😕 No pude leer ese extracto. Envíamelo de nuevo en unos minutos.')],
+        };
+      }
+    }
     // The XML of an electronic invoice can only be that, also from contractors (ADR-085).
     const zip = input.data.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 3, 4]));
     const mime = input.mime.toLowerCase();
@@ -257,6 +273,19 @@ export class HeyPascal {
     // «mi correo de facturas» (ADR-086): the whole message, so notes about work that mention mail do not match.
     if (MAILBOX.test(t.replace(/[¿?¡!.]/g, '').trim()) && (await this.hasAccess(input.userId)))
       return { handled: true, out: await this.wallet.mailbox(input.userId) };
+
+    // «Sí» to the statement that waits (ADR-089).
+    const yes = /^(si|sip|dale|listo|ok|okay|claro|de una|anota(los|las|lo)?|si,? anota(los|las|lo)?)[.!]*$/;
+    const no = /^(no|nop|no gracias|cancela(r)?|no (los|las|lo) anotes)[.!]*$/;
+    if (input.memory.statement && (yes.test(t) || no.test(t)) && (await this.hasAccess(input.userId)))
+      return {
+        handled: true,
+        out: await this.wallet.onReply(
+          input.userId,
+          `wal:${yes.test(t) ? 'stok' : 'stno'}:${input.memory.statement}`,
+          input.memory,
+        ),
+      };
 
     // Words only Wallet uses: «¿cómo voy con mis topes?» would otherwise be CuentaFacil's «cómo voy».
     if (

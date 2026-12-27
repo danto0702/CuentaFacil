@@ -708,3 +708,17 @@
   - **Cuentas por su banco:** una tarjeta débito o cuenta de ahorros es «Bancolombia»; la de crédito va aparte.
   - **Cambiar el nombre de una cuenta** por el chat: la que se nombra, o la del último movimiento. El límite pasa de 40 a 60 letras.
 - **Consecuencias:** solo cambia en la base de datos el largo del nombre de las cuentas (`20261227000001`), y no aumenta el número de llamadas a la IA. Las facturas por correo preguntan con botones, pero no entran en la memoria del chat.
+
+## ADR-089 — Extractos bancarios con conciliación (2026-12-27)
+
+- **Contexto:** H2 incluye importar extractos de banco y tarjeta y cruzarlos con lo ya anotado.
+- **Decisión:**
+  - **Archivos:** PDF con texto, Excel (`.xlsx`) y CSV, por WhatsApp o reenviados por correo. No se leen fotos ni PDF escaneados. Un PDF con clave se intenta abrir con el número de documento de la persona; si no abre, se le pide sin clave. Nunca se pide la clave por el chat.
+  - **Reconocerlo no cuesta IA:** primero se buscan en el texto las palabras y filas de un extracto. Los demás PDF de un contratista siguen siendo soportes de CuentaFacil.
+  - **La IA solo organiza las filas.** Un valor que no esté impreso en el archivo se descarta, y en las cuentas la suma se compara con los saldos impresos. Si algo no cuadra, Pascal lo dice antes de anotar.
+  - **Nada se anota sin confirmar.** El resumen dice qué es nuevo, qué ya estaba (mismo valor, ±3 días, uno a uno), qué anotó la persona que no sale en el extracto, y qué se parece a algo de otra cuenta. Esto último se pregunta uno por uno.
+  - **Mover plata propia no es gastar:** el pago de la tarjeta y los retiros en cajero son traspasos. Si no se sabe cuál es la otra cuenta, no se anotan y se dice.
+  - **Compras a cuotas:** se anotan una vez, por su valor total y en su fecha. Los movimientos en otra moneda no se anotan.
+  - **«Deshacer todo»** quita lo que creó el extracto y deja lo que la persona había contado.
+- **Datos:** tabla `wallet_statements` (`20261227000002`), solo para el servicio. El archivo no se guarda; las filas leídas se borran a los 30 días.
+- **Consecuencias:** los saldos dependen del saldo inicial de cada cuenta, que se ajusta en el tablero. Los pagos fijos no se marcan como pagados desde el extracto. Los formatos reales de cada banco están por probar.

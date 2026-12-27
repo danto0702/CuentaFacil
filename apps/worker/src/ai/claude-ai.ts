@@ -23,6 +23,7 @@ import { z } from 'zod';
 import { readDianQr } from './dian-qr.js';
 import { type DianInvoice, readInvoiceFiles } from './dian-xml.js';
 import type { Llm } from './llm.js';
+import { readStatement } from './statement.js';
 
 export interface ModelChoice {
   fast: string;
@@ -825,6 +826,10 @@ export class ClaudeAI implements AI {
       // The invoice is recorded all the same, with the name of the seller.
       return null;
     }
+  }
+
+  readStatement(...[file, ctx]: Parameters<AI['readStatement']>): ReturnType<AI['readStatement']> {
+    return readStatement(this.llm, this.models.smart, file, ctx);
   }
 
   async readReceipt(

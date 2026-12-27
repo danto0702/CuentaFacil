@@ -20,7 +20,7 @@ jobs:
       - name: System packages (LibreOffice, fonts, poppler)
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends libreoffice-writer-nogui fonts-liberation fonts-crosextra-carlito fonts-crosextra-caladea poppler-utils
+          sudo apt-get install -y -qq --no-install-recommends libreoffice-writer-nogui fonts-liberation fonts-crosextra-carlito fonts-crosextra-caladea poppler-utils qpdf
       - run: pnpm install --frozen-lockfile
       - name: Lint and format
         run: pnpm lint

@@ -9,6 +9,8 @@ import type {
   PreviousReportReading,
   ReceiptReading,
   SocialSecurity,
+  StatementProblem,
+  StatementReading,
   SupportSegment,
   WalletKind,
   WritingStyle,
@@ -178,6 +180,11 @@ export class FakeAI implements AI {
   ): Promise<ReceiptReading | null> {
     this.receiptGate = ctx.gate;
     return this.receipt;
+  }
+
+  statement: StatementReading | StatementProblem | null = null;
+  async readStatement(): Promise<StatementReading | StatementProblem | null> {
+    return this.statement;
   }
 
   async readInvoices(): Promise<InvoiceReading[]> {

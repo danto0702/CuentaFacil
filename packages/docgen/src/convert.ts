@@ -49,7 +49,40 @@ export function docxToPdf(docx: Buffer, opts: ConvertOptions = {}): Promise<Buff
   });
 }
 
-/** Plain text of a PDF (pdftotext -layout), used by golden tests. */
+/**
+ * Text of a PDF that may have a password: tries the ones given. Null when none opens it. The passwords go through
+ * the standard input, never in the command line.
+ */
+export async function lockedPdfToText(pdf: Buffer, passwords: string[]): Promise<string | null> {
+  try {
+    return await pdfToText(pdf);
+  } catch (e) {
+    if (!/incorrect password/i.test(String((e as { stderr?: string }).stderr))) throw e;
+  }
+  for (const password of passwords) {
+    const dir = await mkdtemp(join(tmpdir(), 'cb-pdfopen-'));
+    try {
+      const [input, output] = [join(dir, 'in.pdf'), join(dir, 'out.pdf')];
+      await writeFile(input, pdf);
+      const child = run('qpdf', ['--password-file=-', '--decrypt', input, output]);
+      child.child.stdin?.end(`${password}\n`);
+      // Exit code 3: opened, with warnings.
+      const opened = await child.then(
+        () => true,
+        (e: { code?: number | string }) => {
+          if (e.code === 'ENOENT') throw e;
+          return e.code === 3;
+        },
+      );
+      if (opened) return await pdfToText(await readFile(output));
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }
+  return null;
+}
+
+/** Plain text of a PDF (pdftotext -layout). */
 export async function pdfToText(pdf: Buffer): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), 'cb-pdftext-'));
   try {

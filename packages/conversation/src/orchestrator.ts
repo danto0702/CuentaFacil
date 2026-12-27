@@ -1226,6 +1226,7 @@ export class Orchestrator {
         data: msg.media.data,
         mime: msg.media.mime,
         caption: msg.text?.trim() || null,
+        filename: msg.media.filename ?? null,
         forOther: this.forOther(turn),
       });
       if (hey.handled) {

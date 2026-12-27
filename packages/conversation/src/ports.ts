@@ -29,6 +29,8 @@ import type {
   ReferralResult,
   RegistryEntry,
   SocialSecurity,
+  StatementProblem,
+  StatementReading,
   SupportFile,
   SupportSegment,
   SupportType,
@@ -42,6 +44,7 @@ import type {
   WalletLoan,
   WalletReceipt,
   WalletRecurring,
+  WalletStatement,
   WalletTotals,
   WalletTx,
   WritingStyle,
@@ -174,6 +177,8 @@ export interface WalletMemory {
   unknown: string[];
   /** Movements waiting for something they cannot be recorded without. */
   drafts: { item: MoneyItem; missing: string; original: string; voice: boolean }[];
+  /** Statement waiting for «sí» or «no» (ADR-089). */
+  statement?: string;
 }
 
 /** What a Wallet message asks: movements to record, or a question about the money. */
@@ -228,6 +233,17 @@ export interface AI {
     data: Buffer,
     categories: { kind: 'expense' | 'income'; name: string }[],
   ): Promise<InvoiceReading[]>;
+  /** A bank or card statement in PDF, Excel or CSV; null when the file is something else (ADR-089). */
+  readStatement(
+    file: { data: Buffer; mime: string; filename: string | null },
+    ctx: {
+      today: IsoDate;
+      accounts: { name: string; card: boolean }[];
+      categories: { kind: 'expense' | 'income'; name: string }[];
+      /** Banks usually lock the PDF with the person's own document number. */
+      docNumber: string;
+    },
+  ): Promise<StatementReading | StatementProblem | null>;
   /** A photo or PDF of a receipt or invoice; null when it is something else (ADR-084). */
   readReceipt(
     doc: DocumentInput,
@@ -399,8 +415,17 @@ export interface Store {
     to: IsoDate,
   ): Promise<WalletTx[]>;
   deleteWalletReceipt(userId: string, id: string): Promise<void>;
-  /** The last movements recorded, from any channel, newest first. */
-  latestWalletTxs(userId: string, limit: number): Promise<WalletTx[]>;
+  /** The last movements recorded, newest first: those of statements, or all the others. */
+  latestWalletTxs(userId: string, limit: number, statements: boolean): Promise<WalletTx[]>;
+  // Statements (ADR-089)
+  saveWalletStatement(s: WalletStatement): Promise<void>;
+  getWalletStatement(userId: string, id: string): Promise<WalletStatement | null>;
+  /** The same file, already recorded. */
+  findWalletStatement(userId: string, sha256: string): Promise<WalletStatement | null>;
+  walletTxsBetween(userId: string, from: IsoDate, to: IsoDate): Promise<WalletTx[]>;
+  saveWalletTxs(txs: WalletTx[]): Promise<void>;
+  deleteWalletTxs(userId: string, ids: string[]): Promise<void>;
+  listCategoryRules(userId: string): Promise<{ pattern: string; categoryId: string }[]>;
   /** «Deshacer»: hides the movement. */
   deleteWalletTx(id: string): Promise<void>;
   walletBalances(userId: string): Promise<WalletBalance[]>;

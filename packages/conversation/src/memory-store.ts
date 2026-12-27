@@ -33,6 +33,7 @@ import type {
   WalletLoan,
   WalletReceipt,
   WalletRecurring,
+  WalletStatement,
   WalletTotals,
   WalletTx,
   WritingStyle,
@@ -86,6 +87,7 @@ export interface MemoryData {
     counterparties: { id: string; userId: string; name: string }[];
     txs: WalletTx[];
     receipts?: (WalletReceipt & { data: Buffer })[];
+    statements?: WalletStatement[];
     startDays?: Record<string, number>;
     mailCodes?: Record<string, string>;
     goals?: (Omit<WalletGoal, 'saved'> & { userId: string })[];
@@ -720,12 +722,43 @@ export class MemoryStore implements Store {
       .sort((a, b) => b.occurredOn.localeCompare(a.occurredOn))
       .map(clone);
   }
-  async latestWalletTxs(userId: string, limit: number): Promise<WalletTx[]> {
+  async latestWalletTxs(userId: string, limit: number, statements: boolean): Promise<WalletTx[]> {
     return this.w()
-      .txs.filter((t) => t.userId === userId && !t.deletedAt)
+      .txs.filter((t) => t.userId === userId && !t.deletedAt && (t.source === 'statement') === statements)
       .slice(-limit)
       .reverse()
       .map(clone);
+  }
+  async saveWalletStatement(s: WalletStatement): Promise<void> {
+    const w = this.w();
+    w.statements = [...(w.statements ?? []).filter((x) => x.id !== s.id), clone(s)];
+  }
+  async getWalletStatement(userId: string, id: string): Promise<WalletStatement | null> {
+    const s = this.w().statements?.find((x) => x.id === id && x.userId === userId);
+    return s ? clone(s) : null;
+  }
+  async findWalletStatement(userId: string, sha256: string): Promise<WalletStatement | null> {
+    const s = this.w().statements?.find(
+      (x) => x.userId === userId && x.sha256 === sha256 && x.status === 'done',
+    );
+    return s ? clone(s) : null;
+  }
+  async walletTxsBetween(userId: string, from: IsoDate, to: IsoDate): Promise<WalletTx[]> {
+    return this.w()
+      .txs.filter((t) => t.userId === userId && !t.deletedAt && t.occurredOn >= from && t.occurredOn <= to)
+      .map(clone);
+  }
+  async saveWalletTxs(txs: WalletTx[]): Promise<void> {
+    for (const t of txs) await this.saveWalletTx(t);
+  }
+  async deleteWalletTxs(userId: string, ids: string[]): Promise<void> {
+    for (const t of this.w().txs)
+      if (t.userId === userId && ids.includes(t.id)) t.deletedAt = new Date().toISOString();
+  }
+  async listCategoryRules(userId: string): Promise<{ pattern: string; categoryId: string }[]> {
+    return this.w()
+      .rules.filter((r) => r.userId === userId)
+      .map(({ pattern, categoryId }) => ({ pattern, categoryId }));
   }
   async deleteWalletReceipt(userId: string, id: string): Promise<void> {
     this.w().receipts = this.receipts().filter((x) => !(x.id === id && x.userId === userId));
