@@ -44,6 +44,7 @@ import type {
   Outgoing,
   WalletMemory,
 } from './ports.js';
+import type { DueReport } from './report.js';
 import { isWordMime, POLICY_VERSION, SETUP_FLOW, SetupFlow, TERMS_VERSION } from './setup.js';
 import { DISCARDED, learnWritingStyle, PREVIOUS_REPORT, STYLE_UPLOAD_TEXT } from './style.js';
 import { type ActivityWhen, clip, MONTHS, normalize, parseActivityDate, parseActivityWhen } from './text.js';
@@ -4916,6 +4917,11 @@ ${lines.join('\n')}${due.length ? '' : '\n\nNo tienes nada pendiente. 👍'}`,
     turn.state.updatedAt = this.deps.clock.now().toISOString();
     await store.saveConversation(turn.state);
     return { to: owner.phone, out: turn.out };
+  }
+
+  /** Weekly or monthly summary of Wallet, to send without being asked (ADR-090). */
+  walletReport(r: DueReport): Promise<Outgoing[]> {
+    return this.hey.report(r);
   }
 
   /** Invoices of a mail forwarded to the person's address (ADR-086). */

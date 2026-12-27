@@ -33,6 +33,7 @@ export interface WalletSession {
   prefs: WalletPrefs;
   /** Day the person's month starts, also used by Pascal in the chat (ADR-081). */
   startDay: number;
+  reports: { week: boolean; month: boolean };
 }
 
 /** The signed-in person, or a redirect to sign in (or to link their WhatsApp in the CuentaFacil portal). */
@@ -57,7 +58,11 @@ export const walletSession = cache(async (): Promise<WalletSession> => {
     const { error: e } = await sb.rpc('wallet_bootstrap', { p_user: self.id });
     if (e) throw e;
   }
-  const set = await sb.from('wallet_settings').select('start_day').eq('user_id', self.id).maybeSingle();
+  const set = await sb
+    .from('wallet_settings')
+    .select('start_day, weekly_report, monthly_report')
+    .eq('user_id', self.id)
+    .maybeSingle();
   if (set.error) throw set.error;
   return {
     sb,
@@ -68,6 +73,8 @@ export const walletSession = cache(async (): Promise<WalletSession> => {
     canWrite,
     prefs: parsePrefs((await cookies()).get(WALLET_PREFS_COOKIE)?.value),
     startDay: set.data?.start_day ?? 1,
+    /** Summaries Pascal sends by WhatsApp (ADR-090). */
+    reports: { week: set.data?.weekly_report ?? true, month: set.data?.monthly_report ?? true },
   };
 });
 

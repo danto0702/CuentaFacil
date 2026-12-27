@@ -186,9 +186,9 @@ export interface MoneyExtraction {
   items: MoneyItem[];
   update?: MoneyUpdate | null;
   question: {
-    kind: 'balance' | 'loans' | 'spending' | 'income' | 'budgets' | 'bills' | 'goals';
+    kind: 'balance' | 'loans' | 'spending' | 'income' | 'budgets' | 'bills' | 'goals' | 'report';
     category: string | null;
-    period: 'today' | 'week' | 'month' | 'last_month';
+    period: 'today' | 'week' | 'last_week' | 'month' | 'last_month';
   } | null;
   /** A spending limit or a recurring payment to set up (ADR-081). */
   plan?: /** Another name for an account; `account` is null when they do not say which. */
@@ -434,6 +434,8 @@ export interface Store {
   // Limits and recurring payments (ADR-081)
   /** Day the person's month starts (1: calendar month). */
   walletStartDay(userId: string): Promise<number>;
+  /** Turns the weekly or the monthly summary on or off (ADR-090). */
+  setWalletReport(userId: string, kind: 'week' | 'month', on: boolean): Promise<void>;
   listWalletBudgets(userId: string): Promise<WalletBudget[]>;
   /** Sets the limit of a category (null: all expenses), replacing the one it had. */
   saveWalletBudget(userId: string, categoryId: string | null, amount: number): Promise<void>;

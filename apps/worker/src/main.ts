@@ -300,10 +300,11 @@ async function supportReminders(): Promise<void> {
   });
 }
 
-/** Recurring payments of Pascal Wallet about to be due (ADR-081), checked with the reminders. */
+/** Payments about to be due, saving reminders and summaries of Pascal Wallet (ADR-081, 083, 090), checked with the reminders. */
 async function walletReminders(): Promise<void> {
   await sendWalletReminders({
-    claim: (today) => claimWalletReminders(sb, today),
+    claim: (today) => claimWalletReminders(sb, today, alertLog),
+    report: (r) => orchestrator.walletReport(r),
     send: async (userId, outs, what) => {
       await deliver(deliverDeps, recipient(await store.getUser(userId)), outs, what);
     },

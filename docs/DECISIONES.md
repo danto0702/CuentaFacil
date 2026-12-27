@@ -722,3 +722,17 @@
   - **«Deshacer todo»** quita lo que creó el extracto y deja lo que la persona había contado.
 - **Datos:** tabla `wallet_statements` (`20261227000002`), solo para el servicio. El archivo no se guarda; las filas leídas se borran a los 30 días.
 - **Consecuencias:** los saldos dependen del saldo inicial de cada cuenta, que se ajusta en el tablero. Los pagos fijos no se marcan como pagados desde el extracto. Los formatos reales de cada banco están por probar.
+
+## ADR-090 — Resumen semanal y mensual de Wallet (2026-12-27)
+
+- **Contexto:** H2 incluye un resumen semanal y mensual por WhatsApp.
+- **Decisión:**
+  - **Cuándo:** el de la semana (lunes a domingo) sale el lunes desde las 8 a. m.; el del mes, el día en que empieza el siguiente mes de la persona (el que eligió en Ajustes). Si el servicio estuvo caído, sale hasta un día después (semana) o dos (mes). Cada uno se envía una sola vez.
+  - **Qué dice:** gastos, ingresos y lo que quedó; comparación con el periodo anterior; las categorías donde más se fue; el gasto más grande; los topes (solo en el mes) y los pagos de los próximos 7 días. Préstamos y traspasos no cuentan como gasto ni ingreso.
+  - **Las cuentas las hace el código, no la IA.** No tiene costo de IA.
+  - **Sin movimientos no se envía nada.**
+  - **Encendidos de entrada**, con botón para no recibirlos más y dos casillas en Ajustes.
+  - **Un solo envío por persona:** van junto con los recordatorios del día. Fuera de la ventana de 24 horas se usa la plantilla ya aprobada `aviso_pendiente`, un aviso por día y no varios.
+  - **También a pedido:** «¿cómo me fue este mes?». Si el periodo no ha terminado, se compara con los mismos días del anterior.
+- **Datos:** cuatro columnas en `wallet_settings` y la función `wallet_claim_reports` (`20261227000003`), solo para el servicio.
+- **Consecuencias:** falta la exportación a Excel o PDF, que también es de H2.

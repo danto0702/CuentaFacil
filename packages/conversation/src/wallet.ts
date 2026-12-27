@@ -26,6 +26,7 @@ import type {
   WalletTx,
 } from './domain.js';
 import type { Deps, MoneyExtraction, MoneyItem, MoneyUpdate, Outgoing, WalletMemory } from './ports.js';
+import { type DueReport, type ReportKind, reportText } from './report.js';
 import { NEAR_DAYS, type RowPlan, reconcile, rowTxId, statementDates } from './statement.js';
 import { normalize } from './text.js';
 
@@ -153,12 +154,14 @@ function monday(d: IsoDate): IsoDate {
 }
 
 function range(
-  period: 'today' | 'week' | 'month' | 'last_month',
+  period: NonNullable<MoneyExtraction['question']>['period'],
   today: IsoDate,
   startDay: number,
 ): [IsoDate, IsoDate, string] {
   if (period === 'today') return [today, today, 'hoy'];
   if (period === 'week') return [monday(today), today, 'esta semana'];
+  if (period === 'last_week')
+    return [addDays(monday(today), -7), addDays(monday(today), -1), 'la semana pasada'];
   // The person's own month: from payday to payday if they chose so in the dashboard (ADR-081).
   const now = periodKeyOf(today, startDay);
   const p = payPeriod(period === 'month' ? now : shiftPeriod(now, -1), startDay);
@@ -269,7 +272,7 @@ export class WalletSkill {
 
   intro(): Outgoing {
     return txt(
-      `💰 *Pascal Wallet*: cuéntame tus gastos, ingresos y préstamos como me los dirías a mí, por texto o nota de voz.\n\nPor ejemplo: «gasté 2000 en un helado», «me pagaron 4 millones del trabajo», «le presté 50 mil a Pedro», «¿cuánto gasté en comida este mes?». O mándame la foto de un recibo, el ZIP o XML de una factura electrónica, o el extracto de tu banco o tarjeta en PDF o Excel.${this.deps.invoiceMailDomain ? ' Si prefieres reenviarlas por correo, escribe «mi correo de facturas».' : ''}\n\nTambién puedo cuidarte un tope («ponme un tope de 400 mil en comida») y recordarte tus pagos fijos («el arriendo de 800 mil lo pago los 5 de cada mes») y llevar tus metas («quiero ahorrar 3 millones para un viaje»).`,
+      `💰 *Pascal Wallet*: cuéntame tus gastos, ingresos y préstamos como me los dirías a mí, por texto o nota de voz.\n\nPor ejemplo: «gasté 2000 en un helado», «me pagaron 4 millones del trabajo», «le presté 50 mil a Pedro», «¿cuánto gasté en comida este mes?». O mándame la foto de un recibo, el ZIP o XML de una factura electrónica, o el extracto de tu banco o tarjeta en PDF o Excel.${this.deps.invoiceMailDomain ? ' Si prefieres reenviarlas por correo, escribe «mi correo de facturas».' : ''}\n\nTambién puedo cuidarte un tope («ponme un tope de 400 mil en comida») y recordarte tus pagos fijos («el arriendo de 800 mil lo pago los 5 de cada mes») y llevar tus metas («quiero ahorrar 3 millones para un viaje»).\n\nCada lunes y al terminar tu mes te envío un resumen, y lo puedes pedir cuando quieras: «¿cómo me fue este mes?».`,
     );
   }
 
@@ -1587,6 +1590,20 @@ export class WalletSkill {
       );
     }
     const [from, to, label] = range(q.period, clock.today(), await store.walletStartDay(userId));
+    if (q.kind === 'report') {
+      const week = q.period === 'week' || q.period === 'last_week';
+      // A single day is too short to compare: only its expenses.
+      if (q.period !== 'today')
+        return txt(
+          await this.reportFor(
+            userId,
+            week ? 'week' : 'month',
+            from,
+            to,
+            q.period === 'week' || q.period === 'month',
+          ),
+        );
+    }
     const totals = await store.walletTotals(userId, from, to);
     if (q.kind === 'budgets') {
       const budgets = await store.listWalletBudgets(userId);
@@ -1627,10 +1644,116 @@ export class WalletSkill {
     );
   }
 
+  /** The summary Pascal sends on its own when the week or the month ends (ADR-090). */
+  async report(r: DueReport): Promise<Outgoing[]> {
+    return [
+      txt(await this.reportFor(r.userId, r.kind, r.from, r.to, false)),
+      // Apart: WhatsApp cuts the text of a message with buttons at 1,024 letters.
+      btns(
+        r.kind === 'week'
+          ? 'Te lo envío cada lunes. ¿Algo no cuadra? Dímelo por aquí y lo corrijo.'
+          : 'Te lo envío cuando termina tu mes. ¿Algo no cuadra? Dímelo por aquí y lo corrijo.',
+        [{ id: `wal:rpoff:${r.kind}`, title: 'No enviarlo más' }],
+      ),
+    ];
+  }
+
+  /** `running`: the period is not over, so it is compared with the same days of the one before. */
+  private async reportFor(
+    userId: string,
+    kind: ReportKind,
+    from: IsoDate,
+    to: IsoDate,
+    running: boolean,
+  ): Promise<string> {
+    const { store, clock } = this.deps;
+    const startDay = await store.walletStartDay(userId);
+    const last =
+      kind === 'week'
+        ? { from: addDays(from, -7), to: addDays(from, -1) }
+        : payPeriod(shiftPeriod(periodKeyOf(from, startDay), -1), startDay);
+    const same = addDays(last.from, calendarDaysInclusive(from, to) - 1);
+    const lastTo = running && same < last.to ? same : last.to;
+    const [totals, before, txs, budgets, categories, bills] = await Promise.all([
+      store.walletTotals(userId, from, to),
+      store.walletTotals(userId, last.from, lastTo),
+      store.walletTxsBetween(userId, from, to),
+      // Limits are for the month: in a week they say little.
+      kind === 'month' ? store.listWalletBudgets(userId) : [],
+      store.listWalletCategories(userId),
+      store.walletUpcoming(userId),
+    ]);
+    const name = kind === 'week' ? 'semana' : 'mes';
+    const dates = `${shortDate(from)} al ${shortDate(to)}`;
+    const title = running
+      ? `${kind === 'week' ? 'Esta semana' : 'Este mes'} hasta hoy (${dates})`
+      : kind === 'month' && startDay === 1
+        ? `Tu mes: ${payPeriod(periodKeyOf(from, 1), 1).label}`
+        : `Tu ${name} (${dates})`;
+    if (!totals.income && !totals.expense) return `📊 *${title}*\n\nNo tengo gastos ni ingresos anotados.`;
+    const top = txs
+      .filter((t) => t.kind === 'expense')
+      .reduce<WalletTx | null>((a, t) => (a && a.amount >= t.amount ? a : t), null);
+    const today = clock.today();
+    return reportText({
+      title,
+      totals,
+      before: {
+        expense: before.expense,
+        name:
+          kind === 'week'
+            ? running
+              ? 'los mismos días de la semana pasada'
+              : 'la semana anterior'
+            : running
+              ? 'los mismos días del mes pasado'
+              : 'el mes anterior',
+      },
+      // With one expense it is the same as the total.
+      biggest:
+        top && txs.filter((t) => t.kind === 'expense').length > 1
+          ? {
+              amount: top.amount,
+              name: top.description || categories.find((c) => c.id === top.categoryId)?.name || 'sin nombre',
+              on: shortDate(top.occurredOn),
+            }
+          : null,
+      budgets: budgets.flatMap((b) => {
+        const c = categories.find((x) => x.id === b.categoryId);
+        if (b.categoryId && !c) return [];
+        return [
+          {
+            name: c?.name ?? 'Todos tus gastos',
+            amount: b.amount,
+            spent: b.categoryId
+              ? (totals.byCategory.find((x) => x.kind === 'expense' && x.categoryId === b.categoryId)
+                  ?.amount ?? 0)
+              : totals.expense,
+          },
+        ];
+      }),
+      upcoming: bills
+        .filter((b) => b.nextDue >= today && b.nextDue <= addDays(today, 7))
+        .map((b) => ({ name: b.name, amount: b.amount, on: shortDate(b.nextDue) })),
+    });
+  }
+
   /** Buttons and list rows of Wallet messages (`wal:*`). */
   async onReply(userId: string, replyId: string, mem: WalletMemory): Promise<Outgoing[]> {
     const { store } = this.deps;
     const [, action, txId, other, value] = replyId.split(':');
+    if ((action === 'rpoff' || action === 'rpon') && (txId === 'week' || txId === 'month')) {
+      const on = action === 'rpon';
+      await store.setWalletReport(userId, txId, on);
+      const which = txId === 'week' ? 'el resumen de la semana' : 'el resumen del mes';
+      return [
+        on
+          ? txt(`📊 Listo, te vuelvo a enviar ${which}.`)
+          : btns(`👌 No te envío más ${which}. Cuando lo quieras ver, pídemelo por aquí.`, [
+              { id: `wal:rpon:${txId}`, title: 'Volver a enviarlo' },
+            ]),
+      ];
+    }
     if (action === 'mail') return this.mailbox(userId);
     if (action === 'mailnew') return this.mailbox(userId, true);
     if (action === 'mailask')

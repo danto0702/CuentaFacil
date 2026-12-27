@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { goalReminder, type Outgoing, type WalletGoal, walletReminder } from '@cuentasbot/conversation';
+import {
+  type DueReport,
+  goalReminder,
+  type Outgoing,
+  type WalletGoal,
+  walletReminder,
+} from '@cuentasbot/conversation';
 import type { IsoDate } from '@cuentasbot/shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Logger } from './pipeline.js';
@@ -18,8 +24,9 @@ export interface DueBill {
 export type DueGoal = Omit<WalletGoal, 'remindDay'> & { userId: string };
 
 export interface WalletReminderDeps {
-  /** Bills to remind today, claimed in the same step (each due date once). */
-  claim(today: IsoDate): Promise<{ bills: DueBill[]; goals: DueGoal[] }>;
+  /** What to send today, claimed in the same step (each due date and each period once). */
+  claim(today: IsoDate): Promise<{ bills: DueBill[]; goals: DueGoal[]; reports: DueReport[] }>;
+  report(r: DueReport): Promise<Outgoing[]>;
   /** One message per person, so outside the 24-hour window it is a single notice. */
   send(userId: string, outs: Outgoing[], what: string): Promise<void>;
   today: IsoDate;
@@ -27,30 +34,46 @@ export interface WalletReminderDeps {
   log: Logger;
 }
 
-/** Payments about to be due (ADR-081) and the monthly reminder to save for a goal (ADR-083). */
+/** What is waiting, for the notice outside the 24-hour window. */
+function what(bills: number, goals: number, reports: DueReport[]): string {
+  if (reports.length && bills + goals) return 'tu resumen y los recordatorios de tu Wallet';
+  if (reports.length > 1) return 'los resúmenes de tu semana y tu mes';
+  if (reports.length) return `el resumen de tu ${reports[0]!.kind === 'week' ? 'semana' : 'mes'}`;
+  if (bills && goals) return 'los recordatorios de tus pagos y tus metas';
+  if (goals) return 'el recordatorio de tu ahorro';
+  return bills === 1 ? 'el recordatorio de un pago' : `el recordatorio de ${bills} pagos`;
+}
+
+/**
+ * Payments about to be due (ADR-081), the monthly reminder to save for a goal (ADR-083) and the summaries of the
+ * week and the month (ADR-090).
+ */
 export async function sendWalletReminders(d: WalletReminderDeps): Promise<number> {
   if (d.hour < HOUR || d.hour >= 21) return 0;
-  const { bills, goals } = await d.claim(d.today);
+  const { bills, goals, reports } = await d.claim(d.today);
   let sent = 0;
-  for (const userId of new Set([...bills, ...goals].map((x) => x.userId))) {
+  for (const userId of new Set([...bills, ...goals, ...reports].map((x) => x.userId))) {
     const b = bills.filter((x) => x.userId === userId);
     const g = goals.filter((x) => x.userId === userId);
+    const done: DueReport[] = [];
+    const outs: Outgoing[] = [];
+    for (const r of reports.filter((x) => x.userId === userId)) {
+      // A summary that fails must not take the reminders with it.
+      try {
+        outs.push(...(await d.report(r)));
+        done.push(r);
+      } catch (e) {
+        d.log.error('wallet.report_failed', { userId, kind: r.kind, error: String(e) });
+      }
+    }
+    outs.push(
+      ...b.map((x) => walletReminder(x, d.today)),
+      ...g.map((x) => goalReminder(x, randomUUID(), d.today)),
+    );
+    if (!outs.length) continue;
     try {
-      await d.send(
-        userId,
-        [
-          ...b.map((x) => walletReminder(x, d.today)),
-          ...g.map((x) => goalReminder(x, randomUUID(), d.today)),
-        ],
-        b.length && g.length
-          ? 'los recordatorios de tus pagos y tus metas'
-          : b.length
-            ? b.length === 1
-              ? 'el recordatorio de un pago'
-              : `el recordatorio de ${b.length} pagos`
-            : 'el recordatorio de tu ahorro',
-      );
-      sent += b.length + g.length;
+      await d.send(userId, outs, what(b.length, g.length, done));
+      sent += b.length + g.length + done.length;
     } catch (e) {
       d.log.error('wallet.reminder_failed', { userId, error: String(e) });
     }
@@ -63,6 +86,7 @@ export async function sendWalletReminders(d: WalletReminderDeps): Promise<number
 export async function claimWalletReminders(
   sb: SupabaseClient,
   today: IsoDate,
+  log: Logger,
 ): ReturnType<WalletReminderDeps['claim']> {
   const set = await sb.from('system_settings').select('value').eq('key', 'hey_pascal').maybeSingle();
   if (set.error) throw new Error(`wallet reminders settings: ${set.error.message}`);
@@ -73,20 +97,26 @@ export async function claimWalletReminders(
     if (all.error) throw new Error(`wallet reminders users: ${all.error.message}`);
     users = all.data.map((r) => r.user_id as string);
   }
-  if (!users.length) return { bills: [], goals: [] };
+  if (!users.length) return { bills: [], goals: [], reports: [] };
   const args = { p_today: today, p_users: users };
   const claim = async (fn: string) => {
     const { data, error } = await sb.rpc(fn, args);
     if (error) throw new Error(`${fn}: ${error.message}`);
     return data as Record<string, string | number | null>[];
   };
-  // One after the other: if the second fails, what the first claimed is still sent below.
-  const bills = await claim('wallet_claim_reminders');
-  let goals: Awaited<ReturnType<typeof claim>> = [];
-  try {
-    goals = await claim('wallet_claim_goal_reminders');
-  } catch (e) {
-    if (!bills.length) throw e;
+  // One after the other: if one fails, what the others claimed is still sent below.
+  const errors: unknown[] = [];
+  const tryClaim = (fn: string) =>
+    claim(fn).catch((e) => {
+      errors.push(e);
+      return [];
+    });
+  const bills = await tryClaim('wallet_claim_reminders');
+  const goals = await tryClaim('wallet_claim_goal_reminders');
+  const reports = await tryClaim('wallet_claim_reports');
+  if (errors.length) {
+    if (!bills.length && !goals.length && !reports.length) throw errors[0];
+    log.error('wallet.claim_failed', { error: errors.map(String).join('; ') });
   }
   return {
     bills: bills.map((r) => ({
@@ -103,6 +133,12 @@ export async function claimWalletReminders(
       target: Number(r.target),
       targetDate: r.target_date as string | null,
       saved: Number(r.saved),
+    })),
+    reports: reports.map((r) => ({
+      userId: String(r.user_id),
+      kind: r.kind === 'month' ? ('month' as const) : ('week' as const),
+      from: String(r.from_on),
+      to: String(r.to_on),
     })),
   };
 }

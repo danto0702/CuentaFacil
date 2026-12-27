@@ -305,6 +305,21 @@ export class FakeAI implements AI {
         },
       };
     }
+    if (/^(resumen de|como me fue)/.test(t))
+      return {
+        items: [],
+        question: {
+          kind: 'report',
+          category: null,
+          period: /semana pasada/.test(t)
+            ? 'last_week'
+            : /semana/.test(t)
+              ? 'week'
+              : /mes pasado/.test(t)
+                ? 'last_month'
+                : 'month',
+        },
+      };
     if (/^[\s¿¡]*(hey pascal,?[\s¿¡]*)?(cuanto|que saldo|mis saldos)/.test(t)) {
       const period = /hoy/.test(t)
         ? 'today'
@@ -382,6 +397,7 @@ export class FakeAI implements AI {
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '');
     const skills: HeySkill[] = [];
+    if (/^(resumen de mis gastos|como me fue)/.test(t)) return { skills: ['wallet'], confidence: 0.9 };
     if (/^cambia el nombre/.test(t)) return { skills: ['wallet'], confidence: 0.9 };
     if (/^elimina los [\d.]+ de/.test(t)) return { skills: ['wallet'], confidence: 0.9 };
     if (ctx?.recent?.length && /efectivo|bancolombia|nequi|borralo|\beran\b|eso es/.test(t))

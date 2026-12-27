@@ -89,6 +89,8 @@ export interface MemoryData {
     receipts?: (WalletReceipt & { data: Buffer })[];
     statements?: WalletStatement[];
     startDays?: Record<string, number>;
+    /** Summaries turned off, as «user:week». */
+    reportsOff?: string[];
     mailCodes?: Record<string, string>;
     goals?: (Omit<WalletGoal, 'saved'> & { userId: string })[];
     goalMoves?: { id: string; goalId: string; userId: string; amount: number }[];
@@ -602,6 +604,11 @@ export class MemoryStore implements Store {
   // Limits and recurring payments (ADR-081): same rules as 20261226000001_wallet_plans.sql.
   async walletStartDay(userId: string): Promise<number> {
     return this.w().startDays?.[userId] ?? 1;
+  }
+  async setWalletReport(userId: string, kind: 'week' | 'month', on: boolean): Promise<void> {
+    const w = this.w();
+    const key = `${userId}:${kind}`;
+    w.reportsOff = [...(w.reportsOff ?? []).filter((k) => k !== key), ...(on ? [] : [key])];
   }
   async listWalletBudgets(userId: string): Promise<WalletBudget[]> {
     return (this.w().budgets ?? [])

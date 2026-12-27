@@ -1,6 +1,6 @@
 import { type Category, invoiceAddress, listCategories, listRules, walletSession } from '@/lib/wallet';
 import { ACCENTS, BLOCKS, THEMES } from '@/lib/wallet-prefs';
-import { changeBlock, deleteRule, saveCategory, saveLook, saveStartDay } from '../../actions';
+import { changeBlock, deleteRule, saveCategory, saveLook, saveReports, saveStartDay } from '../../actions';
 import { Icon } from '../../icons';
 import { Flash, type Search } from '../../parts';
 import { Submit } from '../../ui';
@@ -71,6 +71,23 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
               </small>
             </label>
             <Submit>Guardar día</Submit>
+          </form>
+        </section>
+      )}
+      {w.canWrite && (
+        <section className="wl-block">
+          <h2>Tus resúmenes por WhatsApp</h2>
+          <form action={saveReports} className="wl-form">
+            <label className="wl-check">
+              <input type="checkbox" name="week" defaultChecked={w.reports.week} />
+              El de la semana, cada lunes
+            </label>
+            <label className="wl-check">
+              <input type="checkbox" name="month" defaultChecked={w.reports.month} />
+              El del mes, cuando termina
+            </label>
+            <Submit>Guardar resúmenes</Submit>
+            <small>También puedes pedírselo a Pascal: «¿cómo me fue este mes?».</small>
           </form>
         </section>
       )}

@@ -1,4 +1,4 @@
-import type { Outgoing } from '@cuentasbot/conversation';
+import type { DueReport, Outgoing } from '@cuentasbot/conversation';
 import { describe, expect, it } from 'vitest';
 import { type DueBill, type DueGoal, sendWalletReminders } from '../src/runtime/wallet-reminders.js';
 
@@ -11,11 +11,21 @@ const bill = (userId: string, name: string, nextDue: string, amount: number | nu
 });
 
 describe('recurring payment reminders (ADR-081)', () => {
-  const run = async (bills: DueBill[], hour = 9, fail = '', goals: DueGoal[] = []) => {
+  const run = async (
+    bills: DueBill[],
+    hour = 9,
+    fail = '',
+    goals: DueGoal[] = [],
+    reports: DueReport[] = [],
+  ) => {
     const sent: { userId: string; outs: Outgoing[]; what: string }[] = [];
     const errors: string[] = [];
     const n = await sendWalletReminders({
-      claim: async () => ({ bills, goals }),
+      claim: async () => ({ bills, goals, reports }),
+      report: async (r) => {
+        if (r.from === 'bad') throw new Error('boom');
+        return [{ type: 'text', text: `resumen ${r.kind}` }];
+      },
       send: async (userId, outs, what) => {
         if (userId === fail) throw new Error('boom');
         sent.push({ userId, outs, what });
@@ -72,6 +82,29 @@ describe('recurring payment reminders (ADR-081)', () => {
     expect(withDate!.text).toMatch(/^🎯 Hoy toca apartar para \*Viaje\*: \$ 500\.000\./);
     expect(withDate!.buttons[0]!.id).toMatch(/^wal:goal:g1:[0-9a-f-]{36}:500000$/);
     expect(without!.buttons.map((b) => b.id)).toEqual(['wal:gskip:g2', 'wal:goff:g2']);
+  });
+
+  it('sends the summaries first, in the same delivery, and a broken one does not stop the rest', async () => {
+    const week: DueReport = { userId: 'u1', kind: 'week', from: '2026-12-28', to: '2027-01-03' };
+    const { n, sent, errors } = await run(
+      [bill('u1', 'Arriendo', '2027-01-05')],
+      9,
+      '',
+      [],
+      [
+        week,
+        { ...week, userId: 'u2' },
+        { ...week, userId: 'u2', kind: 'month' },
+        { ...week, userId: 'u3', from: 'bad' },
+      ],
+    );
+    expect(n).toBe(4);
+    expect(sent.map((s) => [s.userId, s.what])).toEqual([
+      ['u1', 'tu resumen y los recordatorios de tu Wallet'],
+      ['u2', 'los resúmenes de tu semana y tu mes'],
+    ]);
+    expect(sent[0]!.outs[0]).toEqual({ type: 'text', text: 'resumen week' });
+    expect(errors).toEqual(['wallet.report_failed']);
   });
 
   it('never at night, and one failure does not stop the others', async () => {

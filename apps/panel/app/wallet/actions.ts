@@ -286,6 +286,19 @@ export async function saveStartDay(form: FormData): Promise<void> {
   go('/ajustes', day === 1 ? 'Tu mes es el del calendario.' : `Tu mes empieza el día ${day}.`);
 }
 
+/** Summaries by WhatsApp (ADR-090). */
+export async function saveReports(form: FormData): Promise<void> {
+  const w = await writer();
+  const { error } = await w.sb.from('wallet_settings').upsert({
+    user_id: w.me,
+    weekly_report: form.get('week') === 'on',
+    monthly_report: form.get('month') === 'on',
+  });
+  if (error) go('/ajustes', 'No pude guardar tus resúmenes. Intenta de nuevo.', 'error');
+  revalidatePath('/wallet', 'layout');
+  go('/ajustes', 'Guardé qué resúmenes te envía Pascal.');
+}
+
 export async function saveLook(form: FormData): Promise<void> {
   await storePrefs((p) => ({
     ...p,

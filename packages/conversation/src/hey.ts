@@ -1,5 +1,6 @@
 import { formatCOP } from '@cuentasbot/shared';
 import type { Deps, Outgoing, Store, WalletMemory } from './ports.js';
+import type { DueReport } from './report.js';
 import { normalize } from './text.js';
 import { answersWallet, WalletSkill, walletMemory } from './wallet.js';
 
@@ -393,6 +394,10 @@ export class HeyPascal {
         ),
       ],
     };
+  }
+
+  report(r: DueReport): Promise<Outgoing[]> {
+    return this.wallet.report(r);
   }
 
   /** «Mis finanzas»: the message that was waiting goes to Wallet. */

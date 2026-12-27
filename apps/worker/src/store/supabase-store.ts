@@ -771,6 +771,14 @@ export class SupabaseStore implements Store {
     ) as { start_day: number } | null;
     return r?.start_day ?? 1;
   }
+  async setWalletReport(userId: string, kind: 'week' | 'month', on: boolean): Promise<void> {
+    must(
+      await this.sb
+        .from('wallet_settings')
+        .upsert({ user_id: userId, [kind === 'week' ? 'weekly_report' : 'monthly_report']: on }),
+      'setWalletReport',
+    );
+  }
   async listWalletBudgets(userId: string): Promise<WalletBudget[]> {
     const rows = must(
       await this.sb.from('wallet_budgets').select('category_id, amount').eq('user_id', userId),
