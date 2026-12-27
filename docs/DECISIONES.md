@@ -746,3 +746,17 @@
   - **En el chat:** «mándame mis movimientos en Excel», de una semana, un mes o el año. Sin formato, Pascal pregunta con dos botones.
   - **En el tablero:** «Descargar» en Movimientos respeta el periodo y los filtros, y ofrece todo el año. Con la prueba vencida también se puede descargar: los datos son de la persona.
 - **Consecuencias:** no cambia la base de datos ni se guarda copia del archivo. `exceljs` pasa a ser dependencia de docgen y del panel.
+
+## ADR-092 — Pascal Daily: agenda, tareas, listas y recordatorios por el chat (2026-12-27)
+
+- **Contexto:** Wallet quedó completo y el dueño pidió seguir con Daily (H3). Se empieza por lo que sirve todos los días.
+- **Decisión:**
+  - **Por texto o nota de voz:** reuniones y citas, tareas, listas («mercado») y notas (lista «notas»), con lugar, hora y repetición («cada lunes», «el último viernes de cada mes»). Se consultan, cambian, terminan y cancelan hablando natural; lo que se crea, se termina o se quita tiene «Deshacer».
+  - **La IA solo entiende el mensaje** (modelo rápido). Los días de las repeticiones y la hora de cada aviso los calcula el código. Si no se sabe a qué se refiere la persona, no se cambia nada.
+  - **Solo en la cuenta personal**, igual que Wallet: mientras alguien gestiona cuentas de otra persona, solo funciona CuentaFacil.
+  - **Contratistas:** lo que ya se hizo en el trabajo es de CuentaFacil; lo que falta por hacer es de Daily.
+  - **Avisos con hora:** se revisan cada 30 segundos. Una cita avisa 30 minutos antes y una tarea a su hora, si la persona no dice otra cosa. Las tareas traen «Listo», «En 1 hora» y «Mañana».
+  - **Costo:** con más de 24 horas sin escribir, cada aviso sale con la plantilla `aviso_pendiente` y gasta uno de los 40 `exact_reminders` del mes. Después de los 40, lo pendiente sigue en el resumen de la mañana.
+  - **Resumen de la mañana**, desde las 8 a. m., en el mismo envío de los recordatorios de Wallet. No sale si el día está libre ni por lo que se anotó ese mismo día. Se apaga con un botón.
+- **Datos:** `daily_items` y `daily_settings` (`20261227000004`), con RLS por persona. En `public` y con prefijo, como Wallet. Lo terminado o cancelado se borra a los 24 meses.
+- **Consecuencias:** faltan el tablero `daily.pascalia.lat`, las invitaciones por correo y WhatsApp, encargar tareas a otra persona, la búsqueda semántica y las actas (H4). Encargar y las actas ya se reconocen, y Pascal dice que aún no están.

@@ -17,11 +17,13 @@ describe('recurring payment reminders (ADR-081)', () => {
     fail = '',
     goals: DueGoal[] = [],
     reports: DueReport[] = [],
+    days: string[] = [],
   ) => {
     const sent: { userId: string; outs: Outgoing[]; what: string }[] = [];
     const errors: string[] = [];
     const n = await sendWalletReminders({
-      claim: async () => ({ bills, goals, reports }),
+      claim: async () => ({ bills, goals, reports, days }),
+      day: async (u) => (u === 'free' ? null : { type: 'text', text: 'tu día' }),
       report: async (r) => {
         if (r.from === 'bad') throw new Error('boom');
         return [{ type: 'text', text: `resumen ${r.kind}` }];
@@ -36,6 +38,13 @@ describe('recurring payment reminders (ADR-081)', () => {
     });
     return { n, sent, errors };
   };
+
+  it('puts the day first, in the same delivery (ADR-092)', async () => {
+    const { n, sent } = await run([bill('u1', 'Luz', '2027-01-04')], 9, '', [], [], ['u1', 'u2', 'free']);
+    expect(n).toBe(3);
+    expect(sent.map((s) => s.what)).toEqual(['tu día y lo de tu Wallet', 'el resumen de tu día']);
+    expect(sent[0]!.outs[0]).toEqual({ type: 'text', text: 'tu día' });
+  });
 
   it('sends one delivery per person, with buttons to answer', async () => {
     const { n, sent } = await run([

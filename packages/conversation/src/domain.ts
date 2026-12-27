@@ -2,6 +2,7 @@ import {
   addMonthsClamped,
   type IsoDate,
   type PeriodMode,
+  type Repeat,
   type ReportNumberFormat,
   type ScheduledPayment,
 } from '@cuentasbot/shared';
@@ -475,6 +476,72 @@ export type ChargeMethod = 'wompi' | 'cash_code' | 'free_grant' | 'pilot' | 'tra
 export interface HeySettings {
   /** Off: Pascal behaves exactly as CuentaFacil did before Hey Pascal. */
   enabled: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Pascal Daily (ADR-092)
+// ---------------------------------------------------------------------------
+export interface DailyItem {
+  id: string;
+  userId: string;
+  kind: 'event' | 'task';
+  title: string;
+  list: string | null;
+  /** First (or only) day; null: a task without a date. */
+  onDate: IsoDate | null;
+  /** «HH:MM» in Bogotá. */
+  atTime: string | null;
+  place: string | null;
+  /** RRULE (packages/shared/src/rrule.ts). */
+  repeat: string | null;
+  /** Days of a repeated item already done or cancelled. */
+  closed: IsoDate[];
+  /** Minutes before the time; null: no exact reminder. */
+  remindBefore: number | null;
+  /** Next exact reminder (instant). */
+  remindAt: string | null;
+  status: 'open' | 'done' | 'cancelled';
+}
+
+/** Something to write down, as the person said it. */
+export interface AgendaItem {
+  kind: 'event' | 'task';
+  title: string;
+  list: string | null;
+  date: IsoDate | null;
+  time: string | null;
+  place: string | null;
+  repeat: Repeat | null;
+  /** Minutes before; null when they do not say. */
+  remind: number | null;
+  /** They asked to be reminded («recuérdame…»). */
+  wantsReminder: boolean;
+}
+
+/** What a Daily message asks. `target` holds numbers (from 1) of the known items. */
+export interface AgendaExtraction {
+  items: AgendaItem[];
+  update: {
+    target: number[];
+    action: 'done' | 'remove' | 'change';
+    title: string | null;
+    date: IsoDate | null;
+    time: string | null;
+    place: string | null;
+    list: string | null;
+    repeat: Repeat | null;
+    remind: number | null;
+    noReminder: boolean;
+    /** Of a repeated item, only one day. */
+    once: boolean;
+  } | null;
+  question:
+    | { kind: 'agenda'; from: IsoDate | null; to: IsoDate | null }
+    | { kind: 'tasks'; list: string | null }
+    | { kind: 'find'; target: number[] }
+    | null;
+  /** Part of Daily that does not exist yet: minutes of a meeting, giving a task to someone else. */
+  later: 'minutes' | 'delegate' | null;
 }
 
 // ---------------------------------------------------------------------------

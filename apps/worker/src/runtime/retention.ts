@@ -140,6 +140,9 @@ export async function purgeExpiredFiles(
       .lt('created_at', new Date(now.getTime() - STATEMENT_DAYS * 86_400_000).toISOString()),
   );
 
+  // Agenda items done or cancelled long ago (ADR-092).
+  await must(sb.from('daily_items').delete().neq('status', 'open').lt('updated_at', cutoff));
+
   // Log of forwarded mail (ADR-086): only needed while Resend still lists it.
   await must(
     sb

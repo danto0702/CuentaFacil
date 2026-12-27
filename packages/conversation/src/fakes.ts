@@ -1,5 +1,6 @@
 import { addDays, type IsoDate, parseCopAmount } from '@cuentasbot/shared';
 import type {
+  AgendaExtraction,
   BankReading,
   ContractExtraction,
   DocumentInput,
@@ -401,7 +402,10 @@ export class FakeAI implements AI {
   }
 
   /** Keyword router for tests and the simulator; the worker uses Claude (ADR-075). */
-  async routeMessage(text: string, ctx?: { contractor: boolean; recent?: string[] }): Promise<RouteResult> {
+  async routeMessage(
+    text: string,
+    ctx?: { contractor: boolean; recent?: string[]; agenda?: string[] },
+  ): Promise<RouteResult> {
     const t = text
       .toLowerCase()
       .normalize('NFD')
@@ -409,6 +413,8 @@ export class FakeAI implements AI {
     const skills: HeySkill[] = [];
     if (/^(resumen de mis gastos|como me fue|mandame mis movimientos)/.test(t))
       return { skills: ['wallet'], confidence: 0.9 };
+    if (/^(ya (compre|hice|llame)|mejor a las|cancela)/.test(t) && ctx?.agenda?.length)
+      return { skills: ['daily'], confidence: 0.9 };
     if (/^cambia el nombre/.test(t)) return { skills: ['wallet'], confidence: 0.9 };
     if (/^elimina los [\d.]+ de/.test(t)) return { skills: ['wallet'], confidence: 0.9 };
     if (ctx?.recent?.length && /efectivo|bancolombia|nequi|borralo|\beran\b|eso es/.test(t))
@@ -419,7 +425,7 @@ export class FakeAI implements AI {
       )
     )
       skills.push('wallet');
-    if (/\b(reunion|agenda|recuerdame(?! apartar)|recordatorio|tarea|cita|acta|encargale)/.test(t))
+    if (/\b(reunion|agenda|recuerdame(?! apartar)|recordatorio|tarea|cita|acta|encargale|a la lista)/.test(t))
       skills.push('daily');
     if (/\b(pdf|firmar|firma este|convierte|word a|une estos|comprime)/.test(t)) skills.push('documents');
     if (/\b(suscripcion|mi plan|prueba gratis)/.test(t)) skills.push('account');
@@ -427,6 +433,15 @@ export class FakeAI implements AI {
     if (/\b(informe|cuenta de cobro|contrato|planilla|obligacion|supervisor)/.test(t) || !skills.length)
       skills.push('cuentafacil');
     return { skills, confidence: 0.9 };
+  }
+
+  /** What the next agenda messages mean, in order; the worker uses Claude. */
+  agenda: Partial<AgendaExtraction>[] = [];
+  /** What Pascal sent along with each one. */
+  agendaAsked: { text: string; items: string[]; asked: boolean }[] = [];
+  async extractAgenda(text: string, ctx: { items: string[]; asked: boolean }): Promise<AgendaExtraction> {
+    this.agendaAsked.push({ text, items: ctx.items, asked: ctx.asked });
+    return { items: [], update: null, question: null, later: null, ...this.agenda.shift() };
   }
 
   async interpretMessage(text: string, today: IsoDate): Promise<MessageIntent> {

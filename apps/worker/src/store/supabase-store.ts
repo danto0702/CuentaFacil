@@ -8,6 +8,7 @@ import type {
   Contract,
   ContractGoal,
   ConversationState,
+  DailyItem,
   Delegation,
   Draft,
   Entity,
@@ -158,6 +159,22 @@ function entityFromRow(r: Row): Entity {
 /** Store port on Supabase (service_role). Files live in private Storage buckets. */
 /** ILIKE without wildcards: a name with % or _ matches only itself. */
 const likeExact = (v: string) => v.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+export const toDailyItem = (r: Row): DailyItem => ({
+  id: r.id as string,
+  userId: r.user_id as string,
+  kind: r.kind as DailyItem['kind'],
+  title: r.title as string,
+  list: (r.list as string | null) ?? null,
+  onDate: (r.on_date as string | null) ?? null,
+  atTime: (r.at_time as string | null)?.slice(0, 5) ?? null,
+  place: (r.place as string | null) ?? null,
+  repeat: (r.repeat as string | null) ?? null,
+  closed: (r.closed as string[] | null) ?? [],
+  remindBefore: (r.remind_before as number | null) ?? null,
+  remindAt: (r.remind_at as string | null) ?? null,
+  status: r.status as DailyItem['status'],
+});
 
 export class SupabaseStore implements Store {
   constructor(
@@ -898,6 +915,52 @@ export class SupabaseStore implements Store {
   // -------------------------------------------------------------------------
   // Hey Pascal (ADR-075)
   // -------------------------------------------------------------------------
+  async listDailyItems(userId: string, since: IsoDate): Promise<DailyItem[]> {
+    const rows = must(
+      await this.sb
+        .from('daily_items')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('status', 'open')
+        .or(`kind.eq.task,repeat.not.is.null,on_date.gte.${since}`)
+        .order('created_at', { ascending: false })
+        .limit(500),
+      'listDailyItems',
+    ) as Row[];
+    return rows.map(toDailyItem);
+  }
+  async getDailyItem(userId: string, id: string): Promise<DailyItem | null> {
+    const r = must(
+      await this.sb.from('daily_items').select('*').eq('user_id', userId).eq('id', id).maybeSingle(),
+      'getDailyItem',
+    ) as Row | null;
+    return r && toDailyItem(r);
+  }
+  async saveDailyItem(i: DailyItem): Promise<void> {
+    must(
+      await this.sb.from('daily_items').upsert({
+        id: i.id,
+        user_id: i.userId,
+        kind: i.kind,
+        title: i.title,
+        list: i.list,
+        on_date: i.onDate,
+        at_time: i.atTime,
+        place: i.place,
+        repeat: i.repeat,
+        closed: i.closed,
+        remind_before: i.remindBefore,
+        remind_at: i.remindAt,
+        status: i.status,
+        updated_at: new Date().toISOString(),
+      }),
+      'saveDailyItem',
+    );
+  }
+  async setDailySummary(userId: string, on: boolean): Promise<void> {
+    must(await this.sb.from('daily_settings').upsert({ user_id: userId, summary: on }), 'setDailySummary');
+  }
+
   async getHeySettings(userId: string | null): Promise<HeySettings> {
     const row = must(
       await this.sb.from('system_settings').select('value').eq('key', 'hey_pascal').maybeSingle(),

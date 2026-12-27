@@ -7,6 +7,7 @@ import type {
   ChargeMethod,
   Contract,
   ConversationState,
+  DailyItem,
   Delegation,
   Draft,
   Entity,
@@ -102,6 +103,7 @@ export interface MemoryData {
       active: boolean;
     })[];
   };
+  daily?: { items: DailyItem[]; summaryOff?: string[] };
   heySubscriptions?: Record<string, { trialEndsAt?: string; paidUntil?: string }>;
   heyPayments?: HeyPayment[];
   charges?: (Charge & { providerTx?: string })[];
@@ -823,6 +825,31 @@ export class MemoryStore implements Store {
     if (!m || this.savedIn(m.goalId) - m.amount < 0) return false;
     w.goalMoves = w.goalMoves!.filter((x) => x.id !== moveId);
     return true;
+  }
+
+  async listDailyItems(userId: string, since: IsoDate): Promise<DailyItem[]> {
+    return structuredClone(
+      (this.data.daily?.items ?? []).filter(
+        (i) =>
+          i.userId === userId &&
+          i.status === 'open' &&
+          (i.kind === 'task' || i.repeat !== null || (i.onDate ?? '') >= since),
+      ),
+    );
+  }
+  async getDailyItem(userId: string, id: string): Promise<DailyItem | null> {
+    return structuredClone(this.data.daily?.items.find((i) => i.id === id && i.userId === userId) ?? null);
+  }
+  async saveDailyItem(item: DailyItem): Promise<void> {
+    this.data.daily ??= { items: [] };
+    const at = this.data.daily.items.findIndex((i) => i.id === item.id);
+    if (at < 0) this.data.daily.items.push(structuredClone(item));
+    else this.data.daily.items[at] = structuredClone(item);
+  }
+  async setDailySummary(userId: string, on: boolean): Promise<void> {
+    this.data.daily ??= { items: [] };
+    const rest = (this.data.daily.summaryOff ?? []).filter((u) => u !== userId);
+    this.data.daily.summaryOff = on ? rest : [...rest, userId];
   }
 
   async getHeySettings(userId: string | null): Promise<HeySettings> {

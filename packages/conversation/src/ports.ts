@@ -1,5 +1,6 @@
 import type { ExportFormat, IsoDate, WalletExport } from '@cuentasbot/shared';
 import type {
+  AgendaExtraction,
   AllyStatus,
   BankReading,
   BillingSettings,
@@ -9,6 +10,7 @@ import type {
   Contract,
   ContractExtraction,
   ConversationState,
+  DailyItem,
   Delegation,
   DocumentInput,
   Draft,
@@ -179,6 +181,8 @@ export interface WalletMemory {
   drafts: { item: MoneyItem; missing: string; original: string; voice: boolean }[];
   /** Statement waiting for «sí» or «no» (ADR-089). */
   statement?: string;
+  /** Agenda items just mentioned, newest first; `asked`: Pascal asked when the first one is (ADR-092). */
+  daily?: { ids: string[]; asked: boolean };
 }
 
 /** What a Wallet message asks: movements to record, or a question about the money. */
@@ -271,7 +275,24 @@ export interface AI {
     },
   ): Promise<MoneyExtraction>;
   /** Hey Pascal (ADR-075): which skills a free-text message is about (cheapest model). */
-  routeMessage(text: string, ctx: { contractor: boolean; recent?: string[] }): Promise<RouteResult>;
+  routeMessage(
+    text: string,
+    ctx: { contractor: boolean; recent?: string[]; agenda?: string[] },
+  ): Promise<RouteResult>;
+  /** Pascal Daily (ADR-092): what to write down, change or answer from the agenda (cheapest model). */
+  extractAgenda(
+    text: string,
+    ctx: {
+      today: IsoDate;
+      /** «HH:MM» now in Bogotá. */
+      time: string;
+      lists: string[];
+      /** Open items, one line each. */
+      items: string[];
+      /** Pascal has just asked the day or the time of the first item. */
+      asked: boolean;
+    },
+  ): Promise<AgendaExtraction>;
   classifyNote(text: string, obligations: Obligation[]): Promise<ClassifyResult>;
   /** Must only use facts present in the notes; returns needs_input when there is nothing to say. */
   draftObligation(obligation: Obligation, notes: Note[], style?: WritingStyle | null): Promise<DraftResult>;
@@ -472,6 +493,14 @@ export interface Store {
   /** Monthly reminder (ADR-083); null turns it off. */
   setWalletGoalReminder(userId: string, goalId: string, day: number | null, today: IsoDate): Promise<void>;
   undoWalletGoalMove(userId: string, moveId: string): Promise<boolean>;
+
+  // Pascal Daily (ADR-092)
+  /** Open items; single events only from `since` on. */
+  listDailyItems(userId: string, since: IsoDate): Promise<DailyItem[]>;
+  getDailyItem(userId: string, id: string): Promise<DailyItem | null>;
+  /** Creates or replaces it. */
+  saveDailyItem(item: DailyItem): Promise<void>;
+  setDailySummary(userId: string, on: boolean): Promise<void>;
 
   // Hey Pascal (ADR-075)
   /** Whether Hey Pascal is on for this person: for everyone, or because they are in the pilot (ADR-079); null, someone not registered yet. */

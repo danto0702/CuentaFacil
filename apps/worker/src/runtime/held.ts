@@ -39,6 +39,8 @@ export interface DeliverDeps {
 
 /** The 24-hour window, with a margin for the time the message takes to reach WhatsApp. */
 const WINDOW_MS = 24 * 3600_000 - 10 * 60_000;
+export const windowOpen = (last: Date | null, now: Date): boolean =>
+  !!last && now.getTime() - last.getTime() <= WINDOW_MS;
 
 const isWindowClosed = (e: unknown) => (e as { code?: number }).code === WINDOW_CLOSED;
 
@@ -57,7 +59,7 @@ export async function deliver(
   if (d.lastInbound) {
     const last = await d.lastInbound(to.phone);
     const now = d.now?.() ?? new Date();
-    if (!last || now.getTime() - last.getTime() > WINDOW_MS) return holdAndNotify(d, to, outs, what);
+    if (!windowOpen(last, now)) return holdAndNotify(d, to, outs, what);
   }
   for (let i = 0; i < outs.length; i++) {
     try {

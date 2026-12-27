@@ -1,4 +1,5 @@
 import { formatCOP } from '@cuentasbot/shared';
+import { answersDaily, DailySkill, onlyDaily } from './daily.js';
 import type { Deps, Outgoing, Store, WalletMemory } from './ports.js';
 import type { DueReport } from './report.js';
 import { normalize } from './text.js';
@@ -109,6 +110,7 @@ const heyButtons = (t: string, items: { id: string; title: string }[]): Outgoing
 
 export class HeyPascal {
   private readonly wallet: WalletSkill;
+  private readonly daily: DailySkill;
 
   constructor(
     private readonly deps: Pick<
@@ -117,6 +119,7 @@ export class HeyPascal {
     >,
   ) {
     this.wallet = new WalletSkill(deps);
+    this.daily = new DailySkill(deps);
   }
 
   /** Wallet and Daily need the trial or a paid subscription. */
@@ -260,6 +263,10 @@ export class HeyPascal {
       }
       return { handled: true, out: await this.wallet.onReply(input.userId, input.replyId, input.memory) };
     }
+    if (input.replyId?.startsWith('dai:')) {
+      if (!(await this.hasAccess(input.userId))) return this.skill(input.userId, 'daily');
+      return { handled: true, out: await this.daily.onReply(input.userId, input.replyId, input.memory) };
+    }
     const reply = input.replyId?.startsWith('hey:') ? input.replyId.slice(4) : null;
     if (reply?.startsWith('pay:')) return this.pay(input.userId, reply.slice(4), input.phone ?? '');
     if (reply) return this.onReply(input.userId, reply);
@@ -288,6 +295,15 @@ export class HeyPascal {
         ),
       };
 
+    // The agenda (ADR-092): its own words, or the answer to «¿a qué hora?».
+    const answer = answersDaily(input.memory, input.text ?? '');
+    if (input.memory.daily) input.memory.daily.asked = false;
+    if ((answer || (!input.command && onlyDaily(input.text ?? ''))) && (await this.hasAccess(input.userId)))
+      return {
+        handled: true,
+        out: await this.daily.handle(input.userId, input.text ?? '', input.memory, answer),
+      };
+
     // Words only Wallet uses: «¿cómo voy con mis topes?» would otherwise be CuentaFacil's «cómo voy».
     if (
       (ONLY_WALLET.test(t) || answersWallet(input.memory, input.text ?? '')) &&
@@ -310,6 +326,7 @@ export class HeyPascal {
       const r = await this.deps.ai.routeMessage(input.text ?? '', {
         contractor: hasContracts,
         recent: (await this.wallet.recent(input.userId, input.memory)).map((x) => x.line),
+        agenda: (await this.daily.known(input.userId, input.memory)).slice(0, 15).map((x) => x.line),
       });
       skills = r.skills;
       sure = r.confidence >= ROUTE_SURE;
@@ -340,16 +357,13 @@ export class HeyPascal {
     if (!other) return NOT_MINE;
     if (other === 'out_of_scope') return this.outOfScope();
     if (other === 'account') return this.status(input.userId);
-    if (skills.includes('wallet') && (await this.hasAccess(input.userId))) {
-      const out = await this.wallet.handle(
-        input.userId,
-        input.text ?? '',
-        input.fromVoice === true,
-        input.memory,
-      );
-      // One message can mix skills: what is not built yet says so after the money part.
-      if (skills.includes('daily'))
-        out.push(heyText('📅 Lo de la agenda lo podrás hacer muy pronto con *Pascal Daily*.'));
+    if ((skills.includes('wallet') || skills.includes('daily')) && (await this.hasAccess(input.userId))) {
+      // One message can mix both: each skill takes its part.
+      const text = input.text ?? '';
+      const out: Outgoing[] = [];
+      if (skills.includes('wallet'))
+        out.push(...(await this.wallet.handle(input.userId, text, input.fromVoice === true, input.memory)));
+      if (skills.includes('daily')) out.push(...(await this.daily.handle(input.userId, text, input.memory)));
       return { handled: true, out };
     }
     return this.skill(input.userId, other as 'wallet' | 'daily' | 'documents');
@@ -366,7 +380,8 @@ export class HeyPascal {
     let personal = input.replyId !== null;
     if (!personal) {
       if (!input.idle || !t) return NOT_MINE;
-      personal = [HELLO, SUBSCRIPTION, TRIAL, WALLET, MAILBOX, ONLY_WALLET].some((r) => r.test(t));
+      personal =
+        [HELLO, SUBSCRIPTION, TRIAL, WALLET, MAILBOX, ONLY_WALLET].some((r) => r.test(t)) || onlyDaily(t);
     }
     if (!personal) {
       if (input.command) return NOT_MINE;
@@ -375,7 +390,7 @@ export class HeyPascal {
         personal =
           r.confidence >= ROUTE_SURE &&
           !r.skills.includes('cuentafacil') &&
-          r.skills.some((s) => s === 'wallet' || s === 'account');
+          r.skills.some((s) => s === 'wallet' || s === 'daily' || s === 'account');
       } catch (e) {
         this.deps.warn?.('hey.route_failed', { userId: input.userId, error: String(e) });
       }
@@ -422,18 +437,18 @@ export class HeyPascal {
     return { handled: true, out: [this.menu()] };
   }
 
-  /** Wallet needs access; Daily and the PDF tools come in the next phases (H1b, H3) and say so. */
+  /** Wallet and Daily need access; the PDF tools come in a next phase (H1b) and say so. */
   private async skill(userId: string, skill: 'wallet' | 'daily' | 'documents'): Promise<HeyResult> {
     const st = await this.deps.store.getHeyState(userId);
-    if (skill === 'wallet' && (st.status === 'trial' || st.status === 'active'))
-      return { handled: true, out: [this.wallet.intro()] };
-    if (skill === 'wallet' && st.status === 'expired') return this.status(userId);
-    if (skill === 'wallet')
+    if (skill !== 'documents' && (st.status === 'trial' || st.status === 'active'))
+      return { handled: true, out: [this[skill].intro()] };
+    if (skill !== 'documents' && st.status === 'expired') return this.status(userId);
+    if (skill !== 'documents')
       return {
         handled: true,
         out: [
           heyButtons(
-            `${SKILL_NAMES.wallet} hace parte de *Hey Pascal*. Pruébalo gratis 7 días: no se renueva solo.`,
+            `${SKILL_NAMES[skill]} hace parte de *Hey Pascal*. Pruébalo gratis 7 días: no se renueva solo.`,
             [
               { id: 'hey:trial', title: 'Probar 7 días gratis' },
               { id: 'hey:menu', title: 'Ver opciones' },

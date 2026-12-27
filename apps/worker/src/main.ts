@@ -6,7 +6,14 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
-import { BogotaClock, BRAND, type Inbound, Orchestrator, TRANSFER_TICKET } from '@cuentasbot/conversation';
+import {
+  BogotaClock,
+  BRAND,
+  type Inbound,
+  morningMessage,
+  Orchestrator,
+  TRANSFER_TICKET,
+} from '@cuentasbot/conversation';
 import { docxToPdf, extractPages, walletFile } from '@cuentasbot/docgen';
 import { formatCOP } from '@cuentasbot/shared';
 import { createClient } from '@supabase/supabase-js';
@@ -20,8 +27,16 @@ import { AccountGenerator } from './generator.js';
 import { checkoutUrl, diagnoseKeys, verifyEvent } from './payments/wompi.js';
 import { SupabaseAlertDb, sendDailyAlert } from './runtime/alerts.js';
 import { loadConfig, sttSettings } from './runtime/config.js';
+import { isActive, SupabaseDailyReminders, sendDailyReminders } from './runtime/daily-reminders.js';
 import { DELEGATION_TEMPLATE_TAG, onDelegationTemplateFailed } from './runtime/delegation-failed.js';
-import { type DeliverDeps, deliver, flushHeld, SHOW_HELD, SupabaseHeldStore } from './runtime/held.js';
+import {
+  type DeliverDeps,
+  deliver,
+  flushHeld,
+  SHOW_HELD,
+  SupabaseHeldStore,
+  windowOpen,
+} from './runtime/held.js';
 import { isHeyReference, processHeyPayment } from './runtime/hey-payments.js';
 import { checkInvoiceMail, ResendMail, SupabaseMailDb } from './runtime/invoice-mail.js';
 import { jsonLogger as log } from './runtime/log.js';
@@ -305,7 +320,8 @@ async function supportReminders(): Promise<void> {
 /** Payments about to be due, saving reminders and summaries of Pascal Wallet (ADR-081, 083, 090), checked with the reminders. */
 async function walletReminders(): Promise<void> {
   await sendWalletReminders({
-    claim: (today) => claimWalletReminders(sb, today, alertLog),
+    claim: (today, morning) => claimWalletReminders(sb, today, alertLog, morning),
+    day: async (userId) => morningMessage(await store.listDailyItems(userId, clock.today()), clock.today()),
     report: (r) => orchestrator.walletReport(r),
     send: async (userId, outs, what) => {
       await deliver(deliverDeps, recipient(await store.getUser(userId)), outs, what);
@@ -314,6 +330,35 @@ async function walletReminders(): Promise<void> {
     hour: new Date(Date.now() - 5 * 3600_000).getUTCHours(), // Bogotá, UTC-5 all year
     log: alertLog,
   });
+}
+
+/** Pascal Daily's reminders at their time (ADR-092). On its own timer: a long report must not delay them. */
+const DAILY_CHECK_MS = 30_000;
+const dailyDb = new SupabaseDailyReminders(sb);
+let dailyRunning = false;
+async function dailyReminders(): Promise<void> {
+  if (dailyRunning) return;
+  dailyRunning = true;
+  try {
+    const now = new Date();
+    await sendDailyReminders({
+      due: (at) => dailyDb.due(at),
+      take: (item, next) => dailyDb.take(item, next),
+      useQuota: (userId) => dailyDb.useQuota(userId),
+      active: async (userId) =>
+        (await store.getHeySettings(userId)).enabled && isActive(await store.getHeyState(userId)),
+      windowOpen: async (userId) =>
+        windowOpen(await pipelineDb.lastInbound((await store.getUser(userId)).phone), now),
+      send: async (userId, outs, what) =>
+        void (await deliver(deliverDeps, recipient(await store.getUser(userId)), outs, what)),
+      now,
+      log: alertLog,
+    });
+  } catch (e) {
+    log.error('daily.check_failed', { error: String(e) });
+  } finally {
+    dailyRunning = false;
+  }
 }
 
 /** Invoices forwarded by e-mail (ADR-086). It runs beside the queue, so a long mail holds no chat. */
@@ -576,6 +621,10 @@ async function loop(): Promise<void> {
     .list()
     .then(() => log.info('stt.key', { ok: true }))
     .catch((e) => alertLog.error('stt.key_failed', { error: String(e) }));
+  const dailyTimer = setInterval(
+    () => void (stopping ? clearInterval(dailyTimer) : dailyReminders()),
+    DAILY_CHECK_MS,
+  );
   let nextRegistryCheck = 0;
   let nextAllyCheck = 0;
   let nextReminderCheck = 0;

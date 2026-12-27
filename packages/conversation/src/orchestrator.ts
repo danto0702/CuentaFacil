@@ -1177,10 +1177,7 @@ export class Orchestrator {
         fromVoice: waiting.fromVoice,
       });
     }
-    if (
-      !turn.skipHey &&
-      (msg.kind === 'text' || msg.replyId?.startsWith('hey:') || msg.replyId?.startsWith('wal:'))
-    ) {
+    if (!turn.skipHey && (msg.kind === 'text' || /^(hey|wal|dai):/.test(msg.replyId ?? ''))) {
       const memory = this.walletMemory(turn);
       const hey = await this.hey.route({
         memory,

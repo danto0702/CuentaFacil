@@ -12,6 +12,8 @@ import type { Logger } from './pipeline.js';
 
 /** Earliest hour in Bogotá to write to someone. */
 const HOUR = 8;
+/** The summary of the day is only for the morning, also when the service was down. */
+const NOON = 12;
 
 export interface DueBill {
   userId: string;
@@ -25,7 +27,12 @@ export type DueGoal = Omit<WalletGoal, 'remindDay'> & { userId: string };
 
 export interface WalletReminderDeps {
   /** What to send today, claimed in the same step (each due date and each period once). */
-  claim(today: IsoDate): Promise<{ bills: DueBill[]; goals: DueGoal[]; reports: DueReport[] }>;
+  claim(
+    today: IsoDate,
+    morning: boolean,
+  ): Promise<{ bills: DueBill[]; goals: DueGoal[]; reports: DueReport[]; days: string[] }>;
+  /** Pascal Daily's morning summary (ADR-092); null when the day is free. */
+  day(userId: string): Promise<Outgoing | null>;
   report(r: DueReport): Promise<Outgoing[]>;
   /** One message per person, so outside the 24-hour window it is a single notice. */
   send(userId: string, outs: Outgoing[], what: string): Promise<void>;
@@ -35,7 +42,8 @@ export interface WalletReminderDeps {
 }
 
 /** What is waiting, for the notice outside the 24-hour window. */
-function what(bills: number, goals: number, reports: DueReport[]): string {
+function what(bills: number, goals: number, reports: DueReport[], day: boolean): string {
+  if (day) return bills + goals + reports.length ? 'tu día y lo de tu Wallet' : 'el resumen de tu día';
   if (reports.length && bills + goals) return 'tu resumen y los recordatorios de tu Wallet';
   if (reports.length > 1) return 'los resúmenes de tu semana y tu mes';
   if (reports.length) return `el resumen de tu ${reports[0]!.kind === 'week' ? 'semana' : 'mes'}`;
@@ -50,13 +58,23 @@ function what(bills: number, goals: number, reports: DueReport[]): string {
  */
 export async function sendWalletReminders(d: WalletReminderDeps): Promise<number> {
   if (d.hour < HOUR || d.hour >= 21) return 0;
-  const { bills, goals, reports } = await d.claim(d.today);
+  const { bills, goals, reports, days } = await d.claim(d.today, d.hour < NOON);
   let sent = 0;
-  for (const userId of new Set([...bills, ...goals, ...reports].map((x) => x.userId))) {
+  for (const userId of new Set([...days, ...[...bills, ...goals, ...reports].map((x) => x.userId)])) {
     const b = bills.filter((x) => x.userId === userId);
     const g = goals.filter((x) => x.userId === userId);
     const done: DueReport[] = [];
     const outs: Outgoing[] = [];
+    let day = false;
+    if (days.includes(userId)) {
+      try {
+        const out = await d.day(userId);
+        if (out) outs.push(out);
+        day = out !== null;
+      } catch (e) {
+        d.log.error('daily.summary_failed', { userId, error: String(e) });
+      }
+    }
     for (const r of reports.filter((x) => x.userId === userId)) {
       // A summary that fails must not take the reminders with it.
       try {
@@ -72,8 +90,8 @@ export async function sendWalletReminders(d: WalletReminderDeps): Promise<number
     );
     if (!outs.length) continue;
     try {
-      await d.send(userId, outs, what(b.length, g.length, done));
-      sent += b.length + g.length + done.length;
+      await d.send(userId, outs, what(b.length, g.length, done, day));
+      sent += b.length + g.length + done.length + (day ? 1 : 0);
     } catch (e) {
       d.log.error('wallet.reminder_failed', { userId, error: String(e) });
     }
@@ -87,6 +105,7 @@ export async function claimWalletReminders(
   sb: SupabaseClient,
   today: IsoDate,
   log: Logger,
+  morning = false,
 ): ReturnType<WalletReminderDeps['claim']> {
   const set = await sb.from('system_settings').select('value').eq('key', 'hey_pascal').maybeSingle();
   if (set.error) throw new Error(`wallet reminders settings: ${set.error.message}`);
@@ -97,7 +116,7 @@ export async function claimWalletReminders(
     if (all.error) throw new Error(`wallet reminders users: ${all.error.message}`);
     users = all.data.map((r) => r.user_id as string);
   }
-  if (!users.length) return { bills: [], goals: [], reports: [] };
+  if (!users.length) return { bills: [], goals: [], reports: [], days: [] };
   const args = { p_today: today, p_users: users };
   const claim = async (fn: string) => {
     const { data, error } = await sb.rpc(fn, args);
@@ -114,11 +133,18 @@ export async function claimWalletReminders(
   const bills = await tryClaim('wallet_claim_reminders');
   const goals = await tryClaim('wallet_claim_goal_reminders');
   const reports = await tryClaim('wallet_claim_reports');
+  const days: string[] = [];
+  if (morning) {
+    const { data, error } = await sb.rpc('daily_claim_summaries', args);
+    if (error) errors.push(new Error(`daily_claim_summaries: ${error.message}`));
+    else days.push(...(data as string[]));
+  }
   if (errors.length) {
-    if (!bills.length && !goals.length && !reports.length) throw errors[0];
+    if (!bills.length && !goals.length && !reports.length && !days.length) throw errors[0];
     log.error('wallet.claim_failed', { error: errors.map(String).join('; ') });
   }
   return {
+    days,
     bills: bills.map((r) => ({
       userId: String(r.user_id),
       id: String(r.id),
