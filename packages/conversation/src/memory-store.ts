@@ -481,6 +481,13 @@ export class MemoryStore implements Store {
       .accounts.filter((a) => a.userId === userId)
       .map(({ userId: _, ...a }) => clone(a));
   }
+  async renameWalletAccount(userId: string, id: string, name: string): Promise<boolean> {
+    const mine = this.w().accounts.filter((a) => a.userId === userId);
+    if (mine.some((a) => a.id !== id && a.name.toLowerCase() === name.toLowerCase())) return false;
+    const a = mine.find((x) => x.id === id);
+    if (a) a.name = name;
+    return !!a;
+  }
   async createWalletAccount(
     userId: string,
     name: string,

@@ -160,7 +160,7 @@ const duplicate = (e: { code?: string }) => e.code === '23505';
 export async function saveAccount(form: FormData): Promise<void> {
   const w = await writer();
   const id = s(form, 'id');
-  const name = s(form, 'name').slice(0, 40);
+  const name = s(form, 'name').slice(0, 60);
   const kind = ACCOUNT_KINDS.find((k) => k === s(form, 'kind'));
   if (!name || !kind) go('/cuentas', 'Escribe el nombre de la cuenta y elige el tipo.', 'error');
   const real = s(form, 'balance');

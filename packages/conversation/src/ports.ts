@@ -186,7 +186,8 @@ export interface MoneyExtraction {
     period: 'today' | 'week' | 'month' | 'last_month';
   } | null;
   /** A spending limit or a recurring payment to set up (ADR-081). */
-  plan?:
+  plan?: /** Another name for an account; `account` is null when they do not say which. */
+    | { kind: 'rename'; name: string; account: string | null }
     | { kind: 'budget'; category: string | null; amount: number | null }
     | {
         kind: 'recurring';
@@ -365,6 +366,8 @@ export interface Store {
   /** Creates the cash account and the usual categories the first time (idempotent). */
   walletBootstrap(userId: string): Promise<void>;
   listWalletAccounts(userId: string): Promise<WalletAccount[]>;
+  /** False when the person already has another account with that name. */
+  renameWalletAccount(userId: string, id: string, name: string): Promise<boolean>;
   createWalletAccount(userId: string, name: string, kind: WalletAccount['kind']): Promise<WalletAccount>;
   listWalletCategories(userId: string): Promise<WalletCategory[]>;
   /** The person's own rule whose pattern appears in the text («Rappi → Domicilios»), if any. */

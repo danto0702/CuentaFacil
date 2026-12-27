@@ -19,7 +19,7 @@ function Fields({ a, balance }: { a?: Account; balance?: number }) {
       {a && <input type="hidden" name="id" value={a.id} />}
       <label>
         Nombre
-        <input name="name" defaultValue={a?.name} maxLength={40} required placeholder="Nequi" />
+        <input name="name" defaultValue={a?.name} maxLength={60} required placeholder="Nequi" />
       </label>
       <label>
         Tipo

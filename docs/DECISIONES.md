@@ -706,4 +706,5 @@
   - **Una corrección cambia el mismo movimiento** (valor, cuenta, categoría, fecha, persona o tipo) o lo borra. Lo que no se menciona queda igual. Corregir la categoría enseña una regla, como «Cambiar».
   - **Lo que falta se pregunta.** Sin valor, sin persona en un préstamo o sin cuentas en un traspaso, no se anota hasta tener la respuesta. Sin cuenta o categoría, se anota para no perderlo y se pregunta; mientras tanto queda en la cuenta principal, y Pascal lo dice.
   - **Cuentas por su banco:** una tarjeta débito o cuenta de ahorros es «Bancolombia»; la de crédito va aparte.
-- **Consecuencias:** no cambia la base de datos ni aumenta el número de llamadas a la IA. Las facturas por correo preguntan con botones, pero no entran en la memoria del chat.
+  - **Cambiar el nombre de una cuenta** por el chat: la que se nombra, o la del último movimiento. El límite pasa de 40 a 60 letras.
+- **Consecuencias:** solo cambia en la base de datos el largo del nombre de las cuentas (`20261227000001`), y no aumenta el número de llamadas a la IA. Las facturas por correo preguntan con botones, pero no entran en la memoria del chat.

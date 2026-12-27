@@ -92,6 +92,9 @@ function accountKind(name: string): WalletAccount['kind'] {
   return 'bank';
 }
 
+/** Longest name the database takes. */
+const ACCOUNT_NAME = 60;
+
 /** «mi cuenta débito de Bancolombia» → «Bancolombia»: a debit card or an account is its bank. */
 export function accountName(said: string): string {
   let name = said.trim().replace(/\s+/g, ' ');
@@ -100,7 +103,7 @@ export function accountName(said: string): string {
     while (before.test(name)) name = name.replace(before, '');
     name = name.replace(/\s+(d[eé]bito|ahorros?|corriente)$/i, '');
   }
-  return (name.charAt(0).toUpperCase() + name.slice(1)).slice(0, 40);
+  return (name.charAt(0).toUpperCase() + name.slice(1)).slice(0, ACCOUNT_NAME);
 }
 
 /** What was recorded longer ago is no longer «the last one». */
@@ -287,7 +290,7 @@ export class WalletSkill {
         ),
       ];
     }
-    if (read.plan) return [await this.plan(userId, read.plan, categories)];
+    if (read.plan) return [await this.plan(userId, read.plan, categories, accounts, mem)];
     if (read.question) return [await this.answer(userId, read.question)];
     const out: Outgoing[] = [];
     if (read.update && recent.length) {
@@ -858,8 +861,11 @@ export class WalletSkill {
     userId: string,
     plan: NonNullable<MoneyExtraction['plan']>,
     categories: WalletCategory[],
+    accounts: WalletAccount[],
+    mem: WalletMemory,
   ): Promise<Outgoing> {
     const { store, clock } = this.deps;
+    if (plan.kind === 'rename') return this.rename(userId, plan, accounts, mem);
     const wanted = 'category' in plan ? (plan.category ?? '') : '';
     const category =
       categories.find((c) => c.kind === 'expense' && normalize(c.name) === normalize(wanted)) ?? null;
@@ -1089,10 +1095,44 @@ export class WalletSkill {
       [a.name, accountName(a.name)].some((n) => normalize(n) === normalize(wanted)),
     );
     if (found) return found;
+    // «Tarjeta de crédito Bancolombia» is the MasterCard of that bank when there is only one.
+    if (accountKind(wanted) === 'credit_card') {
+      const words = normalize(wanted).split(/\s+/);
+      const cards = accounts.filter((a) => {
+        const has = normalize(a.name).split(/\s+/);
+        return a.kind === 'credit_card' && words.every((w) => w === 'de' || has.includes(w));
+      });
+      if (cards.length === 1) return cards[0]!;
+    }
     const created = await this.deps.store.createWalletAccount(userId, wanted, accountKind(wanted));
     accounts.push(created);
     notes.push(`🆕 Creé la cuenta *${created.name}*.`);
     return created;
+  }
+
+  /** «Cambia el nombre a la cuenta, debe ser …»: the one they name, or the one of the last movement. */
+  private async rename(
+    userId: string,
+    plan: { name: string; account: string | null },
+    accounts: WalletAccount[],
+    mem: WalletMemory,
+  ): Promise<Outgoing> {
+    const { store } = this.deps;
+    const name = plan.name.trim().replace(/\s+/g, ' ').slice(0, ACCOUNT_NAME);
+    if (!name) return txt('¿Qué nombre le pongo a la cuenta?');
+    const last = !plan.account && mem.txs[0] ? await store.getWalletTx(mem.txs[0]) : null;
+    const account = plan.account
+      ? accounts.find((a) => normalize(a.name) === normalize(plan.account!))
+      : last?.userId === userId && !last.deletedAt && !mem.unknown.includes(last.id)
+        ? accounts.find((a) => a.id === last.accountId)
+        : undefined;
+    if (!account)
+      return txt(
+        `¿A cuál cuenta le cambio el nombre? Tienes:\n${accounts.map((a) => `• ${a.name}`).join('\n')}\n\nEscríbeme, por ejemplo: «cambia el nombre de ${accounts[0]?.name ?? 'Efectivo'} a ${name}».`,
+      );
+    if (!(await store.renameWalletAccount(userId, account.id, name)))
+      return txt(`Ya tienes otra cuenta que se llama *${name}*. ¿Qué otro nombre le pongo?`);
+    return txt(`✏️ Listo, la cuenta *${account.name}* ahora se llama *${name}*. Sus movimientos siguen ahí.`);
   }
 
   private async answer(userId: string, q: NonNullable<MoneyExtraction['question']>): Promise<Outgoing> {

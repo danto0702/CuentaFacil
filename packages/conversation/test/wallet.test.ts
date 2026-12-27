@@ -205,6 +205,23 @@ describe('a natural conversation (ADR-088)', () => {
     expect(txs(h).map((t) => t.description)).toEqual(['helado']);
   });
 
+  it('«cambia el nombre a la cuenta» renames the one of the last movement, or the one named', async () => {
+    const { h, user } = await withTrial();
+    await h.store.walletBootstrap(user.id);
+    const old = await h.store.createWalletAccount(user.id, 'Tarjeta de crédito Bancolombia', 'credit_card');
+    const none = 'Cambia el nombre a la cuenta debe ser Tarjeta de Crédito MasterCard Bancolombia';
+    expect(show(await h.say(none))[0]).toMatch(/^¿A cuál cuenta le cambio el nombre\?/);
+    const out = await h.say('gasté 15000 en un almuerzo');
+    await h.press(button(out, `wal:acc:${txs(h)[0]!.id}:${old.id}`));
+    expect(show(await h.say(none))).toEqual([
+      '✏️ Listo, la cuenta *Tarjeta de crédito Bancolombia* ahora se llama *Tarjeta de Crédito MasterCard Bancolombia*. Sus movimientos siguen ahí.',
+    ]);
+    expect(accountOf(h, old.id)!.name).toBe('Tarjeta de Crédito MasterCard Bancolombia');
+    expect(
+      show(await h.say('Cambia el nombre de Efectivo a tarjeta de crédito mastercard bancolombia'))[0],
+    ).toMatch(/^Ya tienes otra cuenta/);
+  });
+
   it('names an account by its bank', () => {
     for (const [said, name] of [
       ['mi cuenta débito de Bancolombia', 'Bancolombia'],

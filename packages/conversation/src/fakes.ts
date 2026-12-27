@@ -205,6 +205,13 @@ export class FakeAI implements AI {
           .replace(/[\u0300-\u036f]/g, ''),
       ),
     );
+    const renamed = /^cambia el nombre (?:a la cuenta debe ser|de (.+?) a) (.+)$/i.exec(text);
+    if (renamed)
+      return {
+        items: [],
+        question: null,
+        plan: { kind: 'rename', name: renamed[2]!, account: renamed[1] ?? null },
+      };
     if (
       ctx.recent?.length &&
       !/\b(gaste|pague|pago|compre|me pagaron|preste|pase|ahorre|cuanto|mis)\b/.test(t)
@@ -368,6 +375,7 @@ export class FakeAI implements AI {
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '');
     const skills: HeySkill[] = [];
+    if (/^cambia el nombre/.test(t)) return { skills: ['wallet'], confidence: 0.9 };
     if (/^elimina los [\d.]+ de/.test(t)) return { skills: ['wallet'], confidence: 0.9 };
     if (ctx?.recent?.length && /efectivo|bancolombia|nequi|borralo|\beran\b|eso es/.test(t))
       return { skills: ['wallet'], confidence: 0.9 };

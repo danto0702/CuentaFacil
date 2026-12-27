@@ -279,6 +279,13 @@ export class SupabaseStore implements Store {
     ) as { id: string; name: string; kind: WalletAccount['kind']; is_default: boolean }[];
     return rows.map((r) => ({ id: r.id, name: r.name, kind: r.kind, isDefault: r.is_default }));
   }
+  async renameWalletAccount(userId: string, id: string, name: string): Promise<boolean> {
+    const r = await this.sb.from('wallet_accounts').update({ name }).eq('user_id', userId).eq('id', id);
+    // Names are unique per person, also among the accounts put away.
+    if (r.error?.code === '23505') return false;
+    must(r, 'renameWalletAccount');
+    return true;
+  }
   async createWalletAccount(
     userId: string,
     name: string,
