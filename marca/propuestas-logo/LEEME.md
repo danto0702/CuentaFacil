@@ -17,6 +17,7 @@ Pedido del dueño: rehacer el logo de la marca. Son propuestas: el kit de marca 
 - `comparacion-12.png`: otros tres interiores para el logo actual (`pro-30/` una sola línea, `pro-31/` gotas, `pro-32/` brotes). Se generan con `fuente/pro6.py`.
 - `grosor.png`: el logo actual con solo el grosor de las líneas interiores cambiado (hoy 3,5; A 4,5; B 5,5; C 6,5). Se genera con `fuente/grosor.py`.
 - `grosor-2.png`: línea interior aún más ancha (7,5): D solo la línea, E con los nodos en proporción (10,5 y centro 11). Se genera con `fuente/grosor2.py`.
+- `i-minuscula.png`: el nombre como «PascaliA» (i minúscula, A mayúscula), pedido el 27 dic para que la I no se lea como ele. SVG en `i-minuscula/`; se genera con `fuente/minuscula.py`. Propuesta: el kit no ha cambiado.
 - `fuente/build.py` genera los SVG y las láminas; `fuente/png.cjs` las pasa a PNG.
 
 Letra: Montserrat 800 convertida a curvas (licencia OFL). No se hizo búsqueda de antecedentes marcarios.
