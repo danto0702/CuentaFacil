@@ -1,0 +1,111 @@
+{
+ "name": "__PROYECTO__ – Calendario",
+ "nodes": [
+  {
+   "id": "5a5cfbba-5340-5e63-b720-adce9352e0b0",
+   "name": "Elegir video del turno",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    224,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForAllItems",
+    "language": "javaScript",
+    "jsCode": "// Busca en el calendario el turno de esta hora. Si no hay, no hace nada. Un turno ya enviado no se repite.\nconst ZONA = '__ZONA__';\nconst H = (this && this.helpers) ? this.helpers : helpers;\nconst PLAN = __PLAN_JSON__;\nconst memoria = $getWorkflowStaticData('global');\nmemoria.enviados = memoria.enviados || {};\nasync function leer(url) {\n  const r = await H.httpRequest({ method: 'GET', url: url, json: false, headers: { 'User-Agent': 'Mozilla/5.0' } });\n  return typeof r === 'string' ? r : String(r);\n}\nfunction sinTildes(s) { return String(s).normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase(); }\nasync function listar(id) {\n  const html = await leer('https://drive.google.com/embeddedfolderview?id=' + id);\n  const re = /id=\"entry-([\\w-]+)\"[\\s\\S]*?flip-entry-title\">([^<]*)</g;\n  const out = []; let m;\n  while ((m = re.exec(html)) !== null) out.push({ id: m[1], nombre: m[2].trim() });\n  return out;\n}\nfunction sacarTexto(txt) {\n  const lineas = txt.replace(/^\\uFEFF/, '').replace(/\\r/g, '').split('\\n');\n  const pelar = function (l) { return sinTildes(l.replace(/^#+\\s*/, '')).trim(); };\n  const i = lineas.findIndex(function (l) { return pelar(l).indexOf('texto de la publicacion') === 0; });\n  if (i < 0) return '';\n  let fin = lineas.length;\n  for (let k = i + 1; k < lineas.length; k++) { if (/^opcion corta/.test(pelar(lineas[k]))) { fin = k; break; } }\n  return lineas.slice(i + 1, fin).join('\\n').trim().replace(/\\n{3,}/g, '\\n\\n');\n}\nconst salida = [];\nfor (const item of $input.all()) {\n  const marca = item.json.timestamp;\n  const ahora = (marca ? DateTime.fromISO(marca) : DateTime.now()).setZone(ZONA);\n  const clave = ahora.toFormat('yyyy-MM-dd HH');\n  const v = PLAN[clave];\n  if (!v || memoria.enviados[clave]) continue;\n  const archivos = await listar(v.carpeta);\n  const nombres = archivos.map(function (a) { return a.nombre; });\n  const doc = archivos.find(function (a) { return sinTildes(a.nombre).indexOf('texto de la publicacion') === 0; });\n  const texto = doc ? sacarTexto(await leer('https://docs.google.com/document/d/' + doc.id + '/export?format=txt')) : '';\n  if (!nombres.some(function (n) { return /\\.(mp4|mov|m4v|webm)$/i.test(n); }) || !texto) {\n    throw new Error('No publiqué ' + v.titulo + ' (' + clave + '): falta el video o el texto en Drive. Archivos: ' + nombres.join(' | '));\n  }\n  memoria.enviados[clave] = v.titulo;\n  salida.push({ json: { turno: clave, titulo: v.titulo, carpetaUrl: 'https://drive.google.com/drive/folders/' + v.carpeta, texto: texto, redes: v.redes, archivos: nombres.join(' | ') } });\n}\nreturn salida;"
+   }
+  },
+  {
+   "id": "63f2c947-d000-551c-9cfa-78a9c3a96376",
+   "name": "Separar pasos por renglón",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    448,
+    0
+   ],
+   "parameters": {
+    "jsCode": "// Drive junta los pasos 1, 2, 3 (emoji) en un renglón: los devuelve a uno por renglón.\nreturn $input.all().map(function (i) {\n  const texto = i.json.texto.replace(/[ \\t]+(?=[1-9]\\uFE0F?\\u20E3)/g, '\\n');\n  return { json: Object.assign({}, i.json, { texto: texto }) };\n});",
+    "language": "javaScript",
+    "mode": "runOnceForAllItems"
+   }
+  },
+  {
+   "id": "75f1623b-628f-5224-98e9-21cac5c6a0f5",
+   "name": "Horario",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.4,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "rule": {
+     "interval": "__INTERVALOS__"
+    }
+   }
+  },
+  {
+   "id": "0c86e54b-38b9-5cda-b23c-4f6fb0573a3b",
+   "name": "Enviar al publicador",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    672,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "__N8N_URL__/webhook/__SLUG__-auto",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ 'URL del video': $json.carpetaUrl, 'Texto de la publicación': $json.texto, 'Título para YouTube': $json.titulo, 'Redes': $json.redes }) }}",
+    "options": {}
+   }
+  }
+ ],
+ "connections": {
+  "Horario": {
+   "main": [
+    [
+     {
+      "node": "Elegir video del turno",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Elegir video del turno": {
+   "main": [
+    [
+     {
+      "node": "Separar pasos por renglón",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Separar pasos por renglón": {
+   "main": [
+    [
+     {
+      "node": "Enviar al publicador",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "__ZONA__",
+  "binaryMode": "separate"
+ },
+ "active": false
+}

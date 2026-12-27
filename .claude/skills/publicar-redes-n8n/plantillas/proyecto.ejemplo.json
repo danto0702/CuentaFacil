@@ -1,0 +1,15 @@
+{
+  "proyecto": "Mi Negocio",
+  "slug": "mi-negocio",
+  "n8n_url": "https://n8n.ejemplo.com",
+  "zona_horaria": "America/Bogota",
+  "redes": ["Facebook", "Instagram", "TikTok", "YouTube"],
+  "facebook_page_id": "000000000000000",
+  "instagram_user_id": "00000000000000000",
+  "youtube": { "categoria": "22", "region": "CO", "privacidad": "private" },
+  "cierre": { "si_ya_contiene": "ejemplo.com", "texto": "Conoce más en https://ejemplo.com" },
+  "calendario": [
+    { "fecha": "2030-01-15", "hora": "08:00", "titulo": "Primer video", "carpeta": "https://drive.google.com/drive/folders/REEMPLAZA_ESTE_ENLACE_1" },
+    { "fecha": "2030-01-15", "hora": "18:00", "titulo": "Segundo video", "carpeta": "https://drive.google.com/drive/folders/REEMPLAZA_ESTE_ENLACE_2", "redes": ["Facebook", "Instagram"] }
+  ]
+}

@@ -1,0 +1,2162 @@
+{
+ "name": "__PROYECTO__ – Publicar en redes",
+ "nodes": [
+  {
+   "parameters": {
+    "authentication": "basicAuth",
+    "formTitle": "Nueva publicación – __PROYECTO__",
+    "formDescription": "Llena los datos. En la siguiente página revisas y apruebas antes de que se publique.",
+    "formFields": {
+     "values": [
+      {
+       "fieldLabel": "URL del video",
+       "placeholder": "Enlace de la carpeta del video en Drive (toma el video y la miniatura). Si pegas solo el video, sale sin portada.",
+       "requiredField": true
+      },
+      {
+       "fieldLabel": "Texto de la publicación",
+       "fieldType": "textarea",
+       "requiredField": true
+      },
+      {
+       "fieldLabel": "Título para YouTube",
+       "placeholder": "Opcional. Si lo dejas vacío uso la primera línea del texto (máximo 100 caracteres)"
+      },
+      {
+       "fieldLabel": "Redes",
+       "fieldOptions": {
+        "values": [
+         {
+          "option": "Facebook"
+         },
+         {
+          "option": "Instagram"
+         },
+         {
+          "option": "TikTok"
+         },
+         {
+          "option": "YouTube"
+         }
+        ]
+       },
+       "fieldType": "dropdown",
+       "multiselect": true,
+       "requiredField": true
+      }
+     ]
+    },
+    "options": {
+     "path": "__SLUG__-publicar"
+    }
+   },
+   "id": "1bff2543-4fd0-5a54-95f2-e8646ae7c396",
+   "name": "Nueva publicación",
+   "type": "n8n-nodes-base.formTrigger",
+   "typeVersion": 2.2,
+   "position": [
+    0,
+    304
+   ],
+   "webhookId": "__WEBHOOK_ID__"
+  },
+  {
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "7f68d542-3f85-4cdb-9c7a-870e9522538d",
+       "name": "videoUrl",
+       "type": "string",
+       "value": "={{ (() => { if ($json.videoId) return 'https://drive.usercontent.google.com/download?id=' + $json.videoId + '&export=download&confirm=t'; const u = String($json['URL del video']).trim(); const m = u.match(/\\/d\\/([\\w-]+)/) || u.match(/[?&]id=([\\w-]+)/); return (m && u.includes('google.com')) ? 'https://drive.usercontent.google.com/download?id=' + m[1] + '&export=download&confirm=t' : u; })() }}"
+      },
+      {
+       "id": "a1b2c3d4-0001-4e5f-8a9b-0c1d2e3f4a51",
+       "name": "miniaturaId",
+       "type": "string",
+       "value": "={{ $json.miniaturaId || '' }}"
+      },
+      {
+       "id": "a1b2c3d4-0002-4e5f-8a9b-0c1d2e3f4a52",
+       "name": "miniaturaNombre",
+       "type": "string",
+       "value": "={{ $json.miniaturaNombre || '' }}"
+      },
+      {
+       "id": "a1b2c3d4-0003-4e5f-8a9b-0c1d2e3f4a53",
+       "name": "miniaturaUrl",
+       "type": "string",
+       "value": "={{ $json.miniaturaId ? 'https://drive.usercontent.google.com/download?id=' + $json.miniaturaId + '&export=download&confirm=t' : '' }}"
+      },
+      {
+       "id": "c7a1d2e3-0005-4e5f-8a9b-0c1d2e3f4a55",
+       "name": "Texto de la publicación",
+       "type": "string",
+       "value": "={{ (($json) => { const t = String($json['Texto de la publicación'] || '').replace(/\\s+$/, ''); const contiene = __CIERRE_CONTIENE__; const cta = __CIERRE_TEXTO__; if (!cta || (contiene && t.toLowerCase().includes(contiene.toLowerCase()))) return t; const m = t.match(/(?:^|\\s)((?:#[A-Za-zÁÉÍÓÚÜÑáéíóúüñ][^\\s#]*\\s*)+)$/); if (!m) return t + '\\n\\n' + cta; const antes = t.slice(0, t.length - m[0].length).replace(/\\s+$/, ''); return (antes ? antes + '\\n\\n' : '') + cta + '\\n\\n' + m[1].trim(); })($json) }}"
+      }
+     ]
+    },
+    "includeOtherFields": true,
+    "options": {}
+   },
+   "id": "f21a7ea3-2f8b-5404-bc16-6088f273978a",
+   "name": "Enlace directo",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    208,
+    304
+   ]
+  },
+  {
+   "parameters": {
+    "formFields": {
+     "values": [
+      {
+       "fieldType": "html",
+       "html": "=<p><b>Redes:</b> {{ $('Nueva publicación').item.json.Redes.join(', ') }}</p><p><b>Video:</b> <a href=\"{{ $('Nueva publicación').item.json['URL del video'] }}\" target=\"_blank\">abrir video</a></p>{{ $json.miniaturaId ? '<p><b>Portada:</b> ' + $json.miniaturaNombre + '<br><img src=\"https://drive.google.com/thumbnail?id=' + $json.miniaturaId + '&sz=w320\" style=\"max-width:160px;border-radius:6px\"></p>' : '<p><b>Portada:</b> sin miniatura. Para usarla, pega el enlace de la carpeta del video.</p>' }}{{ $('Nueva publicación').item.json.Redes.includes('YouTube') ? '<p><b>Título en YouTube:</b> ' + ((($('Nueva publicación').item.json['Título para YouTube'] || '').trim()) || String($('Nueva publicación').item.json['Texto de la publicación']).split('\\n')[0]).replace(/[<>]/g, '').trim().slice(0, 100) + '</p>' : '' }}<p><b>Texto:</b><br>{{ $('Nueva publicación').item.json['Texto de la publicación'].replace(/\\n/g,'<br>') }}</p>"
+      },
+      {
+       "fieldLabel": "Decisión",
+       "fieldType": "dropdown",
+       "fieldOptions": {
+        "values": [
+         {
+          "option": "Publicar ahora"
+         },
+         {
+          "option": "Cancelar"
+         }
+        ]
+       },
+       "requiredField": true
+      }
+     ]
+    },
+    "options": {
+     "formTitle": "Revisa y aprueba",
+     "formDescription": "Nada se publica hasta que elijas Publicar ahora.",
+     "buttonLabel": "Confirmar"
+    }
+   },
+   "id": "f668efb6-1c1e-578a-9fae-ab44b677a953",
+   "name": "Revisión y aprobación",
+   "type": "n8n-nodes-base.form",
+   "typeVersion": 1,
+   "position": [
+    400,
+    304
+   ],
+   "webhookId": "__WEBHOOK_ID__"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 1
+     },
+     "conditions": [
+      {
+       "id": "12eb1819-a45e-4322-8e83-b277a1bc49f7",
+       "leftValue": "={{ $json['Decisión'] }}",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       },
+       "rightValue": "Publicar ahora"
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "6e9f04f3-a837-5a3e-bc63-b9c53a3a4b64",
+   "name": "¿Aprobada?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    608,
+    304
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 1
+     },
+     "conditions": [
+      {
+       "id": "066b602c-da79-4f1a-9db5-b039bc9f87f2",
+       "leftValue": "={{ $('Enlace directo').item.json.Redes.includes('Facebook') }}",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "5268c5ca-09f3-5bf8-87c1-38c4d61371bf",
+   "name": "¿Facebook?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    800,
+    208
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "completion",
+    "completionTitle": "Publicación cancelada",
+    "completionMessage": "No se publicó nada.",
+    "options": {}
+   },
+   "id": "54c32792-4a16-597d-98db-a9608b1050dd",
+   "name": "Cancelada",
+   "type": "n8n-nodes-base.form",
+   "typeVersion": 1,
+   "position": [
+    1632,
+    320
+   ],
+   "webhookId": "__WEBHOOK_ID__",
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 1
+     },
+     "conditions": [
+      {
+       "id": "5fef5de3-432e-498e-90ea-faf057877a38",
+       "leftValue": "={{ $('Enlace directo').item.json.Redes.includes('TikTok') }}",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "290eaff7-aac0-5665-941c-fced3e790042",
+   "name": "¿TikTok?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    1200,
+    208
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const s = $getWorkflowStaticData('global');\nconst t = s.tiktok || {};\nif (!t.client_key || !t.client_secret) throw new Error('Faltan las llaves de TikTok. Abre el formulario Configurar TikTok.');\nif (!t.refresh_token) throw new Error('TikTok no está conectado. Abre /webhook/__SLUG__-tiktok-conectar.');\nreturn [{ json: { client_key: t.client_key, client_secret: t.client_secret, refresh_token: t.refresh_token } }];"
+   },
+   "id": "b98ca1b5-7519-5c8d-ad15-0747d66de7aa",
+   "name": "TikTok: leer llaves",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1408,
+    80
+   ],
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 1
+     },
+     "conditions": [
+      {
+       "id": "9cd2d411-304e-4123-bebf-3eb896e9f3fe",
+       "leftValue": "={{ $('Enlace directo').item.json.Redes.includes('Instagram') }}",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "222c7282-08c3-5b53-84c6-6c69bb28b68d",
+   "name": "¿Instagram?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    3008,
+    208
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://open.tiktokapis.com/v2/oauth/token/",
+    "sendBody": true,
+    "contentType": "form-urlencoded",
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "client_key",
+       "value": "={{ $json.client_key }}"
+      },
+      {
+       "name": "client_secret",
+       "value": "={{ $json.client_secret }}"
+      },
+      {
+       "name": "grant_type",
+       "value": "refresh_token"
+      },
+      {
+       "name": "refresh_token",
+       "value": "={{ $json.refresh_token }}"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "02698841-777d-5cd0-ab45-3a780c6d7e72",
+   "name": "TikTok: renovar token",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1600,
+    80
+   ],
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const r = $input.first().json;\nif (!r.access_token) throw new Error('TikTok no renovó el token: ' + (r.error_description || r.error || JSON.stringify(r)) + '. Vuelve a abrir /webhook/__SLUG__-tiktok-conectar.');\nconst s = $getWorkflowStaticData('global');\ns.tiktok = Object.assign({}, s.tiktok, { access_token: r.access_token, refresh_token: r.refresh_token || s.tiktok.refresh_token, open_id: r.open_id });\nreturn [{ json: { access_token: r.access_token } }];"
+   },
+   "id": "42c6a543-aa9f-520a-a9fc-7096fe2e5db6",
+   "name": "TikTok: guardar token",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1808,
+    80
+   ],
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $('Enlace directo').item.json.videoUrl }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "file"
+      }
+     }
+    }
+   },
+   "id": "c876a09d-be66-5266-8602-a267d47c990d",
+   "name": "TikTok: bajar video",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2000,
+    80
+   ],
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const item = $input.first();\nlet size = Number((item.json.headers || {})['content-length'] || 0);\nif (!size) { const buf = await this.helpers.getBinaryDataBuffer(0, 'data'); size = buf.length; }\nif (!size) throw new Error('No pude leer el video desde Drive. Revisa que esté compartido con cualquiera que tenga el enlace.');\nif (size > 64 * 1024 * 1024) throw new Error('El video pesa más de 64 MB. Por ahora el flujo sube a TikTok videos de hasta 64 MB.');\nreturn [{ json: { size, access_token: $('TikTok: guardar token').first().json.access_token }, binary: item.binary }];"
+   },
+   "id": "5f225dba-5948-5cf6-8b61-2ed40ae18166",
+   "name": "TikTok: medir video",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2208,
+    80
+   ],
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://open.tiktokapis.com/v2/post/publish/inbox/video/init/",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $json.access_token }}"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ source_info: { source: 'FILE_UPLOAD', video_size: $json.size, chunk_size: $json.size, total_chunk_count: 1 } }) }}",
+    "options": {}
+   },
+   "id": "7ffcacaa-35e3-55aa-8266-4cbf92f46745",
+   "name": "TikTok: iniciar subida",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2400,
+    -32
+   ],
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "mode": "combine",
+    "combineBy": "combineByPosition",
+    "options": {}
+   },
+   "id": "20fa7ec8-9472-5723-a3a0-28f5706ec24e",
+   "name": "Unir video y subida",
+   "type": "n8n-nodes-base.merge",
+   "typeVersion": 3,
+   "position": [
+    2608,
+    80
+   ]
+  },
+  {
+   "parameters": {
+    "method": "PUT",
+    "url": "={{ $json.data.upload_url }}",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Content-Type",
+       "value": "video/mp4"
+      },
+      {
+       "name": "Content-Range",
+       "value": "=bytes 0-{{ $json.size - 1 }}/{{ $json.size }}"
+      }
+     ]
+    },
+    "sendBody": true,
+    "contentType": "binaryData",
+    "inputDataFieldName": "data",
+    "options": {}
+   },
+   "id": "c1c4a6d5-b20c-5088-8847-f74bb16edfdc",
+   "name": "TikTok: subir video",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2800,
+    80
+   ],
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "hostUrl": "graph.facebook.com",
+    "httpRequestMethod": "POST",
+    "node": "__IG_USER_ID__",
+    "edge": "media",
+    "options": {
+     "queryParameters": {
+      "parameter": [
+       {
+        "name": "media_type",
+        "value": "REELS"
+       },
+       {
+        "name": "video_url",
+        "value": "={{ $('Enlace directo').item.json.videoUrl }}"
+       },
+       {
+        "name": "caption",
+        "value": "={{ $('Enlace directo').item.json['Texto de la publicación'] }}"
+       },
+       {
+        "name": "share_to_feed",
+        "value": "true"
+       },
+       {
+        "name": "={{ $('Enlace directo').item.json.miniaturaUrl ? 'cover_url' : 'thumb_offset' }}",
+        "value": "={{ $('Enlace directo').item.json.miniaturaUrl || '0' }}"
+       }
+      ]
+     }
+    },
+    "graphApiVersion": "v23.0"
+   },
+   "id": "9cff2945-dfee-5cb8-8497-b4b48da19040",
+   "name": "Instagram: crear reel",
+   "type": "n8n-nodes-base.facebookGraphApi",
+   "typeVersion": 1,
+   "position": [
+    3200,
+    80
+   ],
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "amount": 30
+   },
+   "id": "5ca22e25-6bf2-5f04-be35-0400e70e1895",
+   "name": "Esperar 30 s",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    3408,
+    80
+   ],
+   "webhookId": "__WEBHOOK_ID__"
+  },
+  {
+   "parameters": {
+    "hostUrl": "graph.facebook.com",
+    "node": "={{ $('Instagram: crear reel').first().json.id || 'sin-id' }}",
+    "options": {
+     "queryParameters": {
+      "parameter": [
+       {
+        "name": "fields",
+        "value": "status_code"
+       }
+      ]
+     }
+    },
+    "graphApiVersion": "v23.0"
+   },
+   "id": "e40b264c-96f8-56cb-9758-b532bfbd8359",
+   "name": "Instagram: revisar estado",
+   "type": "n8n-nodes-base.facebookGraphApi",
+   "typeVersion": 1,
+   "position": [
+    3600,
+    80
+   ],
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 1
+     },
+     "conditions": [
+      {
+       "id": "1be9a621-6d1c-4523-bbdc-c46a47b5487d",
+       "leftValue": "={{ $json.status_code }}",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       },
+       "rightValue": "FINISHED"
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "cf8c1ded-8c74-5e99-aade-08cdccec69fa",
+   "name": "¿Listo?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    3808,
+    80
+   ]
+  },
+  {
+   "parameters": {
+    "hostUrl": "graph.facebook.com",
+    "httpRequestMethod": "POST",
+    "node": "__IG_USER_ID__",
+    "edge": "media_publish",
+    "options": {
+     "queryParameters": {
+      "parameter": [
+       {
+        "name": "creation_id",
+        "value": "={{ $('Instagram: crear reel').item.json.id }}"
+       }
+      ]
+     }
+    },
+    "graphApiVersion": "v23.0"
+   },
+   "id": "e90ab9f9-a0bd-53c9-aa86-102fb3bb3719",
+   "name": "Instagram: publicar",
+   "type": "n8n-nodes-base.facebookGraphApi",
+   "typeVersion": 1,
+   "position": [
+    4000,
+    -32
+   ],
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 1
+     },
+     "conditions": [
+      {
+       "id": "2e9883b6-2477-4745-b3fa-88fe662ecdfb",
+       "leftValue": "={{ !!$json.error || !$('Instagram: crear reel').first().json.id || ['ERROR','EXPIRED'].includes($json.status_code) || $runIndex >= 20 }}",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       },
+       "rightValue": ""
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "d35a76fb-12cb-5f87-ba65-2cb997e7a94a",
+   "name": "¿Error?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    4000,
+    240
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "completion",
+    "completionTitle": "¡Publicado!",
+    "completionMessage": "Listo. Si elegiste TikTok, el video quedó como borrador: abre TikTok, revisa tu bandeja de entrada y termina la publicación ahí.",
+    "options": {}
+   },
+   "id": "60f90fbb-4679-5e54-b399-14ea05f8a669",
+   "name": "Publicado",
+   "type": "n8n-nodes-base.form",
+   "typeVersion": 1,
+   "position": [
+    4640,
+    320
+   ],
+   "webhookId": "__WEBHOOK_ID__",
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "authentication": "basicAuth",
+    "formTitle": "Configurar TikTok",
+    "formDescription": "Pega aquí el Client key y el Client secret de tu app de TikTok (o del sandbox). Se guardan solo en este n8n.",
+    "formFields": {
+     "values": [
+      {
+       "fieldLabel": "Client key",
+       "requiredField": true
+      },
+      {
+       "fieldLabel": "Client secret",
+       "fieldType": "password",
+       "requiredField": true
+      }
+     ]
+    },
+    "options": {
+     "path": "__SLUG__-tiktok-configurar"
+    }
+   },
+   "id": "6491d47f-a6db-51d1-93c7-8e97a49db18c",
+   "name": "Configurar TikTok",
+   "type": "n8n-nodes-base.formTrigger",
+   "typeVersion": 2.2,
+   "position": [
+    0,
+    896
+   ],
+   "webhookId": "__WEBHOOK_ID__"
+  },
+  {
+   "parameters": {
+    "jsCode": "const s = $getWorkflowStaticData('global');\nconst f = $input.first().json;\ns.tiktok = Object.assign({}, s.tiktok, { client_key: String(f['Client key']).trim(), client_secret: String(f['Client secret']).trim() });\nreturn [{ json: { guardado: true } }];"
+   },
+   "id": "ca298c8b-c290-5073-a794-06aadd662aa8",
+   "name": "Guardar llaves",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    224,
+    944
+   ]
+  },
+  {
+   "parameters": {
+    "path": "__SLUG__-tiktok-conectar",
+    "responseMode": "responseNode",
+    "options": {},
+    "authentication": "basicAuth"
+   },
+   "id": "56bc1883-1e93-54f6-ab50-4d8638af3b15",
+   "name": "Conectar TikTok",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    1104
+   ],
+   "webhookId": "__WEBHOOK_ID__"
+  },
+  {
+   "parameters": {
+    "jsCode": "const s = $getWorkflowStaticData('global');\nconst t = s.tiktok || {};\nif (!t.client_key) throw new Error('Primero guarda las llaves en el formulario Configurar TikTok.');\nconst state = Math.random().toString(36).slice(2) + Date.now().toString(36);\ns.tiktok = Object.assign({}, t, { state });\nconst url = 'https://www.tiktok.com/v2/auth/authorize/?client_key=' + encodeURIComponent(t.client_key)\n  + '&scope=' + encodeURIComponent('user.info.basic,video.upload') + '&response_type=code'\n  + '&redirect_uri=' + encodeURIComponent('__N8N_URL__/webhook/__SLUG__-tiktok-callback') + '&state=' + state;\nreturn [{ json: { url } }];"
+   },
+   "id": "5fe52575-274d-5f89-b52f-f5d539accab8",
+   "name": "Armar enlace de TikTok",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    224,
+    1104
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "redirect",
+    "redirectURL": "={{ $json.url }}",
+    "options": {}
+   },
+   "id": "3250e3ee-a388-53e7-b7e4-d46968bf029c",
+   "name": "Ir a TikTok",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    448,
+    1104
+   ]
+  },
+  {
+   "parameters": {
+    "path": "__SLUG__-tiktok-callback",
+    "responseMode": "responseNode",
+    "options": {}
+   },
+   "id": "8a3b2d49-995b-5aea-9d1e-4f246af0d50f",
+   "name": "Regreso de TikTok",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    1296
+   ],
+   "webhookId": "__WEBHOOK_ID__"
+  },
+  {
+   "parameters": {
+    "jsCode": "const q = $input.first().json.query || {};\nconst s = $getWorkflowStaticData('global');\nconst t = s.tiktok || {};\nif (q.error) throw new Error('TikTok devolvió un error: ' + q.error + ' ' + (q.error_description || ''));\nif (!q.code || !q.state || q.state !== t.state) throw new Error('La respuesta de TikTok no coincide con la solicitud. Vuelve a abrir /webhook/__SLUG__-tiktok-conectar.');\nreturn [{ json: { code: q.code, client_key: t.client_key, client_secret: t.client_secret } }];"
+   },
+   "id": "36b02257-2d8d-50dd-acd4-5663d73c82a6",
+   "name": "Revisar respuesta",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    224,
+    1296
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://open.tiktokapis.com/v2/oauth/token/",
+    "sendBody": true,
+    "contentType": "form-urlencoded",
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "client_key",
+       "value": "={{ $json.client_key }}"
+      },
+      {
+       "name": "client_secret",
+       "value": "={{ $json.client_secret }}"
+      },
+      {
+       "name": "code",
+       "value": "={{ $json.code }}"
+      },
+      {
+       "name": "grant_type",
+       "value": "authorization_code"
+      },
+      {
+       "name": "redirect_uri",
+       "value": "__N8N_URL__/webhook/__SLUG__-tiktok-callback"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "a2b46f4b-8d24-5de1-b703-0c15584f103c",
+   "name": "TikTok: pedir token",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    448,
+    1296
+   ],
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const r = $input.first().json;\nif (!r.access_token) throw new Error('TikTok no entregó el token: ' + (r.error_description || r.error || JSON.stringify(r)));\nconst s = $getWorkflowStaticData('global');\ns.tiktok = Object.assign({}, s.tiktok, { access_token: r.access_token, refresh_token: r.refresh_token, open_id: r.open_id, state: null });\nreturn [{ json: { ok: true } }];"
+   },
+   "id": "f2c49b78-79f4-5217-82bb-fc26c36fd9df",
+   "name": "Guardar conexión",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    656,
+    1296
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "text",
+    "responseBody": "TikTok quedó conectado a tu n8n. Ya puedes cerrar esta pestaña.",
+    "options": {}
+   },
+   "id": "46c4f0ce-36a7-56dc-bf07-c7eb0a76c45f",
+   "name": "TikTok conectado",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    880,
+    1296
+   ]
+  },
+  {
+   "id": "74bffb9b-ad93-5eae-91f0-1bc31bfa1aca",
+   "name": "¿YouTube?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    2800,
+    512
+   ],
+   "parameters": {
+    "conditions": {
+     "combinator": "and",
+     "conditions": [
+      {
+       "id": "b7c1e0a2-5d3f-4e8a-9c21-7f4a6e2d9b10",
+       "leftValue": "={{ $('Enlace directo').first().json.Redes.includes('YouTube') }}",
+       "operator": {
+        "operation": "true",
+        "singleValue": true,
+        "type": "boolean"
+       }
+      }
+     ],
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 1
+     }
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "adee171c-3347-5316-ad9b-9734fc203dfb",
+   "name": "YouTube: bajar video",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3008,
+    640
+   ],
+   "parameters": {
+    "options": {
+     "response": {
+      "response": {
+       "responseFormat": "file"
+      }
+     }
+    },
+    "url": "={{ (j => j.videoHorizontalId ? 'https://drive.usercontent.google.com/download?id=' + j.videoHorizontalId + '&export=download&confirm=t' : j.videoUrl)($('Enlace directo').first().json) }}"
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "a1c357f8-c22c-5efa-983e-8b4dfb5ba816",
+   "name": "YouTube: subir video",
+   "type": "n8n-nodes-base.youTube",
+   "typeVersion": 1,
+   "position": [
+    3200,
+    640
+   ],
+   "parameters": {
+    "binaryProperty": "data",
+    "categoryId": "__YT_CATEGORIA__",
+    "operation": "upload",
+    "options": {
+     "description": "={{ String($('Enlace directo').first().json['Texto de la publicación']).replace(/[<>]/g, '').slice(0, 5000) }}",
+     "notifySubscribers": true,
+     "privacyStatus": "__YT_PRIVACIDAD__"
+    },
+    "regionCode": "__YT_REGION__",
+    "resource": "video",
+    "title": "={{ ((($('Enlace directo').first().json['Título para YouTube'] || '').trim()) || String($('Enlace directo').first().json['Texto de la publicación']).split('\\n')[0]).replace(/[<>]/g, '').trim().slice(0, 100) }}"
+   },
+   "disabled": false,
+   "notesInFlow": false,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "63cc8aa2-437e-51b5-a874-88331971cb4f",
+   "name": "¿Es carpeta?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    208,
+    544
+   ],
+   "parameters": {
+    "conditions": {
+     "combinator": "and",
+     "conditions": [
+      {
+       "id": "c1a7f0e2-3b4d-4c5e-8f9a-0b1c2d3e4f50",
+       "leftValue": "={{ /\\/folders\\/[\\w-]+/.test(String($json['URL del video'])) }}",
+       "operator": {
+        "operation": "true",
+        "singleValue": true,
+        "type": "boolean"
+       }
+      }
+     ],
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 1
+     }
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "89a85a70-f9fc-54b3-a640-250d3c45760b",
+   "name": "Leer carpeta",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    400,
+    512
+   ],
+   "parameters": {
+    "options": {
+     "response": {
+      "response": {
+       "outputPropertyName": "html",
+       "responseFormat": "text"
+      }
+     }
+    },
+    "url": "=https://drive.google.com/embeddedfolderview?id={{ String($json['URL del video']).match(/folders\\/([\\w-]+)/)[1] }}"
+   }
+  },
+  {
+   "id": "aade19fb-1efa-541f-8298-e93870b3530c",
+   "name": "Elegir video y miniatura",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    592,
+    512
+   ],
+   "parameters": {
+    "jsCode": "const form = $('¿Es carpeta?').first().json;\nconst html = String($input.first().json.html || '');\nconst norm = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();\nconst entries = [...html.matchAll(/id=\"entry-([\\w-]+)\"[\\s\\S]*?flip-entry-title\">([^<]*)</g)].map(m => ({ id: m[1], name: m[2].replace(/&amp;/g, '&').trim() }));\nif (!entries.length) throw new Error('No pude leer la carpeta de Drive. Revisa que esté compartida con cualquiera que tenga el enlace.');\n// Dos versiones por video: horizontal (16:9) para YouTube normal; vertical (9:16) para reels, Shorts y TikTok.\nconst esHoriz = e => /horizontal|16\\s*[x:_-]\\s*9|landscape/i.test(e.name);\nconst esVert = e => /vertical|9\\s*[x:_-]\\s*16|reel|short/i.test(e.name);\nconst vids = entries.filter(e => /\\.(mp4|mov|m4v|webm)$/i.test(e.name));\nif (!vids.length) throw new Error('No encontré un video (.mp4 o .mov) en la carpeta.');\nconst horizontal = vids.find(esHoriz);\nconst vertical = vids.find(esVert) || vids.find(e => !esHoriz(e));\nconst soloHorizontal = !vertical;\nconst video = vertical || horizontal;\n// Si solo hay versión horizontal, sale solo en YouTube (no se manda horizontal a reels ni TikTok).\nconst redes = soloHorizontal ? (form.Redes || []).filter(r => r === 'YouTube') : (form.Redes || []);\n// Portada vertical: archivo que empieza por \"miniatura\" (no la 3x4 ni la horizontal), de preferencia JPG.\nconst imgs = entries.filter(e => norm(e.name).startsWith('miniatura') && /\\.(jpe?g|png)$/i.test(e.name));\nconst score = e => (/3\\s*x\\s*4/i.test(e.name) ? 10 : 0) + (esHoriz(e) ? 20 : 0) + (/\\.png$/i.test(e.name) ? 1 : 0);\nimgs.sort((a, b) => score(a) - score(b));\nconst thumb = imgs.find(e => !esHoriz(e));\nconst thumbH = imgs.find(esHoriz);\nreturn [{ json: { ...form, Redes: redes,\n  videoId: video.id, videoNombre: video.name,\n  videoHorizontalId: horizontal && vertical ? horizontal.id : '', videoHorizontalNombre: horizontal ? horizontal.name : '',\n  soloHorizontal,\n  miniaturaId: thumb ? thumb.id : '', miniaturaNombre: thumb ? thumb.name : '',\n  miniaturaHorizontalId: thumbH ? thumbH.id : '', miniaturaHorizontalNombre: thumbH ? thumbH.name : ''\n}, pairedItem: 0 }];\n"
+   }
+  },
+  {
+   "id": "92e1fb5c-ead6-50ba-9677-d633aebbb809",
+   "name": "Facebook: bajar miniatura",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1008,
+    -112
+   ],
+   "parameters": {
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": false,
+       "outputPropertyName": "miniatura",
+       "responseFormat": "file"
+      }
+     }
+    },
+    "url": "={{ $('Enlace directo').item.json.miniaturaUrl }}"
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "d8624c1e-115d-5cd7-8db6-acaa0a364833",
+   "name": "YouTube: bajar miniatura",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3408,
+    640
+   ],
+   "parameters": {
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": false,
+       "outputPropertyName": "miniatura",
+       "responseFormat": "file"
+      }
+     }
+    },
+    "url": "={{ (j => j.videoHorizontalId ? (j.miniaturaHorizontalId ? 'https://drive.usercontent.google.com/download?id=' + j.miniaturaHorizontalId + '&export=download&confirm=t' : '') : j.miniaturaUrl)($('Enlace directo').first().json) }}"
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "f4fcc945-8e25-5313-b65f-510368a6586f",
+   "name": "YouTube: poner portada",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3600,
+    640
+   ],
+   "parameters": {
+    "authentication": "predefinedCredentialType",
+    "contentType": "binaryData",
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Content-Type",
+       "value": "={{ ($binary.miniatura && $binary.miniatura.mimeType) || 'image/jpeg' }}"
+      }
+     ]
+    },
+    "inputDataFieldName": "miniatura",
+    "method": "POST",
+    "nodeCredentialType": "youTubeOAuth2Api",
+    "options": {},
+    "sendBody": true,
+    "sendHeaders": true,
+    "url": "=https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId={{ $('YouTube: subir video').first().json.uploadId || $('YouTube: subir video').first().json.id }}"
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "e7a5f068-8e12-597c-be4d-03d6714955e7",
+   "name": "Facebook: token de página",
+   "type": "n8n-nodes-base.facebookGraphApi",
+   "typeVersion": 1,
+   "position": [
+    1008,
+    -300
+   ],
+   "parameters": {
+    "graphApiVersion": "v23.0",
+    "hostUrl": "graph.facebook.com",
+    "httpRequestMethod": "GET",
+    "node": "__FB_PAGE_ID__",
+    "options": {
+     "queryParameters": {
+      "parameter": [
+       {
+        "name": "fields",
+        "value": "access_token"
+       }
+      ]
+     }
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "fa10f5a1-ffe6-5a88-948a-50b393f85653",
+   "name": "¿Hay miniatura?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    1100,
+    80
+   ],
+   "parameters": {
+    "conditions": {
+     "combinator": "and",
+     "conditions": [
+      {
+       "id": "5b0c2a11-7d1e-4a3b-9c8d-2e4f6a8b0c11",
+       "leftValue": "={{ !!($binary && $binary.miniatura) }}",
+       "operator": {
+        "operation": "true",
+        "singleValue": true,
+        "type": "boolean"
+       }
+      }
+     ],
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 1
+     }
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "033509e1-f4ee-56d5-8eb5-1a2530cb9016",
+   "name": "Publicar automático",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    720
+   ],
+   "parameters": {
+    "authentication": "basicAuth",
+    "httpMethod": "POST",
+    "options": {},
+    "path": "__SLUG__-auto",
+    "responseMode": "onReceived"
+   },
+   "webhookId": "__WEBHOOK_ID__"
+  },
+  {
+   "id": "f284d46a-2e9d-577a-83df-3e5216f9fbe9",
+   "name": "Datos automáticos",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    100,
+    720
+   ],
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "b1000001-0000-4000-8000-000000000001",
+       "name": "URL del video",
+       "type": "string",
+       "value": "={{ $json.body['URL del video'] }}"
+      },
+      {
+       "id": "b1000001-0000-4000-8000-000000000002",
+       "name": "Texto de la publicación",
+       "type": "string",
+       "value": "={{ $json.body['Texto de la publicación'] }}"
+      },
+      {
+       "id": "b1000001-0000-4000-8000-000000000003",
+       "name": "Título para YouTube",
+       "type": "string",
+       "value": "={{ $json.body['Título para YouTube'] || '' }}"
+      },
+      {
+       "id": "b1000001-0000-4000-8000-000000000004",
+       "name": "Redes",
+       "type": "array",
+       "value": "={{ $json.body.Redes || [] }}"
+      },
+      {
+       "id": "b1000001-0000-4000-8000-000000000005",
+       "name": "auto",
+       "type": "boolean",
+       "value": true
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "d954126c-25fe-50fd-9f9f-2800b6097770",
+   "name": "¿Automático?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    300,
+    420
+   ],
+   "parameters": {
+    "conditions": {
+     "combinator": "and",
+     "conditions": [
+      {
+       "id": "b1000001-0000-4000-8000-000000000006",
+       "leftValue": "={{ $json.auto === true }}",
+       "operator": {
+        "operation": "true",
+        "singleValue": true,
+        "type": "boolean"
+       }
+      }
+     ],
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 1
+     }
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "6284534d-bea0-53c1-b5bd-14cf441d3788",
+   "name": "¿Short vertical?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    3800,
+    640
+   ],
+   "parameters": {
+    "conditions": {
+     "combinator": "and",
+     "conditions": [
+      {
+       "id": "e5f6a7b8-0009-4e5f-8a9b-0c1d2e3f4a59",
+       "leftValue": "={{ !!$('Enlace directo').first().json.videoHorizontalId }}",
+       "operator": {
+        "operation": "true",
+        "singleValue": true,
+        "type": "boolean"
+       }
+      }
+     ],
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 1
+     }
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "366e93cc-de87-58ee-99af-d465882fe2a5",
+   "name": "YouTube Short: bajar video vertical",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    4000,
+    760
+   ],
+   "parameters": {
+    "options": {
+     "response": {
+      "response": {
+       "responseFormat": "file"
+      }
+     }
+    },
+    "url": "={{ $('Enlace directo').first().json.videoUrl }}"
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "17fa5862-a48e-513c-8dd1-002cf63880ad",
+   "name": "YouTube Short: subir vertical",
+   "type": "n8n-nodes-base.youTube",
+   "typeVersion": 1,
+   "position": [
+    4200,
+    760
+   ],
+   "parameters": {
+    "binaryProperty": "data",
+    "categoryId": "__YT_CATEGORIA__",
+    "operation": "upload",
+    "options": {
+     "description": "={{ (String($('Enlace directo').first().json['Texto de la publicación']).replace(/[<>]/g, '') + '\\n\\n#Shorts').slice(0, 5000) }}",
+     "notifySubscribers": false,
+     "privacyStatus": "__YT_PRIVACIDAD__"
+    },
+    "regionCode": "__YT_REGION__",
+    "resource": "video",
+    "title": "={{ ((($('Enlace directo').first().json['Título para YouTube'] || '').trim()) || String($('Enlace directo').first().json['Texto de la publicación']).split('\\n')[0]).replace(/[<>]/g, '').trim().slice(0, 91) + ' #Shorts' }}"
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "d40b2738-af69-51c9-a470-0bc49027acb3",
+   "name": "Facebook Reel: iniciar",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1008,
+    -460
+   ],
+   "parameters": {
+    "method": "POST",
+    "options": {},
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "upload_phase",
+       "value": "start"
+      },
+      {
+       "name": "access_token",
+       "value": "={{ $('Facebook: token de página').first().json.access_token }}"
+      }
+     ]
+    },
+    "sendQuery": true,
+    "url": "https://graph.facebook.com/v23.0/__FB_PAGE_ID__/video_reels"
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "585b3162-9e1c-5ef4-b9a5-e1e26bb90b93",
+   "name": "Facebook Reel: subir video",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1200,
+    -460
+   ],
+   "parameters": {
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=OAuth {{ $('Facebook: token de página').first().json.access_token }}"
+      },
+      {
+       "name": "file_url",
+       "value": "={{ $('Enlace directo').first().json.videoUrl }}"
+      }
+     ]
+    },
+    "method": "POST",
+    "options": {},
+    "sendHeaders": true,
+    "url": "=https://rupload.facebook.com/video-upload/v23.0/{{ $('Facebook Reel: iniciar').first().json.video_id }}"
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "43ee11e9-e065-5c6b-9430-abcf97d0352b",
+   "name": "Facebook Reel: poner portada",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1150,
+    -50
+   ],
+   "parameters": {
+    "bodyParameters": {
+     "parameters": [
+      {
+       "inputDataFieldName": "miniatura",
+       "name": "source",
+       "parameterType": "formBinaryData"
+      }
+     ]
+    },
+    "contentType": "multipart-form-data",
+    "method": "POST",
+    "options": {},
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "access_token",
+       "value": "={{ $('Facebook: token de página').first().json.access_token }}"
+      },
+      {
+       "name": "is_preferred",
+       "value": "true"
+      }
+     ]
+    },
+    "sendBody": true,
+    "sendQuery": true,
+    "url": "=https://graph.facebook.com/v23.0/{{ $('Facebook Reel: iniciar').first().json.video_id }}/thumbnails"
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "a429965e-e506-5b55-bb66-ad6b515f3003",
+   "name": "Facebook Reel: publicar",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1350,
+    80
+   ],
+   "parameters": {
+    "method": "POST",
+    "options": {},
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "upload_phase",
+       "value": "finish"
+      },
+      {
+       "name": "video_id",
+       "value": "={{ $('Facebook Reel: iniciar').first().json.video_id }}"
+      },
+      {
+       "name": "video_state",
+       "value": "PUBLISHED"
+      },
+      {
+       "name": "description",
+       "value": "={{ $('Enlace directo').first().json['Texto de la publicación'] }}"
+      },
+      {
+       "name": "access_token",
+       "value": "={{ $('Facebook: token de página').first().json.access_token }}"
+      }
+     ]
+    },
+    "sendQuery": true,
+    "url": "https://graph.facebook.com/v23.0/__FB_PAGE_ID__/video_reels"
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "e373ba9f-9883-5086-b6ee-339cd6a20ffc",
+   "name": "Revisar resultados",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    4208,
+    240
+   ],
+   "parameters": {
+    "jsCode": "// Varios pasos siguen aunque una red falle. Aquí se revisa cada una: si alguna falló, la ejecución termina en error y dice cuál.\nconst pedidas = $('Enlace directo').first().json.Redes || [];\nconst PASO = __PASOS_JSON__;\nconst leer = function (n) { try { return $(n).first().json; } catch (e) { return null; } };\nconst fallas = [], listas = [];\nfor (const red of pedidas) {\n  const r = PASO[red] ? leer(PASO[red]) : null;\n  let bien = !!r && r.success !== false && (!r.error || r.error.code === 'ok');\n  if (red === 'TikTok') { const s = leer('TikTok: subir video'); bien = bien && !!(r.data && r.data.upload_url) && !(s && s.error); }\n  if (red === 'Instagram') { const c = leer('Instagram: crear reel'); bien = bien && !!(c && c.id && !c.error); }\n  (bien ? listas : fallas).push(red);\n}\nif (pedidas.includes('YouTube') && $('Enlace directo').first().json.videoHorizontalId) {\n  const s = leer('YouTube Short: subir vertical');\n  if (!s || s.error) fallas.push('YouTube Short'); else listas.push('YouTube Short');\n}\nif (fallas.length) throw new Error('Falló: ' + fallas.join(', ') + '. Salió bien: ' + (listas.join(', ') || 'ninguna') + '. No repitas todo: publica solo en las que fallaron.');\nreturn [{ json: { auto: $('Enlace directo').first().json.auto === true, publicado: listas } }];"
+   }
+  },
+  {
+   "id": "4c2c40a2-2b2a-5317-88b7-1b67aa0a5b7e",
+   "name": "¿Fue automático?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    4416,
+    240
+   ],
+   "parameters": {
+    "conditions": {
+     "combinator": "and",
+     "conditions": [
+      {
+       "id": "b1000001-0000-4000-8000-000000000006",
+       "leftValue": "={{ $json.auto === true }}",
+       "operator": {
+        "operation": "true",
+        "singleValue": true,
+        "type": "boolean"
+       }
+      }
+     ],
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 1
+     }
+    },
+    "options": {}
+   }
+  }
+ ],
+ "connections": {
+  "Revisión y aprobación": {
+   "main": [
+    [
+     {
+      "node": "¿Aprobada?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Aprobada?": {
+   "main": [
+    [
+     {
+      "node": "¿Facebook?",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Cancelada",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Facebook?": {
+   "main": [
+    [
+     {
+      "node": "Facebook: token de página",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "¿TikTok?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿TikTok?": {
+   "main": [
+    [
+     {
+      "node": "TikTok: leer llaves",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "¿YouTube?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "TikTok: leer llaves": {
+   "main": [
+    [
+     {
+      "node": "TikTok: renovar token",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Instagram?": {
+   "main": [
+    [
+     {
+      "node": "Instagram: crear reel",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Revisar resultados",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "TikTok: renovar token": {
+   "main": [
+    [
+     {
+      "node": "TikTok: guardar token",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "TikTok: guardar token": {
+   "main": [
+    [
+     {
+      "node": "TikTok: bajar video",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "TikTok: bajar video": {
+   "main": [
+    [
+     {
+      "node": "TikTok: medir video",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "TikTok: medir video": {
+   "main": [
+    [
+     {
+      "node": "TikTok: iniciar subida",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Unir video y subida",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "TikTok: iniciar subida": {
+   "main": [
+    [
+     {
+      "node": "Unir video y subida",
+      "type": "main",
+      "index": 1
+     }
+    ]
+   ]
+  },
+  "Unir video y subida": {
+   "main": [
+    [
+     {
+      "node": "TikTok: subir video",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Instagram: crear reel": {
+   "main": [
+    [
+     {
+      "node": "Esperar 30 s",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Esperar 30 s": {
+   "main": [
+    [
+     {
+      "node": "Instagram: revisar estado",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Instagram: revisar estado": {
+   "main": [
+    [
+     {
+      "node": "¿Listo?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Listo?": {
+   "main": [
+    [
+     {
+      "node": "Instagram: publicar",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "¿Error?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Instagram: publicar": {
+   "main": [
+    [
+     {
+      "node": "Revisar resultados",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Error?": {
+   "main": [
+    [
+     {
+      "node": "Revisar resultados",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Esperar 30 s",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Configurar TikTok": {
+   "main": [
+    [
+     {
+      "node": "Guardar llaves",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Conectar TikTok": {
+   "main": [
+    [
+     {
+      "node": "Armar enlace de TikTok",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Armar enlace de TikTok": {
+   "main": [
+    [
+     {
+      "node": "Ir a TikTok",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Regreso de TikTok": {
+   "main": [
+    [
+     {
+      "node": "Revisar respuesta",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Revisar respuesta": {
+   "main": [
+    [
+     {
+      "node": "TikTok: pedir token",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "TikTok: pedir token": {
+   "main": [
+    [
+     {
+      "node": "Guardar conexión",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Guardar conexión": {
+   "main": [
+    [
+     {
+      "node": "TikTok conectado",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "TikTok: subir video": {
+   "main": [
+    [
+     {
+      "node": "¿YouTube?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿YouTube?": {
+   "main": [
+    [
+     {
+      "node": "YouTube: bajar video",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "¿Instagram?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "YouTube: bajar video": {
+   "main": [
+    [
+     {
+      "node": "YouTube: subir video",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Nueva publicación": {
+   "main": [
+    [
+     {
+      "node": "¿Es carpeta?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Es carpeta?": {
+   "main": [
+    [
+     {
+      "node": "Leer carpeta",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Enlace directo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Leer carpeta": {
+   "main": [
+    [
+     {
+      "node": "Elegir video y miniatura",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Elegir video y miniatura": {
+   "main": [
+    [
+     {
+      "node": "Enlace directo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "YouTube: subir video": {
+   "main": [
+    [
+     {
+      "node": "YouTube: bajar miniatura",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "YouTube: bajar miniatura": {
+   "main": [
+    [
+     {
+      "node": "YouTube: poner portada",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Facebook: bajar miniatura": {
+   "main": [
+    [
+     {
+      "node": "¿Hay miniatura?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Publicar automático": {
+   "main": [
+    [
+     {
+      "node": "Datos automáticos",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Datos automáticos": {
+   "main": [
+    [
+     {
+      "node": "¿Es carpeta?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Enlace directo": {
+   "main": [
+    [
+     {
+      "node": "¿Automático?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Automático?": {
+   "main": [
+    [
+     {
+      "node": "¿Facebook?",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Revisión y aprobación",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "YouTube: poner portada": {
+   "main": [
+    [
+     {
+      "node": "¿Short vertical?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Short vertical?": {
+   "main": [
+    [
+     {
+      "node": "YouTube Short: bajar video vertical",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "¿Instagram?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "YouTube Short: bajar video vertical": {
+   "main": [
+    [
+     {
+      "node": "YouTube Short: subir vertical",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "YouTube Short: subir vertical": {
+   "main": [
+    [
+     {
+      "node": "¿Instagram?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Facebook: token de página": {
+   "main": [
+    [
+     {
+      "node": "Facebook Reel: iniciar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Facebook Reel: iniciar": {
+   "main": [
+    [
+     {
+      "node": "Facebook Reel: subir video",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Facebook Reel: subir video": {
+   "main": [
+    [
+     {
+      "node": "Facebook: bajar miniatura",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Hay miniatura?": {
+   "main": [
+    [
+     {
+      "node": "Facebook Reel: poner portada",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Facebook Reel: publicar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Facebook Reel: poner portada": {
+   "main": [
+    [
+     {
+      "node": "Facebook Reel: publicar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Facebook Reel: publicar": {
+   "main": [
+    [
+     {
+      "node": "¿TikTok?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Revisar resultados": {
+   "main": [
+    [
+     {
+      "node": "¿Fue automático?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Fue automático?": {
+   "main": [
+    [],
+    [
+     {
+      "node": "Publicado",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "__ZONA__",
+  "binaryMode": "separate"
+ },
+ "active": false
+}
