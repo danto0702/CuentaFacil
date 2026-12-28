@@ -656,6 +656,64 @@ export class ClaudeAI implements AI {
     private readonly toPdf?: (doc: Buffer) => Promise<Buffer>,
   ) {}
 
+  /**
+   * Asks the real API for the answers with the largest schemas, as the worker starts: a schema the API rejects is
+   * seen in the deployment and not by a person (ADR-097). Returns what failed. Costs under US$0.001.
+   */
+  async selfCheck(today: string): Promise<string[]> {
+    const checks: [string, () => Promise<boolean>][] = [
+      [
+        'extract_money',
+        async () => {
+          const r = await this.extractMoney(
+            'Gasté 90.000 en una radiografía, la plata salió de Bancolombia',
+            {
+              today,
+              accounts: ['Efectivo', 'Bancolombia'],
+              categories: [
+                { kind: 'expense', name: 'Salud' },
+                { kind: 'expense', name: 'Comida' },
+              ],
+            },
+          );
+          const [i] = r.items;
+          return (
+            i?.amount === 90_000 &&
+            i.account === 'Bancolombia' &&
+            i.category === 'Salud' &&
+            !i.toAccount &&
+            !r.update &&
+            !r.question
+          );
+        },
+      ],
+      [
+        'extract_agenda',
+        async () => {
+          const r = await this.extractAgenda('Tengo comité cada lunes a las 3 de la tarde', {
+            today,
+            time: '08:00',
+            lists: [],
+            items: [],
+            asked: false,
+          });
+          const [i] = r.items;
+          return i?.time === '15:00' && i.repeat?.every === 'week' && i.place === null && !r.update;
+        },
+      ],
+    ];
+    const failed = await Promise.all(
+      checks.map(async ([name, run]) => {
+        try {
+          return (await run()) ? null : `${name}: unexpected answer`;
+        } catch (e) {
+          return `${name}: ${String(e)}`;
+        }
+      }),
+    );
+    return failed.filter((f) => f !== null);
+  }
+
   async readPreviousReport(doc: DocumentInput): Promise<PreviousReportReading> {
     const pdf = doc.mime === 'application/pdf' ? doc.data : this.toPdf ? await this.toPdf(doc.data) : null;
     if (!pdf) throw new Error(`readPreviousReport: cannot read ${doc.mime}`);
@@ -875,6 +933,7 @@ export class ClaudeAI implements AI {
   ): Promise<MoneyExtraction> {
     const r = await this.llm.structured({
       purpose: 'extract_money',
+      flat: true,
       model: this.models.fast,
       effort: 'low',
       maxTokens: 1200,
@@ -1131,6 +1190,7 @@ export class ClaudeAI implements AI {
     const calendar = Array.from({ length: 15 }, (_, i) => addDays(ctx.today, i)).map((d) => `${d} ${day(d)}`);
     const r = await this.llm.structured({
       purpose: 'extract_agenda',
+      flat: true,
       model: this.models.fast,
       effort: 'low',
       maxTokens: 2500,

@@ -86,19 +86,29 @@ if (!cipher)
 
 const store = new SupabaseStore(sb, cipher);
 const clock = new BogotaClock();
-const llm = new Llm(new Anthropic({ apiKey: cfg.ANTHROPIC_API_KEY }), async (u) => {
-  const { error } = await sb.from('ai_usage').insert({
-    purpose: u.purpose,
-    prompt_version: 'v1',
-    model: u.model,
-    input_tokens: u.inputTokens,
-    output_tokens: u.outputTokens,
-    cache_read_tokens: u.cacheReadTokens,
-    cache_write_tokens: u.cacheWriteTokens,
-    cost_usd_micros: u.costUsdMicros,
-  });
-  if (error) log.error('ai_usage.insert_failed', { error: error.message });
-});
+const llm = new Llm(
+  new Anthropic({ apiKey: cfg.ANTHROPIC_API_KEY }),
+  async (u) => {
+    const { error } = await sb.from('ai_usage').insert({
+      purpose: u.purpose,
+      prompt_version: 'v1',
+      model: u.model,
+      input_tokens: u.inputTokens,
+      output_tokens: u.outputTokens,
+      cache_read_tokens: u.cacheReadTokens,
+      cache_write_tokens: u.cacheWriteTokens,
+      cost_usd_micros: u.costUsdMicros,
+    });
+    if (error) log.error('ai_usage.insert_failed', { error: error.message });
+  },
+  (event, data) => alertLog.error(event, data),
+);
+
+const ai = new ClaudeAI(
+  llm,
+  { fast: cfg.AI_MODEL_FAST, smart: cfg.AI_MODEL_SMART, setup: cfg.AI_MODEL_SETUP },
+  (doc) => docxToPdf(doc),
+);
 
 const messenger = new WhatsAppClient({
   accessToken: cfg.WA_ACCESS_TOKEN,
@@ -123,11 +133,7 @@ log.info('stt.provider', { provider: cfg.STT_PROVIDER, model: stt.model });
 
 const orchestrator = new Orchestrator({
   store,
-  ai: new ClaudeAI(
-    llm,
-    { fast: cfg.AI_MODEL_FAST, smart: cfg.AI_MODEL_SMART, setup: cfg.AI_MODEL_SETUP },
-    (doc) => docxToPdf(doc),
-  ),
+  ai,
   // Long recordings are cut into 10-minute pieces before transcription (ADR-074).
   stt: new ChunkedSTT(new OpenAISTT(sttClient, stt.model)),
   clock,
@@ -607,6 +613,11 @@ async function processQueued(m: InboundItem): Promise<void> {
 
 async function loop(): Promise<void> {
   log.info('worker.started', { queue: inbound.name });
+  // Not awaited: messages are attended meanwhile.
+  void ai.selfCheck(clock.today()).then((failed) => {
+    if (failed.length) log.error('ai.self_check_failed', { failed });
+    else log.info('ai.self_check', { ok: true });
+  });
   if (cfg.WOMPI_PUBLIC_KEY || cfg.WOMPI_INTEGRITY_SECRET || cfg.WOMPI_EVENTS_SECRET) {
     const d = diagnoseKeys({
       publicKey: cfg.WOMPI_PUBLIC_KEY,

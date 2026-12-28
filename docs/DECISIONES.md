@@ -806,3 +806,12 @@
   - **Solo cuenta lo que lee la IA.** No gastan cupo los archivos con clave, de más de 10 páginas o de un tipo que no se lee. Sí cuenta una foto que la IA no alcanza a entender, porque también cuesta.
   - **Avisa** cuando quedan 5 o menos. Al llegar a 50 dice desde qué día vuelve a leer y ofrece anotar la solicitud por mensaje.
 - **Datos:** métrica `read_documents` en `hey_usage` y en los cupos del plan (`20261228000002`). El número se cambia en `hey_plans.quotas`, sin tocar código.
+
+## ADR-097 — Formatos de la IA que la API sí acepta (2026-12-28)
+
+- **Contexto:** al agregar las deudas (ADR-093), el formato de respuesta de Wallet superó lo que la API puede compilar. Desde esa publicación rechazó todos los mensajes de plata («No pude leer ese movimiento»). Las pruebas no lo vieron porque usan una IA simulada.
+- **Decisión:**
+  - **Sin campos nulos** en los dos formatos grandes, `extract_money` y `extract_agenda`: cada uno lleva un valor que significa «nada», y el código lo devuelve a nulo.
+  - **Respaldo:** si la API rechaza un formato por tamaño, se pide el mismo JSON sin forzarlo y se valida en el código. La persona recibe su respuesta y queda una alerta.
+  - **Prueba al arrancar:** el worker le pide a la IA real esos dos formatos en cada publicación (`ai.self_check` en los registros, menos de US$0,001).
+- **Consecuencias:** al ampliar un formato grande, revisar `ai.self_check` después de publicar.
