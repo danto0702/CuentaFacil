@@ -41,6 +41,7 @@ import type {
   WalletBalance,
   WalletBudget,
   WalletCategory,
+  WalletDebt,
   WalletGoal,
   WalletKind,
   WalletLoan,
@@ -181,12 +182,30 @@ export interface WalletMemory {
   drafts: { item: MoneyItem; missing: string; original: string; voice: boolean }[];
   /** Statement waiting for «sí» or «no» (ADR-089). */
   statement?: string;
+  /** A debt waiting for its amount (ADR-093). */
+  debt?: DebtItem;
   /** Agenda items just mentioned, newest first; `asked`: Pascal asked when the first one is (ADR-092). */
   daily?: { ids: string[]; asked: boolean };
 }
 
+/** What somebody owes, as the person says it (ADR-093). */
+export interface DebtItem {
+  /** The other person, the bank, or the credit card. */
+  name: string;
+  /** Null when they do not say it; 0: nothing any more. */
+  amount: number | null;
+  /** The person owes it; false: they owe it to the person. */
+  mine: boolean;
+  /** «Otros 50 mil»: on top of what was there; otherwise it is the total. */
+  adds: boolean;
+  payment: number | null;
+  /** Day of the month the installment is paid. */
+  day: number | null;
+}
+
 /** What a Wallet message asks: movements to record, or a question about the money. */
 export interface MoneyExtraction {
+  debts?: DebtItem[];
   items: MoneyItem[];
   update?: MoneyUpdate | null;
   question: {
@@ -270,6 +289,8 @@ export interface AI {
       accounts: string[];
       categories: { kind: 'expense' | 'income'; name: string }[];
       goals?: string[];
+      /** People and banks the person has debts with. */
+      debts?: string[];
       /** The last movements and what is still missing, to understand «no, fue con Nequi». */
       recent?: string[];
     },
@@ -455,6 +476,10 @@ export interface Store {
   deleteWalletTx(id: string): Promise<void>;
   walletBalances(userId: string): Promise<WalletBalance[]>;
   walletLoans(userId: string): Promise<WalletLoan[]>;
+  saveWalletDebt(userId: string, debt: WalletDebt): Promise<void>;
+  deleteWalletDebt(userId: string, id: string): Promise<void>;
+  /** The balance the person says the account has today. */
+  setWalletBalance(userId: string, accountId: string, balance: number): Promise<void>;
   walletTotals(userId: string, from: IsoDate, to: IsoDate): Promise<WalletTotals>;
   // Limits and recurring payments (ADR-081)
   /** Day the person's month starts (1: calendar month). */
@@ -476,6 +501,7 @@ export interface Store {
       everyMonths: number;
       startsOn: IsoDate;
       dueDay: number;
+      counterpartyId?: string | null;
     },
   ): Promise<void>;
   /** «Este mes no»; false when that due date is no longer the pending one. */

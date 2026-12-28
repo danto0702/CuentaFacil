@@ -40,7 +40,7 @@ const TRIAL = /\b(probar hey pascal|prueba gratis de hey|activar (la )?prueba)\b
 const WALLET = /^(hey pascal )?wallet$/;
 const MAILBOX =
   /^(hey pascal )?((cual es|dame|quiero|ver|muestrame) )?((mi|el|un) )?(correo|direccion)( de| para)( reenviar)?( mis| las)? facturas$/;
-const ONLY_WALLET = /\btopes?\b|\bpagos? fijos?\b|\bmis metas\b|\bmetas? de ahorro\b/;
+const ONLY_WALLET = /\btopes?\b|\bpagos? fijos?\b|\bmis metas\b|\bmetas? de ahorro\b|\bmis deudas\b/;
 
 /** Below this the router asks, only between personal money and the contract. */
 const ROUTE_SURE = 0.6;
@@ -303,6 +303,23 @@ export class HeyPascal {
         handled: true,
         out: await this.daily.handle(input.userId, input.text ?? '', input.memory, answer),
       };
+
+    // «¿Cuánto debo?» is CuentaFacil's for contractors, unless they keep debts in Wallet (ADR-093).
+    if (
+      input.command === 'payments' &&
+      /^(cuanto|que|a quien) (le )?debo$/.test(t.replace(/[¿?¡!.]/g, '').trim()) &&
+      (await this.hasAccess(input.userId))
+    ) {
+      const debts = await this.wallet.debts(input.userId);
+      if (debts)
+        return {
+          handled: true,
+          out: [
+            debts,
+            heyText('Si preguntas por lo que le debes a CuentaFacil, escribe «pagos pendientes».'),
+          ],
+        };
+    }
 
     // Words only Wallet uses: «¿cómo voy con mis topes?» would otherwise be CuentaFacil's «cómo voy».
     if (

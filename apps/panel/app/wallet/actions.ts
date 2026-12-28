@@ -1,6 +1,6 @@
 'use server';
 import { randomUUID } from 'node:crypto';
-import { addDays } from '@cuentasbot/shared';
+import { addDays, firstMonth } from '@cuentasbot/shared';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -11,6 +11,7 @@ import {
   type Kind,
   listBills,
   listGoals,
+  listLoans,
   type WalletSession,
   walletSession,
 } from '@/lib/wallet';
@@ -111,8 +112,8 @@ export async function saveTx(form: FormData): Promise<void> {
     counterparty_id: who,
     description: s(form, 'description').slice(0, 200),
     occurred_on: date,
-    // Only an expense pays a recurring payment.
-    ...(kind === 'expense' ? {} : { recurring_id: null, recurring_due: null }),
+    // Only an expense, or the payment of a debt, pays a recurring payment.
+    ...(kind === 'expense' || kind === 'repayment_out' ? {} : { recurring_id: null, recurring_due: null }),
   };
   const { error } = id
     ? await w.sb
@@ -429,10 +430,11 @@ export async function billState(form: FormData): Promise<void> {
   const { error } = await w.sb.from('wallet_transactions').insert({
     id: randomUUID(),
     user_id: w.me,
-    kind: 'expense',
+    kind: bill.counterpartyId ? 'repayment_out' : 'expense',
     amount,
     account_id: account.id,
-    category_id: bill.categoryId,
+    category_id: bill.counterpartyId ? null : bill.categoryId,
+    counterparty_id: bill.counterpartyId,
     description: bill.name,
     occurred_on: todayBogota(),
     source: 'portal',
@@ -447,6 +449,62 @@ export async function billState(form: FormData): Promise<void> {
     );
   revalidatePath('/wallet', 'layout');
   go('/plan', `Anoté el pago de ${bill.name}.`);
+}
+
+/** A debt as it is today, without moving money (ADR-093). The difference with what was there is what is saved. */
+export async function saveDebt(form: FormData): Promise<void> {
+  const w = await writer();
+  const mineToPay = s(form, 'side') !== 'owed_to_me';
+  const name = s(form, 'person').replace(/\s+/g, ' ').slice(0, 60);
+  const amount = pesos(s(form, 'amount'));
+  if (!name) go('/prestamos', 'Escribe a quién le debes o quién te debe.', 'error');
+  if (amount === null) go('/prestamos', 'Escribe cuánto se debe hoy, por ejemplo 500.000.', 'error');
+  const payment = pesos(s(form, 'payment')) || null;
+  const day = Number(s(form, 'day'));
+  const dueDay = mineToPay && Number.isInteger(day) && day >= 1 && day <= 31 ? day : null;
+  if (mineToPay && payment && !dueDay) go('/prestamos', 'Escribe qué día del mes pagas la cuota.', 'error');
+  const who = await personId(w, name);
+  const loan = (await listLoans(w)).find((l) => l.id === who);
+  const change = amount - ((mineToPay ? loan?.iOwe : loan?.owedToMe) ?? 0);
+  if (change) {
+    const { error } = await w.sb.from('wallet_debts').insert({
+      id: randomUUID(),
+      user_id: w.me,
+      counterparty_id: who,
+      side: mineToPay ? 'i_owe' : 'owed_to_me',
+      amount: change,
+      on_date: todayBogota(),
+    });
+    if (error) go('/prestamos', 'No pude guardar la deuda. Intenta de nuevo.', 'error');
+  }
+  if (dueDay && amount > 0) {
+    const old = await w.sb
+      .from('wallet_recurring')
+      .select('id, due_day')
+      .eq('user_id', w.me)
+      .eq('active', true)
+      .eq('counterparty_id', who)
+      .limit(1)
+      .maybeSingle();
+    const row = {
+      amount: payment,
+      // The same day keeps the calendar and what is already paid.
+      ...(old.data?.due_day === dueDay
+        ? {}
+        : { starts_on: firstMonth(todayBogota(), dueDay), due_day: dueDay, reminded_due: null }),
+    };
+    const { error } = old.data
+      ? await w.sb.from('wallet_recurring').update(row).eq('user_id', w.me).eq('id', old.data.id)
+      : await w.sb
+          .from('wallet_recurring')
+          .insert({ ...row, name: `Cuota ${name}`.slice(0, 60), user_id: w.me, counterparty_id: who });
+    if (old.error || error) {
+      revalidatePath('/wallet', 'layout');
+      go('/prestamos', 'Guardé la deuda, pero no la cuota. Intenta de nuevo.', 'error');
+    }
+  }
+  revalidatePath('/wallet', 'layout');
+  go('/prestamos', amount ? `Guardé la deuda con ${name}.` : `Quedaste a paz y salvo con ${name}.`);
 }
 
 export async function saveGoal(form: FormData): Promise<void> {

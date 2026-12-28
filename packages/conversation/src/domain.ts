@@ -708,6 +708,8 @@ export interface WalletRecurring {
   accountId: string | null;
   everyMonths: number;
   nextDue: IsoDate;
+  /** Installment of a debt with this person or bank (ADR-093): paying it lowers the debt. */
+  counterpartyId?: string | null;
 }
 
 export interface WalletBalance {
@@ -715,6 +717,15 @@ export interface WalletBalance {
   name: string;
   kind: WalletAccount['kind'];
   balance: number;
+}
+
+/** A debt told as it is, without money moving now (ADR-093). `amount` is the change of what is owed. */
+export interface WalletDebt {
+  id: string;
+  counterpartyId: string;
+  side: 'i_owe' | 'owed_to_me';
+  amount: number;
+  onDate: IsoDate;
 }
 
 export interface WalletLoan {

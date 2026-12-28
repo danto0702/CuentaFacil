@@ -38,6 +38,7 @@ import type {
   WalletBalance,
   WalletBudget,
   WalletCategory,
+  WalletDebt,
   WalletGoal,
   WalletLoan,
   WalletReceipt,
@@ -577,6 +578,43 @@ export class SupabaseStore implements Store {
       }))
       .filter((l) => l.owedToMe !== 0 || l.iOwe !== 0);
   }
+  async saveWalletDebt(userId: string, d: WalletDebt): Promise<void> {
+    must(
+      await this.sb.from('wallet_debts').upsert({
+        id: d.id,
+        user_id: userId,
+        counterparty_id: d.counterpartyId,
+        side: d.side,
+        amount: d.amount,
+        on_date: d.onDate,
+      }),
+      'saveWalletDebt',
+    );
+  }
+  async deleteWalletDebt(userId: string, id: string): Promise<void> {
+    must(await this.sb.from('wallet_debts').delete().eq('user_id', userId).eq('id', id), 'deleteWalletDebt');
+  }
+  async setWalletBalance(userId: string, accountId: string, balance: number): Promise<void> {
+    // The opening balance absorbs the difference, without inventing a movement (same as the dashboard).
+    const now = (await this.walletBalances(userId)).find((b) => b.accountId === accountId);
+    const a = must(
+      await this.sb
+        .from('wallet_accounts')
+        .select('opening_balance')
+        .eq('user_id', userId)
+        .eq('id', accountId)
+        .single(),
+      'setWalletBalance.read',
+    ) as { opening_balance: number };
+    must(
+      await this.sb
+        .from('wallet_accounts')
+        .update({ opening_balance: Number(a.opening_balance) + balance - (now?.balance ?? 0) })
+        .eq('user_id', userId)
+        .eq('id', accountId),
+      'setWalletBalance',
+    );
+  }
   // Mail address for invoices (ADR-086)
   async walletMailCode(userId: string): Promise<string | null> {
     const r = must(
@@ -824,7 +862,16 @@ export class SupabaseStore implements Store {
     );
   }
   async walletUpcoming(userId: string): Promise<WalletRecurring[]> {
-    const rows = must(await this.sb.rpc('wallet_upcoming', { p_user: userId }), 'walletUpcoming') as Row[];
+    const [up, own] = await Promise.all([
+      this.sb.rpc('wallet_upcoming', { p_user: userId }),
+      this.sb
+        .from('wallet_recurring')
+        .select('id, counterparty_id')
+        .eq('user_id', userId)
+        .not('counterparty_id', 'is', null),
+    ]);
+    const rows = must(up, 'walletUpcoming') as Row[];
+    const debt = new Map((must(own, 'walletUpcoming.debts') as Row[]).map((r) => [r.id, r.counterparty_id]));
     return rows.map((r) => ({
       id: r.id as string,
       name: r.name as string,
@@ -833,6 +880,7 @@ export class SupabaseStore implements Store {
       accountId: (r.account_id as string | null) ?? null,
       everyMonths: Number(r.every_months),
       nextDue: r.next_due as string,
+      counterpartyId: (debt.get(r.id) as string | undefined) ?? null,
     }));
   }
   async saveWalletRecurring(userId: string, r: Parameters<Store['saveWalletRecurring']>[1]): Promise<void> {
@@ -844,6 +892,7 @@ export class SupabaseStore implements Store {
       starts_on: r.startsOn,
       due_day: r.dueDay,
       reminded_due: null,
+      ...(r.counterpartyId ? { counterparty_id: r.counterpartyId } : {}),
     };
     const found = must(
       await this.sb

@@ -355,12 +355,24 @@ export interface Bill {
   everyMonths: number;
   remindDays: number | null;
   nextDue: IsoDate;
+  /** Installment of a debt (ADR-093): paying it lowers the debt. */
+  counterpartyId: string | null;
+  dueDay: number;
 }
 
 /** Recurring payments, the next to pay first. */
 export async function listBills({ sb, me }: WalletSession): Promise<Bill[]> {
-  const { data, error } = await sb.rpc('wallet_upcoming', { p_user: me });
+  const [{ data, error }, own] = await Promise.all([
+    sb.rpc('wallet_upcoming', { p_user: me }),
+    sb
+      .from('wallet_recurring')
+      .select('id, counterparty_id')
+      .eq('user_id', me)
+      .not('counterparty_id', 'is', null),
+  ]);
   if (error) throw error;
+  if (own.error) throw own.error;
+  const debt = new Map(own.data.map((r) => [r.id as string, r.counterparty_id as string]));
   return (data as Record<string, string | number | null>[]).map((r) => ({
     id: String(r.id),
     name: String(r.name),
@@ -370,6 +382,8 @@ export async function listBills({ sb, me }: WalletSession): Promise<Bill[]> {
     everyMonths: Number(r.every_months),
     remindDays: r.remind_days === null ? null : Number(r.remind_days),
     nextDue: String(r.next_due),
+    counterpartyId: debt.get(String(r.id)) ?? null,
+    dueDay: Number(r.due_day),
   }));
 }
 

@@ -28,7 +28,7 @@ const TABS = [
   ['/movimientos', 'Movimientos', 'list'],
   ['/movimientos/nuevo', 'Anotar', 'plus'],
   ['/plan', 'Plan', 'plan'],
-  ['/prestamos', 'Préstamos', 'people'],
+  ['/prestamos', 'Deudas', 'people'],
   ['/cuentas', 'Cuentas', 'bank'],
 ] as const;
 

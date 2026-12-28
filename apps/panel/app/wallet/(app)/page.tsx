@@ -197,7 +197,7 @@ export default async function SummaryPage({ searchParams }: { searchParams: Sear
       </Block>
     ),
     prestamos: (
-      <Block title="Préstamos" more={['/prestamos', 'Ver préstamos']}>
+      <Block title="Deudas y préstamos" more={['/prestamos', 'Ver deudas']}>
         {owed.length || owing.length ? (
           <ul className="wl-rows">
             {owed.map((l) => (

@@ -26,7 +26,15 @@ import type {
   WalletStatement,
   WalletTx,
 } from './domain.js';
-import type { Deps, MoneyExtraction, MoneyItem, MoneyUpdate, Outgoing, WalletMemory } from './ports.js';
+import type {
+  DebtItem,
+  Deps,
+  MoneyExtraction,
+  MoneyItem,
+  MoneyUpdate,
+  Outgoing,
+  WalletMemory,
+} from './ports.js';
 import { type DueReport, type ReportKind, reportText } from './report.js';
 import { NEAR_DAYS, type RowPlan, reconcile, rowTxId, statementDates } from './statement.js';
 import { normalize } from './text.js';
@@ -128,7 +136,7 @@ export function walletMemory(kept: unknown, now: Date): WalletMemory {
 const BARE_ANSWER =
   /^(fue |fueron |eran |en |con |de |por |desde |a |mi )*(efectivo|nequi|daviplata|bancolombia|davivienda|bbva|nu|rappipay|\$? ?[\d.,]+( mil| millon| millones| lucas)?( pesos)?)$/;
 export const answersWallet = (mem: WalletMemory, text: string): boolean =>
-  (mem.drafts.length > 0 || mem.unknown.length > 0) &&
+  (mem.drafts.length > 0 || mem.unknown.length > 0 || !!mem.debt) &&
   BARE_ANSWER.test(
     normalize(text)
       .replace(/[¿?¡!]|\.$/g, '')
@@ -289,6 +297,14 @@ export class WalletSkill {
       store.listWalletCategories(userId),
       store.listWalletGoals(userId),
     ]);
+    // «¿Cuánto le debes a Juan?» → «500 mil» (ADR-093).
+    const waiting = mem.debt;
+    delete mem.debt;
+    if (waiting && answersWallet({ ...mem, debt: waiting }, text)) {
+      const amount = parseCopAmount(text);
+      if (amount) return this.debt(userId, { ...waiting, amount }, accounts, mem);
+    }
+    const loans = await store.walletLoans(userId);
     const current = await this.recent(userId, mem, accounts, categories);
     const saved = (
       await Promise.all([
@@ -309,6 +325,7 @@ export class WalletSkill {
         accounts: accounts.map((a) => a.name),
         categories: categories.map((c) => ({ kind: c.kind, name: c.name })),
         goals: goals.map((g) => g.name),
+        debts: loans.map((l) => l.name),
         recent: recent.map((x) => x.line),
       });
     } catch (e) {
@@ -319,9 +336,12 @@ export class WalletSkill {
         ),
       ];
     }
-    if (read.plan) return [await this.plan(userId, read.plan, categories, accounts, mem)];
-    if (read.question) return [await this.answer(userId, read.question)];
-    const out: Outgoing[] = [];
+    const debts: Outgoing[] = [];
+    for (const d of read.debts ?? []) debts.push(...(await this.debt(userId, d, accounts, mem)));
+    if (debts.length && !read.items.length) return debts;
+    if (read.plan && !debts.length) return [await this.plan(userId, read.plan, categories, accounts, mem)];
+    if (read.question && !debts.length) return [await this.answer(userId, read.question)];
+    const out: Outgoing[] = debts;
     if (read.update && recent.length) {
       const { target, remove } = read.update;
       const said = [...new Set(target)].flatMap((n) => recent[n - 1] ?? []);
@@ -1093,6 +1113,14 @@ export class WalletSkill {
         mem.drafts = [...mem.drafts, { item, missing, original, voice: from.source === 'voice' }].slice(-3);
       return [txt(question)];
     };
+    const today = clock.today();
+    const upcoming = keep ? [] : await store.walletUpcoming(userId);
+    // The installment of a debt lowers it: it is not one more expense (ADR-093).
+    const owed = item.kind === 'expense' ? matchRecurring(said, upcoming, today)?.counterpartyId : null;
+    if (owed) {
+      const to = (await store.walletLoans(userId)).find((l) => l.counterpartyId === owed);
+      if (to) item = { ...item, kind: 'repayment_out', counterparty: to.name };
+    }
     const about = item.description ? ` lo de «${item.description}»` : '';
     const enters = ENTERS.includes(item.kind);
     const amount = item.amount ?? null;
@@ -1123,11 +1151,18 @@ export class WalletSkill {
       return wait('toAccount', `Esa plata ya estaba en *${account.name}*. ¿A qué otra cuenta la pasaste?`);
     }
 
-    const today = clock.today();
+    const counterpartyId = loan ? (sameWho ?? (await store.counterpartyId(userId, who!))) : null;
     const bill =
-      item.kind === 'expense' && !keep
-        ? matchRecurring(said, await store.walletUpcoming(userId), today)
-        : null;
+      item.kind === 'expense'
+        ? matchRecurring(said, upcoming, today)
+        : item.kind === 'repayment_out'
+          ? (upcoming.find(
+              (r) =>
+                r.counterpartyId === counterpartyId &&
+                r.nextDue <= addDays(today, EARLY_DAYS) &&
+                amount >= (r.amount ?? 0),
+            ) ?? null)
+          : null;
     const billAccount = item.account ? null : accounts.find((a) => a.id === bill?.accountId);
     if (billAccount) account = billAccount;
     const accountKnown = !!item.account || !!billAccount || (!!keep && !mem.unknown.includes(keep.id));
@@ -1146,7 +1181,6 @@ export class WalletSkill {
       vague = !category;
       category ??= categories.find((c) => c.kind === item.kind && c.name.startsWith('Otros')) ?? null;
     }
-    const counterpartyId = loan ? (sameWho ?? (await store.counterpartyId(userId, who!))) : null;
     const person = who ?? (await store.walletLoans(userId)).find((l) => l.counterpartyId === sameWho)?.name;
     const tx: WalletTx = {
       id: from.id ?? this.deps.newId(),
@@ -1161,7 +1195,7 @@ export class WalletSkill {
       occurredOn: item.date && item.date <= today ? item.date : today,
       source: from.source,
       ...(bill ? { recurringId: bill.id, recurringDue: bill.nextDue } : {}),
-      ...(keep?.recurringId && item.kind === 'expense'
+      ...(keep?.recurringId && item.kind === keep.kind
         ? { recurringId: keep.recurringId, recurringDue: keep.recurringDue ?? null }
         : {}),
     };
@@ -1322,6 +1356,101 @@ export class WalletSkill {
       `✅ Pago fijo *${name}*${plan.amount ? ` de ${formatCOP(plan.amount)}` : ''}, ${every}. El próximo es el ${shortDate(dueDate(startsOn, plan.day, 1, 0))} y te aviso el día antes.\n\nCuando lo pagues, cuéntamelo como siempre: «pagué ${name.toLowerCase()}».`,
       saved ? [{ id: `wal:stop:${saved.id}`, title: 'Quitar pago fijo' }] : [],
     );
+  }
+
+  /** «Le debo 500 mil a Juan»: a debt that already existed, without money moving now (ADR-093). */
+  private async debt(
+    userId: string,
+    d: DebtItem,
+    accounts: WalletAccount[],
+    mem: WalletMemory,
+  ): Promise<Outgoing[]> {
+    const { store, clock } = this.deps;
+    const name = d.name.trim().replace(/\s+/g, ' ').slice(0, 60);
+    if (!name)
+      return [
+        txt(
+          d.mine
+            ? '¿A quién le debes y cuánto? Dímelo así: «le debo 500 mil a Juan».'
+            : '¿Quién te debe y cuánto? Dímelo así: «Pedro me debe 200 mil».',
+        ),
+      ];
+    mem.at = clock.now().toISOString();
+    const card =
+      d.mine &&
+      (/\b(tarjeta|visa|mastercard|american express)\b/.test(normalize(name)) ||
+        accounts.some((a) => a.kind === 'credit_card' && normalize(a.name) === normalize(name)));
+    if (card && d.amount === null) {
+      mem.debt = d;
+      return [txt(`¿Cuánto debes hoy en *${name}*?`)];
+    }
+    if (card) {
+      // What is owed on a card is the balance of its account: purchases and payments already move it.
+      const notes: string[] = [];
+      const a = (await this.account(userId, name, accounts, notes))!;
+      const now = (await store.walletBalances(userId)).find((b) => b.accountId === a.id)?.balance ?? 0;
+      const balance = (d.adds ? now : 0) - d.amount!;
+      await store.setWalletBalance(userId, a.id, balance);
+      const before = now < 0 && now !== balance ? ` Antes iba en ${formatCOP(-now)}.` : '';
+      return [
+        txt(
+          `💳 *${a.name}*: debes ${formatCOP(Math.max(0, -balance))}.${before}\n\nLo que compres con ella sube la deuda. Cuando la pagues, cuéntame: «pasé 300 mil de Nequi a la tarjeta».${d.day ? `\n\nPara que te avise del pago, dime: «recuérdame pagar la tarjeta los ${d.day} de cada mes».` : ''}`,
+        ),
+      ];
+    }
+    const side = d.mine ? 'i_owe' : 'owed_to_me';
+    const owes = async () =>
+      (await store.walletLoans(userId)).find((l) => normalize(l.name) === normalize(name));
+    const old = await owes();
+    const before = (d.mine ? old?.iOwe : old?.owedToMe) ?? 0;
+    if (d.amount === null && (before <= 0 || !d.day)) {
+      mem.debt = { ...d, name };
+      return [txt(d.mine ? `¿Cuánto le debes en total a *${name}*?` : `¿Cuánto te debe *${name}* en total?`)];
+    }
+    const counterpartyId = old?.counterpartyId ?? (await store.counterpartyId(userId, name));
+    const change = d.amount === null ? 0 : d.adds ? d.amount : d.amount - before;
+    const id = this.deps.newId();
+    if (change)
+      await store.saveWalletDebt(userId, { id, counterpartyId, side, amount: change, onDate: clock.today() });
+    const total = before + change;
+    const who = old?.name ?? name;
+    const undo = change ? [{ id: `wal:dundo:${id}`, title: 'Deshacer' }] : [];
+    if (total <= 0)
+      return [
+        btns(
+          d.mine ? `🙌 Listo, ya no le debes nada a *${who}*.` : `🙌 Listo, *${who}* ya no te debe nada.`,
+          undo,
+        ),
+      ];
+    const lines = [
+      d.mine ? `💸 Le debes ${formatCOP(total)} a *${who}*.` : `🤝 *${who}* te debe ${formatCOP(total)}.`,
+    ];
+    if (before > 0 && change) lines.push(`Antes iba en ${formatCOP(before)}.`);
+    if (d.mine && d.day) {
+      const startsOn = firstMonth(clock.today(), d.day);
+      await store.saveWalletRecurring(userId, {
+        name: `Cuota ${who}`.slice(0, 60),
+        amount: d.payment,
+        categoryId: null,
+        everyMonths: 1,
+        startsOn,
+        dueDay: d.day,
+        counterpartyId,
+      });
+      lines.push(
+        `📌 Cuota${d.payment ? ` de ${formatCOP(d.payment)}` : ''} cada mes. La próxima es el ${shortDate(dueDate(startsOn, d.day, 1, 0))} y te aviso el día antes.`,
+      );
+    } else if (d.mine && d.payment)
+      lines.push(
+        `¿Qué día pagas la cuota? Dímelo así y te la recuerdo: «la cuota de ${who} es de ${formatCOP(d.payment)} los 5».`,
+      );
+    lines.push(
+      '',
+      d.mine
+        ? `No moví plata de tus cuentas. Cuando abones, cuéntame: «le pagué 100 mil a ${who}».`
+        : `No moví plata de tus cuentas. Cuando te pague, cuéntame: «${who} me pagó 100 mil».`,
+    );
+    return [btns(lines.join('\n'), undo)];
   }
 
   /** «Quiero ahorrar 3 millones para un viaje» (ADR-082). */
@@ -1545,6 +1674,15 @@ export class WalletSkill {
     return txt(`✏️ Listo, la cuenta *${account.name}* ahora se llama *${name}*. Sus movimientos siguen ahí.`);
   }
 
+  /** What is owed, or null when there is nothing. */
+  async debts(userId: string): Promise<Outgoing | null> {
+    const { store } = this.deps;
+    const some =
+      (await store.walletLoans(userId)).some((l) => l.iOwe > 0) ||
+      (await store.walletBalances(userId)).some((b) => b.kind === 'credit_card' && b.balance < 0);
+    return some ? this.answer(userId, { kind: 'loans', category: null, period: 'month' }) : null;
+  }
+
   private async answer(userId: string, q: NonNullable<MoneyExtraction['question']>): Promise<Outgoing> {
     const { store, clock } = this.deps;
     if (q.kind === 'balance') {
@@ -1559,12 +1697,31 @@ export class WalletSkill {
       const ls = await store.walletLoans(userId);
       const owed = ls.filter((l) => l.owedToMe > 0);
       const mine = ls.filter((l) => l.iOwe > 0);
-      if (!owed.length && !mine.length) return txt('🤝 No tienes préstamos pendientes.');
+      const cards = (await store.walletBalances(userId)).filter(
+        (b) => b.kind === 'credit_card' && b.balance < 0,
+      );
+      if (!owed.length && !mine.length && !cards.length)
+        return txt(
+          '🤝 No tienes deudas ni préstamos pendientes. Para anotar una: «le debo 500 mil a Juan» o «debo 8 millones al Banco de Bogotá, la cuota es de 350 mil los 5».',
+        );
+      const bills = await store.walletUpcoming(userId);
       const parts: string[] = [];
+      const total = (ns: number[]) =>
+        ns.length > 1 ? `\n*Total: ${formatCOP(ns.reduce((n, x) => n + x, 0))}*` : '';
+      if (mine.length || cards.length)
+        parts.push(
+          `💸 Debes:\n${[
+            ...mine.map((l) => {
+              const b = bills.find((r) => r.counterpartyId === l.counterpartyId);
+              return `• ${l.name}: ${formatCOP(l.iOwe)}${b ? `\n   Cuota${b.amount ? ` de ${formatCOP(b.amount)}` : ''}: ${shortDate(b.nextDue)}` : ''}`;
+            }),
+            ...cards.map((c) => `• 💳 ${c.name}: ${formatCOP(-c.balance)}`),
+          ].join('\n')}${total([...mine.map((l) => l.iOwe), ...cards.map((c) => -c.balance)])}`,
+        );
       if (owed.length)
-        parts.push(`🤝 Te deben:\n${owed.map((l) => `• ${l.name}: ${formatCOP(l.owedToMe)}`).join('\n')}`);
-      if (mine.length)
-        parts.push(`💸 Debes:\n${mine.map((l) => `• ${l.name}: ${formatCOP(l.iOwe)}`).join('\n')}`);
+        parts.push(
+          `🤝 Te deben:\n${owed.map((l) => `• ${l.name}: ${formatCOP(l.owedToMe)}`).join('\n')}${total(owed.map((l) => l.owedToMe))}`,
+        );
       return txt(parts.join('\n\n'));
     }
     if (q.kind === 'goals') {
@@ -1807,6 +1964,10 @@ export class WalletSkill {
               { id: `wal:rpon:${txId}`, title: 'Volver a enviarlo' },
             ]),
       ];
+    }
+    if (action === 'dundo') {
+      await store.deleteWalletDebt(userId, txId ?? '');
+      return [txt('↩️ Listo, la deuda quedó como estaba antes.')];
     }
     if (action === 'mail') return this.mailbox(userId);
     if (action === 'mailnew') return this.mailbox(userId, true);

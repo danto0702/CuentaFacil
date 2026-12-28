@@ -67,7 +67,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Sea
       <h1>Cuentas</h1>
       <Flash search={searchParams} />
       <p className="wl-narrowonly">
-        <a href="/prestamos">Ver mis préstamos</a>
+        <a href="/prestamos">Ver mis deudas y préstamos</a>
       </p>
       <ul className="wl-accounts">
         {open.map((a) => {

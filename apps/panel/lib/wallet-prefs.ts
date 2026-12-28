@@ -10,7 +10,7 @@ export const BLOCKS = {
   metas: 'Metas de ahorro',
   categorias: 'En qué se te fue',
   tendencia: 'Últimos seis periodos',
-  prestamos: 'Préstamos',
+  prestamos: 'Deudas y préstamos',
   movimientos: 'Últimos movimientos',
 } as const;
 export type BlockId = keyof typeof BLOCKS;

@@ -20,6 +20,7 @@ import type {
   AI,
   ClassifyResult,
   Clock,
+  DebtItem,
   DraftResult,
   HeySkill,
   MessageIntent,
@@ -192,6 +193,8 @@ export class FakeAI implements AI {
     return this.invoices;
   }
 
+  /** Debts the next money messages tell; the worker uses Claude. */
+  debts: DebtItem[][] = [];
   async extractMoney(
     text: string,
     ctx: {
@@ -205,6 +208,10 @@ export class FakeAI implements AI {
       .toLowerCase()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '');
+    const debts = this.debts.shift();
+    if (debts) return { items: [], question: null, debts };
+    if (/mis deudas/.test(t))
+      return { items: [], question: { kind: 'loans', category: null, period: 'month' } };
     const listed = ctx.categories.find((c) =>
       t.includes(
         c.name
@@ -420,7 +427,7 @@ export class FakeAI implements AI {
     if (ctx?.recent?.length && /efectivo|bancolombia|nequi|borralo|\beran\b|eso es/.test(t))
       return { skills: ['wallet'], confidence: 0.9 };
     if (
-      /\b(gaste|pague|compre|me pagaron|me pago|me devolvio|me abono|me presto|preste|me debe|le debo|ahorr|apartar|aparte|saque|presupuesto|tope|que pagos|cada mes|saldo|nequi|daviplata|cuanto tengo|cuanto gaste|cuanto recibi)/.test(
+      /\b(gaste|pague|compre|me pagaron|me pago|me devolvio|me abono|me presto|preste|me debe|debo|mis deudas|tengo un credito|ahorr|apartar|aparte|saque|presupuesto|tope|que pagos|cada mes|saldo|nequi|daviplata|cuanto tengo|cuanto gaste|cuanto recibi)/.test(
         t,
       )
     )

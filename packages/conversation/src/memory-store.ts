@@ -30,6 +30,7 @@ import type {
   WalletBalance,
   WalletBudget,
   WalletCategory,
+  WalletDebt,
   WalletGoal,
   WalletLoan,
   WalletReceipt,
@@ -82,7 +83,8 @@ export interface MemoryData {
   billing?: BillingSettings;
   hey?: HeySettings & { pilot?: string[] };
   wallet?: {
-    accounts: (WalletAccount & { userId: string })[];
+    accounts: (WalletAccount & { userId: string; opening?: number })[];
+    debts?: (WalletDebt & { userId: string })[];
     categories: (WalletCategory & { userId: string })[];
     rules: { userId: string; pattern: string; categoryId: string }[];
     counterparties: { id: string; userId: string; name: string }[];
@@ -562,7 +564,7 @@ export class MemoryStore implements Store {
         accountId: a.id,
         name: a.name,
         kind: a.kind,
-        balance: live.reduce((sum, t) => sum + walletEffect(t, a.id), 0),
+        balance: live.reduce((sum, t) => sum + walletEffect(t, a.id), a.opening ?? 0),
       }));
   }
   async walletLoans(userId: string): Promise<WalletLoan[]> {
@@ -571,15 +573,32 @@ export class MemoryStore implements Store {
       .filter((c) => c.userId === userId)
       .map((c) => {
         const ts = w.txs.filter((t) => t.counterpartyId === c.id && !t.deletedAt);
+        const told = (side: WalletDebt['side']) =>
+          (w.debts ?? [])
+            .filter((d) => d.counterpartyId === c.id && d.side === side)
+            .reduce((n, d) => n + d.amount, 0);
         const sum = (k: string) => ts.filter((t) => t.kind === k).reduce((n, t) => n + t.amount, 0);
         return {
           counterpartyId: c.id,
           name: c.name,
-          owedToMe: sum('loan_given') - sum('repayment_in'),
-          iOwe: sum('loan_received') - sum('repayment_out'),
+          owedToMe: told('owed_to_me') + sum('loan_given') - sum('repayment_in'),
+          iOwe: told('i_owe') + sum('loan_received') - sum('repayment_out'),
         };
       })
       .filter((l) => l.owedToMe !== 0 || l.iOwe !== 0);
+  }
+  async saveWalletDebt(userId: string, debt: WalletDebt): Promise<void> {
+    const w = this.w();
+    w.debts = [...(w.debts ?? []).filter((d) => d.id !== debt.id), { ...debt, userId }];
+  }
+  async deleteWalletDebt(userId: string, id: string): Promise<void> {
+    const w = this.w();
+    w.debts = (w.debts ?? []).filter((d) => d.id !== id || d.userId !== userId);
+  }
+  async setWalletBalance(userId: string, accountId: string, balance: number): Promise<void> {
+    const a = this.w().accounts.find((x) => x.id === accountId && x.userId === userId);
+    const now = (await this.walletBalances(userId)).find((b) => b.accountId === accountId)?.balance ?? 0;
+    if (a) a.opening = (a.opening ?? 0) + balance - now;
   }
   async walletTotals(userId: string, from: IsoDate, to: IsoDate): Promise<WalletTotals> {
     const w = this.w();
@@ -634,8 +653,12 @@ export class MemoryStore implements Store {
   }
   async walletUpcoming(userId: string): Promise<WalletRecurring[]> {
     const w = this.w();
+    const loans = await this.walletLoans(userId);
     return (w.recurring ?? [])
       .filter((r) => r.userId === userId && r.active)
+      .filter(
+        (r) => !r.counterpartyId || loans.some((l) => l.counterpartyId === r.counterpartyId && l.iOwe > 0),
+      )
       .map((r) => {
         const paid = new Set(
           w.txs.filter((t) => t.recurringId === r.id && !t.deletedAt).map((t) => t.recurringDue),
@@ -644,7 +667,16 @@ export class MemoryStore implements Store {
         while (paid.has(dueDate(r.startsOn, r.dueDay, r.everyMonths, k))) k++;
         const { id, name, amount, categoryId, accountId, everyMonths } = r;
         const nextDue = dueDate(r.startsOn, r.dueDay, r.everyMonths, k);
-        return { id, name, amount, categoryId, accountId, everyMonths, nextDue };
+        return {
+          id,
+          name,
+          amount,
+          categoryId,
+          accountId,
+          everyMonths,
+          nextDue,
+          counterpartyId: r.counterpartyId ?? null,
+        };
       })
       .sort((a, b) => a.nextDue.localeCompare(b.nextDue) || a.name.localeCompare(b.name));
   }

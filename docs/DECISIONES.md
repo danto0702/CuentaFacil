@@ -760,3 +760,16 @@
   - **Resumen de la mañana**, desde las 8 a. m., en el mismo envío de los recordatorios de Wallet. No sale si el día está libre ni por lo que se anotó ese mismo día. Se apaga con un botón.
 - **Datos:** `daily_items` y `daily_settings` (`20261227000004`), con RLS por persona. En `public` y con prefijo, como Wallet. Lo terminado o cancelado se borra a los 24 meses.
 - **Consecuencias:** faltan el tablero `daily.pascalia.lat`, las invitaciones por correo y WhatsApp, encargar tareas a otra persona, la búsqueda semántica y las actas (H4). Encargar y las actas ya se reconocen, y Pascal dice que aún no están.
+
+## ADR-093 — Deudas que ya existían, con cuota y recordatorio (2026-12-28)
+
+- **Contexto:** Wallet solo anotaba un préstamo cuando la plata entraba o salía en ese momento. Lo que la persona ya debía, o ya le debían, no tenía dónde registrarse (dueño: «a Wallet le falta el registro de deudas»).
+- **Decisión:**
+  - **Se cuenta como es:** «le debo 500 mil a Juan», «tengo un crédito de 8 millones con el banco, la cuota es de 350 mil los 5», «Pedro me debe 200 mil». No mueve plata de las cuentas ni cuenta como gasto o ingreso.
+  - **Lo que se dice es el total de hoy.** Si ya había un saldo, se guarda la diferencia y Pascal dice cuánto era antes. «Otros 50 mil» suma. «Ya no le debo nada» la cierra. Se puede deshacer.
+  - **Suma con los préstamos** ya anotados con la misma persona, y cada pago la baja.
+  - **La cuota es un pago fijo ligado a la deuda:** usa los mismos recordatorios, y al pagarla baja la deuda en vez de contar como gasto. Cuando la deuda llega a cero, deja de recordarse.
+  - **Tarjetas de crédito:** lo que se debe es el saldo de la cuenta de la tarjeta, así no se cuenta dos veces. Sale en la misma lista.
+  - **Tablero:** «Préstamos» pasa a «Deudas y préstamos», con formularios para anotar y corregir.
+- **Datos:** tabla `wallet_debts` y columna `counterparty_id` en `wallet_recurring` (`20261228000001`).
+- **Consecuencias:** no se calculan intereses. Como una cuota incluye intereses, el saldo de un crédito se corrige con el que diga el banco.
