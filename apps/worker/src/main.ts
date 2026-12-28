@@ -14,7 +14,15 @@ import {
   processMeeting,
   TRANSFER_TICKET,
 } from '@cuentasbot/conversation';
-import { docxToPdf, extractPages, meetingFiles, walletFile } from '@cuentasbot/docgen';
+import {
+  checkModel,
+  docxToPdf,
+  extractPages,
+  meetingFiles,
+  missingParts,
+  readModel,
+  walletFile,
+} from '@cuentasbot/docgen';
 import { formatCOP } from '@cuentasbot/shared';
 import { createClient } from '@supabase/supabase-js';
 import OpenAI from 'openai';
@@ -138,6 +146,7 @@ const orchestrator = new Orchestrator({
   store,
   ai,
   stt: listener,
+  minutesModel: { read: readModel, check: checkModel, missing: missingParts },
   recordingSeconds: (audio) => listener.seconds(audio),
   meetingFiles,
   clock,

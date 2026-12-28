@@ -1,6 +1,7 @@
 import type { IsoDate } from '@cuentasbot/shared';
 import { buildDocx } from './container.js';
 import { docxToPdf } from './convert.js';
+import { fillModel, type ModelMap } from './minutes-model.js';
 import { cell, type PageSetup, p, row, table } from './ooxml.js';
 
 /** What the files need of a meeting (packages/conversation has the full type). */
@@ -18,6 +19,8 @@ export interface MeetingDoc {
     decisions: string[];
     commitments: { what: string; who: string | null; date: IsoDate | null; time: string | null }[];
     doubts: string[];
+    /** What the person's model asks for besides (ADR-100). */
+    extra?: { key: string; label: string; value: string | null }[];
   } | null;
 }
 
@@ -59,7 +62,7 @@ function minutesBody(m: MeetingDoc): string {
       ['Fecha', day(x.date ?? m.recordedOn)],
       ...(x.place ? [['Lugar', x.place] as [string, string]] : []),
       ['Duración grabada', `${m.minutesLong} ${m.minutesLong === 1 ? 'minuto' : 'minutos'}`],
-      ['Asistentes', x.attendees.join(', ') || 'Por completar'],
+      ['Asistentes', x.attendees.join('; ') || 'Por completar'],
     ]),
     h('Resumen'),
     para(x.summary),
@@ -141,6 +144,8 @@ export async function meetingFiles(
   m: MeetingDoc,
   kind: 'minutes' | 'transcript',
   owner: string,
+  /** The person's own Word model (ADR-100). */
+  model?: { data: Buffer; map: ModelMap },
 ): Promise<{ filename: string; mime: string; data: Buffer }[]> {
   const title = m.minutes?.title ?? 'Reunión';
   const slug =
@@ -151,17 +156,20 @@ export async function meetingFiles(
       .replace(/\s+/g, '_')
       .slice(0, 50) || 'Reunion';
   const name = `${kind === 'minutes' ? 'Acta' : 'Transcripcion'}_${slug}_${m.minutes?.date ?? m.recordedOn}`;
-  const docx = await buildDocx({
-    body: kind === 'minutes' ? minutesBody(m) : transcriptBody(m),
-    page: LETTER,
-    footer: p(`Preparada para ${clean(owner)} con Pascal Daily`, {
-      size: 16,
-      align: 'center',
-      color: '6B665C',
-    }),
-    defaultSize: 21,
-    title: 'Acta de reunión',
-  });
+  const docx =
+    model && kind === 'minutes'
+      ? await fillModel(model.data, model.map, m, owner)
+      : await buildDocx({
+          body: kind === 'minutes' ? minutesBody(m) : transcriptBody(m),
+          page: LETTER,
+          footer: p(`Preparada para ${clean(owner)} con Pascal Daily`, {
+            size: 16,
+            align: 'center',
+            color: '6B665C',
+          }),
+          defaultSize: 21,
+          title: 'Acta de reunión',
+        });
   const word = { filename: `${name}.docx`, mime: WORD, data: docx };
   if (kind === 'transcript') return [word];
   return [word, { filename: `${name}.pdf`, mime: 'application/pdf', data: await docxToPdf(docx) }];

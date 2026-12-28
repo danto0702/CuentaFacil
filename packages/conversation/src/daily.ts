@@ -195,7 +195,7 @@ export class DailySkill {
   constructor(
     private readonly deps: Pick<
       Deps,
-      'store' | 'ai' | 'clock' | 'newId' | 'warn' | 'recordingSeconds' | 'meetingFiles'
+      'store' | 'ai' | 'clock' | 'newId' | 'warn' | 'recordingSeconds' | 'meetingFiles' | 'minutesModel'
     >,
   ) {
     this.meetings = new MeetingSkill(deps, (userId, items, mem) => this.create(userId, items, mem));

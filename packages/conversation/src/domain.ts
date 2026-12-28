@@ -569,7 +569,30 @@ export interface MeetingMinutes {
   commitments: { what: string; who: string | null; date: IsoDate | null; time: string | null }[];
   /** What could not be heard or understood. */
   doubts: string[];
+  /** What the person's own model asks for besides; null: nobody said it (ADR-100). */
+  extra?: { key: string; label: string; value: string | null }[];
 }
+
+/** Where each part of the minutes goes in a person's Word model (ADR-100; packages/docgen fills it). */
+export interface MinutesMap {
+  fields: { key: string; label: string }[];
+  edits: { block: number; text: string | null }[];
+  repeats: {
+    from: number;
+    to: number;
+    rows: boolean;
+    each: 'attendees' | 'topics' | 'decisions' | 'commitments' | 'doubts';
+  }[];
+}
+export interface MinutesModel {
+  id: string;
+  userId: string;
+  /** False: the person is still trying it. */
+  active: boolean;
+  filename: string;
+  map: MinutesMap;
+}
+export type MinutesPart = 'attendees' | 'content' | 'decisions' | 'commitments';
 
 /** What a Daily message asks. `target` holds numbers (from 1) of the known items. */
 export interface AgendaExtraction {

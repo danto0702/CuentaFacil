@@ -26,6 +26,7 @@ import { type DianInvoice, readInvoiceFiles } from './dian-xml.js';
 import { readDocument } from './document.js';
 import type { Llm } from './llm.js';
 import { correctMinutes, writeMinutes } from './minutes.js';
+import { mapMinutesModel } from './minutes-model.js';
 import { readStatement } from './statement.js';
 
 export interface ModelChoice {
@@ -703,6 +704,27 @@ export class ClaudeAI implements AI {
         },
       ],
       [
+        'map_minutes_model',
+        async () => {
+          const r = await this.mapMinutesModel(
+            [
+              '0: ACTA DE REUNIÓN No. 12',
+              '1: Fecha: 3 de marzo de 2025',
+              '2 [T1 R1 C1]: Compromiso',
+              '3 [T1 R1 C2]: Responsable',
+              '4 [T1 R2 C1]: Enviar el informe',
+              '5 [T1 R2 C2]: Rosa',
+            ],
+            null,
+          );
+          return (
+            r?.fields.length === 1 &&
+            r.repeats.some((x) => x.each === 'commitments' && x.rows && x.from === 4 && x.to === 5) &&
+            r.edits.some((x) => x.block === 1 && x.text === 'Fecha: [[date_long]]')
+          );
+        },
+      ],
+      [
         'write_minutes',
         async () => {
           const r = await this.writeMinutes(
@@ -1091,6 +1113,10 @@ export class ClaudeAI implements AI {
 
   writeMinutes(...[transcript, ctx]: Parameters<AI['writeMinutes']>): ReturnType<AI['writeMinutes']> {
     return writeMinutes(this.llm, this.models.smart, transcript, ctx);
+  }
+
+  mapMinutesModel(...[lines, before]: Parameters<AI['mapMinutesModel']>): ReturnType<AI['mapMinutesModel']> {
+    return mapMinutesModel(this.llm, this.models.setup, lines, before);
   }
 
   correctMinutes(

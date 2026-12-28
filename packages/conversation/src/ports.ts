@@ -25,6 +25,9 @@ import type {
   InvoiceReading,
   Meeting,
   MeetingMinutes,
+  MinutesMap,
+  MinutesModel,
+  MinutesPart,
   NewContract,
   Note,
   Obligation,
@@ -196,7 +199,7 @@ export interface WalletMemory {
   /** A document to read (ADR-095): what they asked before sending it, or what it asked for. */
   doc?: { ask?: string; at: string; items?: AgendaItem[] };
   /** They are about to send a recording, or (`fix`) the correction of its minutes (ADR-099). */
-  meeting?: { at: string; fix?: string };
+  meeting?: { at: string; fix?: string; model?: 'file' | 'change' };
 }
 
 /** What somebody owes, as the person says it (ADR-093). */
@@ -339,14 +342,19 @@ export interface AI {
   /** Minutes of a meeting from its transcript; null when there is no meeting in it (ADR-099). */
   writeMinutes(
     transcript: string,
-    ctx: { recordedOn: IsoDate; minutesLong: number },
+    ctx: { recordedOn: IsoDate; minutesLong: number; fields?: MinutesMap['fields'] },
   ): Promise<MeetingMinutes | null>;
   /** The same minutes with the change the person asks for. */
   correctMinutes(
     minutes: MeetingMinutes,
     change: string,
-    ctx: { recordedOn: IsoDate },
+    ctx: { recordedOn: IsoDate; fields?: MinutesMap['fields'] },
   ): Promise<MeetingMinutes>;
+  /** Where the minutes go in a person's Word model; null when it is not one (ADR-100). */
+  mapMinutesModel(
+    lines: string[],
+    before: { map: MinutesMap; problems?: string[]; change?: string } | null,
+  ): Promise<MinutesMap | null>;
   classifyNote(text: string, obligations: Obligation[]): Promise<ClassifyResult>;
   /** Must only use facts present in the notes; returns needs_input when there is nothing to say. */
   draftObligation(obligation: Obligation, notes: Note[], style?: WritingStyle | null): Promise<DraftResult>;
@@ -562,6 +570,15 @@ export interface Store {
   saveDailyItem(item: DailyItem): Promise<void>;
   setDailySummary(userId: string, on: boolean): Promise<void>;
 
+  // The person's own model for the minutes (ADR-100): one in use and one being tried
+  getMinutesModel(userId: string, active: boolean): Promise<{ model: MinutesModel; data: Buffer } | null>;
+  /** Without the file. */
+  minutesMap(userId: string): Promise<MinutesModel | null>;
+  /** Replaces the one with the same `active`. Without data, only its map changes. */
+  saveMinutesModel(m: MinutesModel, data?: Buffer): Promise<void>;
+  /** The one being tried takes the place of the one in use. */
+  useMinutesModel(userId: string, id: string): Promise<void>;
+  deleteMinutesModel(userId: string, active: boolean): Promise<void>;
   // Recorded meetings (ADR-099)
   addMeeting(m: Meeting, audio: Buffer): Promise<void>;
   getMeeting(userId: string, id: string): Promise<Meeting | null>;
@@ -725,7 +742,15 @@ export interface Deps {
     m: Meeting,
     kind: 'minutes' | 'transcript',
     owner: string,
+    model?: { data: Buffer; map: MinutesMap },
   ) => Promise<{ filename: string; mime: string; data: Buffer }[]>;
+  /** Reads a person's Word model for the minutes. Without it, only Pascal's format (ADR-100). */
+  minutesModel?: {
+    read(docx: Buffer): Promise<string[] | 'unreadable' | 'too_long'>;
+    /** What is wrong with a map; empty: it can be used. */
+    check(docx: Buffer, map: MinutesMap): Promise<string[]>;
+    missing(map: MinutesMap): MinutesPart[];
+  };
   /** Online payment links (Wompi). Without it only cash codes and free reports are offered. */
   payments?: { checkoutUrl(charge: Pick<Charge, 'amount' | 'reference'>, phone: string): string };
   /** Splits a PDF (pages from..to, 1-based). Without it, each support keeps the whole file. */

@@ -1,6 +1,6 @@
 import { formatCOP } from '@cuentasbot/shared';
 import { answersDaily, DailySkill, onlyDaily } from './daily.js';
-import { isRecording } from './meetings.js';
+import { asksModel, isRecording } from './meetings.js';
 import type { Deps, Outgoing, Store, WalletMemory } from './ports.js';
 import type { DueReport } from './report.js';
 import { normalize } from './text.js';
@@ -216,6 +216,9 @@ export class HeyPascal {
       return NOT_MINE;
     const image = input.mime.startsWith('image/');
     if (isRecording(input.mime, input.filename)) return this.recording({ ...input, voice: false });
+    // The Word model of their minutes, when they were asked for it or say so (ADR-100).
+    const model = await this.daily.meetings.model(input.userId, input, input.memory);
+    if (model) return { handled: true, out: model };
     // «Revisa este documento, hazme un resumen…» (ADR-095): before anything else tries to read it.
     const request = this.daily.wantsReading(input.memory, input.caption);
     if (request) {
@@ -338,7 +341,7 @@ export class HeyPascal {
       };
 
     // «Quiero hacer un acta», «mis actas», or the correction of a draft (ADR-099).
-    if (!input.command && (await this.hasAccess(input.userId))) {
+    if ((!input.command || asksModel(input.text ?? '')) && (await this.hasAccess(input.userId))) {
       const out = await this.daily.meetings.text(input.userId, input.text ?? '', input.memory);
       if (out) return { handled: true, out };
     }

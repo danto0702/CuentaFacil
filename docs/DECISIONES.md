@@ -838,4 +838,17 @@
   - **Modelo inteligente** para redactar; la transcripción sigue con el proveedor de las notas de voz.
   - **Solo en la cuenta personal**, como el resto de Daily.
 - **Datos:** `daily_meetings` y bucket privado `recordings` (`20261228000003`). La grabación se borra a los 30 días (3 si no hubo respuesta); la transcripción y el acta, a los 24 meses.
-- **Consecuencias:** no separa quién habla, así que casi siempre hay que decir los responsables. Faltan la plantilla propia de la organización y ver las actas en el tablero. El texto de autorización y la política de datos los debe revisar el abogado antes de abrirlo a más personas.
+- **Consecuencias:** no separa quién habla, así que casi siempre hay que decir los responsables. Falta ver las actas en el tablero; el formato propio está en ADR-100. El texto de autorización y la política de datos los debe revisar el abogado antes de abrirlo a más personas.
+
+## ADR-100 — El acta en el modelo de cada persona (2026-12-28)
+
+- **Contexto:** el dueño pidió «configurar acta»: enviar un modelo y que la información se ajuste a él.
+- **Decisión:**
+  - **Se envía un Word (.docx)**, vacío o ya diligenciado, con «configurar acta». Un PDF, una foto o un .doc no se pueden llenar conservando el formato: se pide guardarlo como .docx.
+  - **La IA solo dice qué va en cada párrafo**, con una lista cerrada de nombres (`[[date]]`, `[[item.name]]`…), y qué fila o párrafos se repiten. El código revisa esa respuesta contra el archivo y, si no cuadra, la pide corregida una vez.
+  - **Nunca se ejecuta como plantilla:** `docx-templates` evalúa código y estos archivos los envía cualquiera. `minutes-model.ts` cambia el texto del XML y conserva letra, tablas, logos y encabezados.
+  - **Se aprueba con un ejemplo de datos inventados** y se ajusta hablando. El modelo en uso sigue hasta aprobar otro. Uno por persona.
+  - **Lo que el formato pida de más** (número de acta, horas) se busca en la grabación; si nadie lo dijo, queda en blanco y el borrador lo muestra.
+  - **Si el modelo falla, el acta sale en el formato de Pascal** y se avisa.
+- **Datos:** `daily_minutes_models` y bucket privado `minutes-models` (`20261228000004`). Solo los lee el worker. El archivo se borra al quitarlo o cambiarlo.
+- **Consecuencias:** los cuadros de texto de Word quedan como están. Dependencia nueva: `@xmldom/xmldom` (MIT).

@@ -16,6 +16,7 @@ import type {
   HeySettings,
   HeyState,
   Meeting,
+  MinutesModel,
   NewContract,
   Note,
   Period,
@@ -86,6 +87,7 @@ export interface MemoryData {
   /** Documents read this month, by person. */
   documentsRead?: Record<string, number>;
   minutesRecorded?: Record<string, number>;
+  minutesModels?: { model: MinutesModel; data: Buffer }[];
   meetings?: { m: Meeting; audio: Buffer | null }[];
   wallet?: {
     accounts: (WalletAccount & { userId: string; opening?: number })[];
@@ -919,6 +921,31 @@ export class MemoryStore implements Store {
     this.data.documentsRead = { ...this.data.documentsRead, [userId]: used + 1 };
     return { ok: true, quota: 50, remaining: 49 - used };
   }
+  // The person's own model for the minutes (ADR-100)
+  async getMinutesModel(userId: string, active: boolean) {
+    const x = this.data.minutesModels?.find((y) => y.model.userId === userId && y.model.active === active);
+    return x ? { model: structuredClone(x.model), data: x.data } : null;
+  }
+  async minutesMap(userId: string): Promise<MinutesModel | null> {
+    return (await this.getMinutesModel(userId, true))?.model ?? null;
+  }
+  async saveMinutesModel(m: MinutesModel, data?: Buffer): Promise<void> {
+    const old = await this.getMinutesModel(m.userId, m.active);
+    await this.deleteMinutesModel(m.userId, m.active);
+    this.data.minutesModels!.push({ model: structuredClone(m), data: (data ?? old?.data)! });
+  }
+  async useMinutesModel(userId: string, id: string): Promise<void> {
+    const x = this.data.minutesModels?.find((y) => y.model.id === id && y.model.userId === userId);
+    if (!x || x.model.active) return;
+    await this.deleteMinutesModel(userId, true);
+    x.model.active = true;
+  }
+  async deleteMinutesModel(userId: string, active: boolean): Promise<void> {
+    this.data.minutesModels = (this.data.minutesModels ?? []).filter(
+      (y) => !(y.model.userId === userId && y.model.active === active),
+    );
+  }
+
   // Recorded meetings (ADR-099)
   private meeting(userId: string, id: string) {
     return this.data.meetings?.find((x) => x.m.id === id && x.m.userId === userId);

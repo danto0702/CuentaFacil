@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DEMO_PHONES } from '../src/demo.js';
-import type { Meeting, MeetingMinutes } from '../src/domain.js';
+import type { Meeting, MeetingMinutes, MinutesMap } from '../src/domain.js';
 import { FakeAI, FakeSTT } from '../src/fakes.js';
-import { asksMinutes, commitmentItems, processMeeting } from '../src/meetings.js';
+import { asksMinutes, asksModel, commitmentItems, processMeeting } from '../src/meetings.js';
 import type { Outgoing } from '../src/ports.js';
 import { harness, show } from './harness.js';
 
@@ -159,5 +159,103 @@ describe('minutes of recorded meetings (ADR-099)', () => {
     const x = { ...MINUTES, commitments: MINUTES.commitments.map((c) => ({ ...c, who: 'Marta' })) };
     expect(commitmentItems(x, 'Marta Ruiz')[0]!.title).toBe('Pedir el transporte');
     expect(commitmentItems(x, 'Martaluz Ruiz')[0]!.title).toBe('Marta: Pedir el transporte');
+  });
+});
+
+describe("the person's own model for the minutes (ADR-100)", () => {
+  const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  const map: MinutesMap = {
+    fields: [{ key: 'number', label: 'Acta No.' }],
+    edits: [{ block: 0, text: 'ACTA [[field.number]]' }],
+    repeats: [],
+  };
+  const models = (h: Awaited<ReturnType<typeof start>>['h']) => h.store.data.minutesModels ?? [];
+
+  it('asks for the Word, shows an example, adjusts it and uses it from then on', async () => {
+    const { h, ai, only, work } = await start();
+    expect(show(await h.say('Configurar acta'))[0]).toContain('Word (.docx)');
+    // The first answer does not fit the file: it is asked again with what is wrong.
+    ai.minutesMaps = [{ ...map, edits: [] }, map];
+    const shown = await h.file('Formato.docx', DOCX, 'modelo-01|ACTA No. 7');
+    expect(show(shown)[0]).toBe('📎 Ejemplo.docx');
+    expect(show(shown)[1]).toMatch(/datos inventados[\s\S]*Acta No\.[\s\S]*dónde poner los compromisos/);
+    expect(ai.mapAsks).toEqual([{}, { problems: ['no edits'] }]);
+
+    await h.press(press(shown, 'Ajustar'));
+    ai.minutesMaps = [{ ...map, repeats: [{ from: 1, to: 1, rows: false, each: 'commitments' }] }];
+    const again = await h.say('los compromisos van al final');
+    expect(ai.mapAsks.at(-1)).toEqual({ change: 'los compromisos van al final' });
+    expect(show(again)[1]).not.toContain('dónde poner');
+    expect(models(h).map((x) => x.model.active)).toEqual([false]);
+    expect(show(await h.press(press(again, 'Usar este')))[0]).toContain('saldrán en tu modelo');
+    expect(show(await h.press(press(again, 'Usar este')))[0]).toContain('ya está en uso');
+
+    ai.minutes = { ...MINUTES, extra: [{ key: 'number', label: 'Acta No.', value: null }] };
+    await h.press(press(await h.audio('[10 min] hola'), 'Sí'));
+    const draft = (await work())!;
+    expect(show(draft)[0]).toContain('Acta No.: _en blanco_');
+    expect(only().status).toBe('draft');
+    const approved = await h.press(press(draft, 'Aprobar'));
+    expect(show(approved)[0]).toBe('📎 modelo-01.docx');
+    expect(JSON.stringify(approved)).not.toContain('Usar mi formato');
+  });
+
+  it('keeps the model in use until another is approved, and goes back to the usual format', async () => {
+    const { h, ai } = await start();
+    ai.minutesMaps = [map, map];
+    await h.say('configurar acta');
+    await h.press(press(await h.file('Uno.docx', DOCX, 'modelo-01|a'), 'Usar este'));
+    await h.press(press(await h.say('cambiar el formato de mis actas'), 'Cambiar'));
+    const second = await h.file('Dos.docx', DOCX, 'modelo-02|a');
+    expect(models(h).find((x) => x.model.active)!.model.filename).toBe('Uno.docx');
+    expect(show(await h.press(press(second, 'No usarlo')))[0]).toContain('Uno.docx');
+    await h.press(press(await h.say('configurar acta'), 'Dejar de usarlo'));
+    expect(models(h)).toHaveLength(0);
+  });
+
+  it('explains what it cannot use, and leaves other files alone', async () => {
+    const { h, ai } = await start();
+    await h.say('configurar acta');
+    expect(show(await h.file('Formato acta.pdf', 'application/pdf', 'x'))[0]).toContain(
+      'guárdalo como .docx',
+    );
+    expect(show(await h.file('Acta.docx', DOCX, 'roto'))[0]).toContain('No pude leer ese Word');
+    ai.minutesMaps = [null];
+    expect(show(await h.file('Otro.docx', DOCX, 'carta|a'))[0]).toContain('no parece un modelo de acta');
+    ai.minutesMaps = [
+      { ...map, edits: [] },
+      { ...map, edits: [] },
+    ];
+    expect(show(await h.file('Otro.docx', DOCX, 'raro|a'))[0]).toContain('No logré acomodar');
+    expect(models(h)).toHaveLength(0);
+    // While waiting for it, the rest goes on.
+    expect(show(await h.say('recuérdame pagar la luz'))[0]).toContain('tu agenda');
+  });
+
+  it('works for a contractor, whose Word files are usually supports', async () => {
+    const { h, ai } = await start(DEMO_PHONES.maria);
+    ai.minutesMaps = [map];
+    expect(show(await h.say('Quiero configurar el acta'))[0]).toContain('Word (.docx)');
+    expect(show(await h.file('Formato.docx', DOCX, 'modelo-01|a'))[0]).toBe('📎 Ejemplo.docx');
+  });
+
+  it('understands how it is asked for', () => {
+    for (const t of [
+      'configurar acta',
+      'Quiero configurar mis actas',
+      'modelo de acta',
+      'cambiar el formato del acta',
+      'Este es el modelo del acta',
+      'te envío el formato de acta',
+      'subir plantilla para las actas',
+    ])
+      expect(asksModel(t), t).toBe(true);
+    for (const t of [
+      'Ajusté el formato de acta del comité y lo envié',
+      'configurar contrato',
+      'quiero hacer un acta',
+      'Elaboré el acta',
+    ])
+      expect(asksModel(t), t).toBe(false);
   });
 });

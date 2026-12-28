@@ -19,6 +19,7 @@ import type {
   HeyState,
   InstitutionDocuments,
   Meeting,
+  MinutesModel,
   NewContract,
   Note,
   Obligation,
@@ -161,6 +162,14 @@ function entityFromRow(r: Row): Entity {
 /** Store port on Supabase (service_role). Files live in private Storage buckets. */
 /** ILIKE without wildcards: a name with % or _ matches only itself. */
 const likeExact = (v: string) => v.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+const toMinutesModel = (r: Row): MinutesModel => ({
+  id: r.id as string,
+  userId: r.user_id as string,
+  active: r.active === true,
+  filename: r.filename as string,
+  map: r.map as MinutesModel['map'],
+});
 
 const toMeeting = (r: Row): Meeting => ({
   id: r.id as string,
@@ -1021,6 +1030,87 @@ export class SupabaseStore implements Store {
   }
   async setDailySummary(userId: string, on: boolean): Promise<void> {
     must(await this.sb.from('daily_settings').upsert({ user_id: userId, summary: on }), 'setDailySummary');
+  }
+
+  // The person's own model for the minutes (ADR-100)
+  private async modelRow(userId: string, active: boolean): Promise<Row | null> {
+    return must(
+      await this.sb
+        .from('daily_minutes_models')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('active', active)
+        .maybeSingle(),
+      'minutesModel',
+    ) as Row | null;
+  }
+  async getMinutesModel(
+    userId: string,
+    active: boolean,
+  ): Promise<{ model: MinutesModel; data: Buffer } | null> {
+    const r = await this.modelRow(userId, active);
+    if (!r) return null;
+    return {
+      model: toMinutesModel(r),
+      data: (await this.download('minutes-models', r.file_path as string)).data,
+    };
+  }
+  async minutesMap(userId: string): Promise<MinutesModel | null> {
+    const r = await this.modelRow(userId, true);
+    return r && toMinutesModel(r);
+  }
+  async saveMinutesModel(m: MinutesModel, data?: Buffer): Promise<void> {
+    const old = await this.modelRow(m.userId, m.active);
+    if (old && old.id !== m.id) await this.deleteMinutesModel(m.userId, m.active);
+    const path = `${m.userId}/${m.id}.docx`;
+    if (data)
+      await this.upload(
+        'minutes-models',
+        path,
+        data,
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      );
+    const saved = await this.sb.from('daily_minutes_models').upsert({
+      id: m.id,
+      user_id: m.userId,
+      active: m.active,
+      filename: m.filename,
+      file_path: path,
+      map: m.map,
+      updated_at: new Date().toISOString(),
+    });
+    // Without its row nobody could find or delete the file.
+    if (saved.error && data) await this.sb.storage.from('minutes-models').remove([path]);
+    must(saved, 'saveMinutesModel');
+  }
+  async useMinutesModel(userId: string, id: string): Promise<void> {
+    const trying = await this.modelRow(userId, false);
+    if (trying?.id !== id) return;
+    await this.deleteMinutesModel(userId, true);
+    must(
+      await this.sb
+        .from('daily_minutes_models')
+        .update({ active: true, updated_at: new Date().toISOString() })
+        .eq('user_id', userId)
+        .eq('id', id),
+      'useMinutesModel',
+    );
+  }
+  async deleteMinutesModel(userId: string, active: boolean): Promise<void> {
+    const r = await this.modelRow(userId, active);
+    if (!r) return;
+    must(
+      await this.sb.storage.from('minutes-models').remove([r.file_path as string]),
+      'deleteMinutesModel.file',
+    );
+    must(
+      await this.sb
+        .from('daily_minutes_models')
+        .delete()
+        .eq('user_id', userId)
+        .eq('id', r.id as string),
+      'deleteMinutesModel',
+    );
   }
 
   // Recorded meetings (ADR-099)

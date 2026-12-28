@@ -8,6 +8,7 @@ import type {
   DocumentReading,
   InvoiceReading,
   MeetingMinutes,
+  MinutesMap,
   Note,
   Obligation,
   PreviousReportReading,
@@ -137,6 +138,20 @@ export class FakeAI implements AI {
   async correctMinutes(m: MeetingMinutes, change: string): Promise<MeetingMinutes> {
     const who = /\b(Luis|Marta)\b/.exec(change)?.[1] ?? null;
     return { ...m, commitments: m.commitments.map((c) => ({ ...c, who: c.who ?? who })) };
+  }
+
+  /** What the next models hold; null: not one of minutes. */
+  minutesMaps: (MinutesMap | null)[] = [];
+  mapAsks: { problems?: string[]; change?: string }[] = [];
+  async mapMinutesModel(
+    _lines: string[],
+    before: { map: MinutesMap; problems?: string[]; change?: string } | null,
+  ): Promise<MinutesMap | null> {
+    this.mapAsks.push({
+      ...(before?.problems ? { problems: before.problems } : {}),
+      ...(before?.change ? { change: before.change } : {}),
+    });
+    return this.minutesMaps.shift() ?? null;
   }
 
   /** What the next photos say; null: not a receipt. */

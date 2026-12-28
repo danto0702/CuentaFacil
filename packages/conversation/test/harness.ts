@@ -38,8 +38,19 @@ export function harness(opts: { today?: string; generator?: Generator; phone?: s
       const m = /^\[(\d+) min\]/.exec(audio.toString('utf8'));
       return m ? Number(m[1]) * 60 : 20;
     },
-    meetingFiles: async (_m, kind) =>
-      (kind === 'minutes' ? ['Acta.docx', 'Acta.pdf'] : ['Transcripcion.docx']).map((filename) => ({
+    minutesModel: {
+      read: async (d) =>
+        d.toString('utf8').startsWith('roto') ? 'unreadable' : d.toString('utf8').split('|'),
+      check: async (_d, map) => (map.edits.length ? [] : ['no edits']),
+      missing: (map) => (map.repeats.some((r) => r.each === 'commitments') ? [] : ['commitments']),
+    },
+    meetingFiles: async (_m, kind, _owner, model) =>
+      (kind === 'minutes'
+        ? model
+          ? [`${model.data.toString('utf8').slice(0, 9)}.docx`]
+          : ['Acta.docx', 'Acta.pdf']
+        : ['Transcripcion.docx']
+      ).map((filename) => ({
         filename,
         mime: 'x',
         data: Buffer.from('x'),

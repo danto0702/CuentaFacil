@@ -1,4 +1,4 @@
-import type { MeetingMinutes } from '@cuentasbot/conversation';
+import type { MeetingMinutes, MinutesMap } from '@cuentasbot/conversation';
 import { addDays } from '@cuentasbot/shared';
 import { z } from 'zod';
 import type { Llm } from './llm.js';
@@ -10,7 +10,11 @@ export const minutesSchema = z.object({
   title: z.string().describe('What the meeting was about, up to 80 characters'),
   date: z.string().nullable().describe('YYYY-MM-DD, only when they say the meeting is of another day'),
   place: z.string().nullable(),
-  attendees: z.array(z.string()).describe('Only people who are there, as they are named'),
+  attendees: z
+    .array(z.string())
+    .describe(
+      'Only people who are there, as they are named; with their position after a comma when it is said',
+    ),
   summary: z.string().describe('2 or 3 sentences'),
   topics: z
     .array(z.object({ title: z.string(), points: z.array(z.string()).describe('1 to 5 short paragraphs') }))
@@ -24,6 +28,9 @@ export const minutesSchema = z.object({
       time: z.string().nullable().describe('HH:MM, 24 hours'),
     }),
   ),
+  extra: z
+    .array(z.object({ key: z.string(), value: z.string().nullable() }))
+    .describe('One per FIELD asked for; value null when nobody says it. Empty when there are no FIELDS'),
   doubts: z
     .array(z.string())
     .describe('Important names, figures, dates or decisions that could not be understood; empty if none'),
@@ -50,7 +57,11 @@ const short = (t: string | null, max: number) => t?.replace(/\s+/g, ' ').trim().
 const many = (list: string[], max: number, each: number) =>
   list.flatMap((x) => short(x, each) ?? []).slice(0, max);
 
-export function cleanMinutes(r: z.infer<typeof minutesSchema>): MeetingMinutes | null {
+type Fields = MinutesMap['fields'];
+const asked = (fields?: Fields) =>
+  fields?.length ? `\nFIELDS:\n${fields.map((f) => `${f.key}: ${f.label}`).join('\n')}` : '';
+
+export function cleanMinutes(r: z.infer<typeof minutesSchema>, fields?: Fields): MeetingMinutes | null {
   const summary = short(r.summary, 1200);
   if (!r.isMeeting || !summary) return null;
   return {
@@ -72,6 +83,14 @@ export function cleanMinutes(r: z.infer<typeof minutesSchema>): MeetingMinutes |
       return [{ what, who: short(c.who, 100), date, time }];
     }),
     doubts: many(r.doubts, 10, 300),
+    ...(fields?.length
+      ? {
+          extra: fields.map((f) => ({
+            ...f,
+            value: short(r.extra.find((e) => e.key === f.key)?.value ?? null, 300),
+          })),
+        }
+      : {}),
   };
 }
 
@@ -79,7 +98,7 @@ export async function writeMinutes(
   llm: Llm,
   model: string,
   transcript: string,
-  ctx: { recordedOn: string; minutesLong: number },
+  ctx: { recordedOn: string; minutesLong: number; fields?: Fields },
 ): Promise<MeetingMinutes | null> {
   const r = await llm.structured({
     purpose: 'write_minutes',
@@ -91,12 +110,12 @@ export async function writeMinutes(
     content: [
       {
         type: 'text',
-        text: `Recorded on: ${ctx.recordedOn} (${ctx.minutesLong} minutes)\nCalendar: ${calendar(ctx.recordedOn)}\nTRANSCRIPT:\n${transcript}`,
+        text: `Recorded on: ${ctx.recordedOn} (${ctx.minutesLong} minutes)\nCalendar: ${calendar(ctx.recordedOn)}${asked(ctx.fields)}\nTRANSCRIPT:\n${transcript}`,
       },
     ],
     schema: minutesSchema,
   });
-  return cleanMinutes(r);
+  return cleanMinutes(r, ctx.fields);
 }
 
 export async function correctMinutes(
@@ -104,7 +123,7 @@ export async function correctMinutes(
   model: string,
   minutes: MeetingMinutes,
   change: string,
-  ctx: { recordedOn: string },
+  ctx: { recordedOn: string; fields?: Fields },
 ): Promise<MeetingMinutes> {
   const r = await llm.structured({
     purpose: 'write_minutes',
@@ -117,12 +136,12 @@ Now the minutes are already written and the person who was there asks for a chan
     content: [
       {
         type: 'text',
-        text: `Recorded on: ${ctx.recordedOn}\nCalendar: ${calendar(ctx.recordedOn)}\nMINUTES:\n${JSON.stringify(minutes)}\nCHANGE:\n${change}`,
+        text: `Recorded on: ${ctx.recordedOn}\nCalendar: ${calendar(ctx.recordedOn)}${asked(ctx.fields)}\nMINUTES:\n${JSON.stringify(minutes)}\nCHANGE:\n${change}`,
       },
     ],
     schema: minutesSchema,
   });
-  const out = cleanMinutes(r);
+  const out = cleanMinutes(r, ctx.fields);
   if (!out) throw new Error('correct_minutes: empty answer');
   return out;
 }
