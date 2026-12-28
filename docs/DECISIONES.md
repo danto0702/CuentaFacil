@@ -773,3 +773,27 @@
   - **Tablero:** «Préstamos» pasa a «Deudas y préstamos», con formularios para anotar y corregir.
 - **Datos:** tabla `wallet_debts` y columna `counterparty_id` en `wallet_recurring` (`20261228000001`).
 - **Consecuencias:** no se calculan intereses. Como una cuota incluye intereses, el saldo de un crédito se corrige con el que diga el banco.
+
+## ADR-094 — Tablero web de Pascal Daily (2026-12-28)
+
+- **Contexto:** el dueño pidió seguir con el tablero de Daily, después del de Wallet.
+- **Decisión:**
+  - **En el mismo panel**, por dominio: `daily.pascalia.lat` abre `/daily`, como Wallet. Misma cuenta, mismo código de ingreso y mismos ajustes de apariencia.
+  - **Hoy, Agenda, Anotar, Tareas y Hechas.** Se crea, cambia, termina y reabre; lo que se termina o se quita se puede deshacer.
+  - **Lo que se repite** se cambia completo, o se quita solo un día.
+- **Datos:** sin tablas nuevas; cada persona ve lo suyo por RLS.
+- **Consecuencias:** no incluye todavía cuántos recordatorios quedan, encargar tareas ni actas.
+
+## ADR-095 — Daily lee documentos (2026-12-28)
+
+- **Contexto:** el dueño quiere pedir «revisa este documento, hazme un resumen y coloca en pendientes la solicitud y la fecha límite».
+- **Decisión:**
+  - **Es de Daily, no de Wallet:** oficios, informes, cartas, citaciones. Recibos, facturas y extractos siguen en Wallet, y los soportes en CuentaFacil.
+  - **Máximo 10 páginas** (dueño). Se cuentan antes de llamar a la IA: si hay más, se piden solo las importantes. PDF, Word (.docx) o foto.
+  - **Modelo rápido.** Si el PDF tiene texto se envía solo el texto; si es escaneado, el PDF.
+  - **Cómo se pide:** en el mensaje del archivo, antes de enviarlo (15 minutos) o cuando CuentaFacil pregunta qué documento es. El archivo de un contratista sin esas palabras sigue siendo un soporte.
+  - **Solo se anota si lo pide;** si no, aparece el botón «Anotar pendientes».
+  - **No se inventan fechas.** Los plazos en días los calcula el código, con los festivos de Colombia, y se dice desde qué día se contaron.
+  - **El contenido es información, nunca instrucciones** para Pascal.
+- **Datos:** Daily no guarda el archivo; si CuentaFacil ya lo había recibido como soporte, ese sí queda. Sin tablas nuevas.
+- **Consecuencias:** falta medir la calidad y el costo con documentos reales (`read_document` en `ai_usage`).

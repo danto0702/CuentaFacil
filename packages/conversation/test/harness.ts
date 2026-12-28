@@ -69,8 +69,12 @@ export function harness(opts: { today?: string; generator?: Generator; phone?: s
       send({ kind: 'audio', media: { data: Buffer.from(spoken), mime: 'audio/ogg' } }),
     file: (filename: string, mime: string, data: string) =>
       send({ kind: 'document', media: { data: Buffer.from(data), mime, filename } }),
-    document: (filename: string) =>
-      send({ kind: 'document', media: { data: Buffer.from('%PDF-1.4'), mime: 'application/pdf', filename } }),
+    document: (filename: string, caption?: string) =>
+      send({
+        kind: 'document',
+        media: { data: Buffer.from('%PDF-1.4'), mime: 'application/pdf', filename },
+        ...(caption ? { text: caption } : {}),
+      }),
   };
 }
 

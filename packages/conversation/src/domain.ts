@@ -518,6 +518,28 @@ export interface AgendaItem {
   wantsReminder: boolean;
 }
 
+/** What a document says and asks for, read for the agenda (ADR-095). */
+export interface DocumentReading {
+  /** «Oficio», «Citación»…, with its number. */
+  title: string;
+  from: string | null;
+  summary: string[];
+  /** Answer to something specific the person asked about it. */
+  answer: string | null;
+  requests: {
+    kind: 'event' | 'task';
+    title: string;
+    date: IsoDate | null;
+    time: string | null;
+    place: string | null;
+    /** A term instead of a date: «10 días hábiles». */
+    term: { days: number; business: boolean; from: IsoDate | null } | null;
+  }[];
+  /** The person asked to write the requests down. */
+  save: boolean;
+}
+export type DocumentProblem = 'locked' | 'too_long' | 'unsupported' | 'unreadable';
+
 /** What a Daily message asks. `target` holds numbers (from 1) of the known items. */
 export interface AgendaExtraction {
   items: AgendaItem[];

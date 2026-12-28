@@ -4,6 +4,8 @@ import type {
   BankReading,
   ContractExtraction,
   DocumentInput,
+  DocumentProblem,
+  DocumentReading,
   InvoiceReading,
   Note,
   Obligation,
@@ -112,6 +114,17 @@ export function sampleExtraction(): ContractExtraction {
 export class FakeAI implements AI {
   /** The next PILAs read have no pension contribution (a pensioner's sheet). */
   pilaWithoutPension = false;
+
+  /** What the next documents say, and what was asked about the last one. */
+  document: DocumentReading | DocumentProblem = 'unreadable';
+  documentAsk: string | null | undefined;
+  async readDocument(
+    _file: unknown,
+    ctx: { request: string | null },
+  ): Promise<DocumentReading | DocumentProblem> {
+    this.documentAsk = ctx.request;
+    return this.document;
+  }
 
   /** What the next photos say; null: not a receipt. */
   receipt: ReceiptReading | null = null;

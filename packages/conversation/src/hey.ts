@@ -189,6 +189,12 @@ export class HeyPascal {
     if (input.forOther || !(await this.enabled(input.userId)) || !(await this.hasAccess(input.userId)))
       return NOT_MINE;
     const image = input.mime.startsWith('image/');
+    // «Revisa este documento, hazme un resumen…» (ADR-095): before anything else tries to read it.
+    const request = this.daily.wantsReading(input.memory, input.caption);
+    if (request) {
+      const out = await this.daily.document(input.userId, input, request, input.memory);
+      if (out) return { handled: true, out };
+    }
     const contractor = (await store.listContracts(input.userId)).length > 0;
     if (!image) {
       try {
@@ -242,6 +248,9 @@ export class HeyPascal {
         };
     }
     if (contractor) return NOT_MINE;
+    // Not about money: a letter, a summons…
+    const read = await this.daily.document(input.userId, input, null, input.memory);
+    if (read) return { handled: true, out: read };
     return {
       handled: true,
       out: [
@@ -294,6 +303,12 @@ export class HeyPascal {
           input.memory,
         ),
       };
+
+    // «Revisa este documento» before sending it, or «anótalo» after (ADR-095).
+    if (!input.command && (await this.hasAccess(input.userId))) {
+      const out = await this.daily.aboutDocument(input.userId, input.text ?? '', input.memory);
+      if (out) return { handled: true, out };
+    }
 
     // The agenda (ADR-092): its own words, or the answer to «¿a qué hora?».
     const answer = answersDaily(input.memory, input.text ?? '');

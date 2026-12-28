@@ -1,6 +1,7 @@
 import type { ExportFormat, IsoDate, WalletExport } from '@cuentasbot/shared';
 import type {
   AgendaExtraction,
+  AgendaItem,
   AllyStatus,
   BankReading,
   BillingSettings,
@@ -13,6 +14,8 @@ import type {
   DailyItem,
   Delegation,
   DocumentInput,
+  DocumentProblem,
+  DocumentReading,
   Draft,
   Entity,
   Evidence,
@@ -186,6 +189,8 @@ export interface WalletMemory {
   debt?: DebtItem;
   /** Agenda items just mentioned, newest first; `asked`: Pascal asked when the first one is (ADR-092). */
   daily?: { ids: string[]; asked: boolean };
+  /** A document to read (ADR-095): what they asked before sending it, or what it asked for. */
+  doc?: { ask?: string; at: string; items?: AgendaItem[] };
 }
 
 /** What somebody owes, as the person says it (ADR-093). */
@@ -314,6 +319,11 @@ export interface AI {
       asked: boolean;
     },
   ): Promise<AgendaExtraction>;
+  /** Reads a document for the agenda: summary, what it asks and until when (cheapest model, ADR-095). */
+  readDocument(
+    file: { data: Buffer; mime: string; filename: string | null },
+    ctx: { today: IsoDate; request: string | null; docNumber: string },
+  ): Promise<DocumentReading | DocumentProblem>;
   classifyNote(text: string, obligations: Obligation[]): Promise<ClassifyResult>;
   /** Must only use facts present in the notes; returns needs_input when there is nothing to say. */
   draftObligation(obligation: Obligation, notes: Note[], style?: WritingStyle | null): Promise<DraftResult>;

@@ -1,4 +1,5 @@
 import {
+  addBusinessDays,
   addDays,
   happensOn,
   type IsoDate,
@@ -9,7 +10,7 @@ import {
   toRrule,
   weekday,
 } from '@cuentasbot/shared';
-import type { AgendaExtraction, AgendaItem, DailyItem } from './domain.js';
+import type { AgendaExtraction, AgendaItem, DailyItem, DocumentReading } from './domain.js';
 import type { Deps, Outgoing, WalletMemory } from './ports.js';
 import { normalize } from './text.js';
 
@@ -157,13 +158,151 @@ const WHEN =
 export const answersDaily = (mem: WalletMemory, text: string): boolean =>
   !!mem.daily?.asked && WHEN.test(plain(text));
 
+/** A sent document they want read (ADR-095). Money papers and supports belong to Wallet and CuentaFacil. */
+const PAPER =
+  /\b(documentos?|pdf|cartas?|oficios?|circular(es)?|archivos?|word|memorandos?|resolucion(es)?|comunicados?|citacion(es)?|notificacion(es)?|requerimientos?|derecho de peticion|tutela|escrito|(este|ese|un) informe)\b/;
+const READ = /\b(revis|le[ae]|leer|leelo|resum|analiz|explic|que (dice|pide|piden))/;
+const NOT_PAPER = /\b(extractos?|facturas?|recibos?|planillas?|pila|cuentas? de cobro|mi contrato)\b/;
+export const asksReading = (text: string): boolean => {
+  const t = plain(text);
+  // «Revisa los documentos que faltan» is about their account.
+  return (
+    READ.test(t) &&
+    PAPER.test(t) &&
+    !NOT_PAPER.test(t) &&
+    !/\b(falta\w*|soportes?|cuentas?|contratos?)\b/.test(t)
+  );
+};
+/** With the file in the same message, «hazme un resumen» or «ponlo en pendientes» is enough. */
+const asksInCaption = (text: string): boolean => {
+  const t = plain(text);
+  return (
+    !NOT_PAPER.test(t) && (READ.test(t) || /\b(pendientes?|fecha limite|plazo|agenda(lo|la)?)\b/.test(t))
+  );
+};
+const SAVE_IT =
+  /^(si|dale|listo|ok|claro)?( |, )?(anota|pon|coloca|agrega|guarda|agenda)(lo|la|los|las)( (en|a) (mis |los |la )?(pendientes|tareas|agenda))?( por favor)?$/;
+/** Minutes between «revisa este documento» and the document. */
+const ASK_MINUTES = 15;
+
 export class DailySkill {
   constructor(private readonly deps: Pick<Deps, 'store' | 'ai' | 'clock' | 'newId' | 'warn'>) {}
 
   intro(): Outgoing {
     return txt(
-      `📅 *Pascal Daily*: cuéntame lo que tienes que hacer, por texto o nota de voz, y yo te lo recuerdo.\n\nPor ejemplo:\n• «Reunión con Ana el lunes a las 3 en el café»\n• «Recuérdame llamar al banco mañana a las 9»\n• «Agrega huevos y pan a la lista de mercado»\n• «Tomar la pastilla todos los días a las 8 de la noche»\n\nPara ver lo que tienes: «mi agenda», «¿qué tengo mañana?» o «mis tareas». Cada mañana te envío lo del día.`,
+      `📅 *Pascal Daily*: cuéntame lo que tienes que hacer, por texto o nota de voz, y yo te lo recuerdo.\n\nPor ejemplo:\n• «Reunión con Ana el lunes a las 3 en el café»\n• «Recuérdame llamar al banco mañana a las 9»\n• «Agrega huevos y pan a la lista de mercado»\n• «Tomar la pastilla todos los días a las 8 de la noche»\n\n📄 También leo documentos: envíame un oficio, un informe o una carta (PDF, Word o foto, hasta 10 páginas) y escribe «hazme un resumen y pon en pendientes lo que piden».\n\nPara ver lo que tienes: «mi agenda», «¿qué tengo mañana?» o «mis tareas». Cada mañana te envío lo del día.\n\nTu tablero: https://daily.pascalia.lat`,
     );
+  }
+
+  /** The file is a document to read: they said so with it, or just before. */
+  wantsReading(mem: WalletMemory, caption: string | null): string | null {
+    const before =
+      mem.doc?.ask && this.deps.clock.now().getTime() - Date.parse(mem.doc.at) < ASK_MINUTES * 60_000
+        ? mem.doc.ask
+        : null;
+    if (caption) return asksInCaption(caption) ? caption : null;
+    return before;
+  }
+
+  /** «Revisa este documento…» without the file, or «anótalo» after reading one. Null: it is something else. */
+  async aboutDocument(userId: string, text: string, mem: WalletMemory): Promise<Outgoing[] | null> {
+    if (mem.doc?.items && SAVE_IT.test(plain(text))) return this.saveFromDocument(userId, mem);
+    if (!asksReading(text)) return null;
+    mem.at = this.deps.clock.now().toISOString();
+    mem.doc = { ask: text, at: mem.at };
+    return [
+      txt('📎 Envíame el documento por aquí (PDF, Word o una foto clara, hasta 10 páginas) y hago eso.'),
+    ];
+  }
+
+  /** Summary, what it asks and until when. Null when nothing can be read and they did not ask for it. */
+  async document(
+    userId: string,
+    file: { data: Buffer; mime: string; filename: string | null },
+    request: string | null,
+    mem: WalletMemory,
+  ): Promise<Outgoing[] | null> {
+    const { ai, store, clock } = this.deps;
+    const today = clock.today();
+    const user = await store.getUser(userId);
+    let r: Awaited<ReturnType<typeof ai.readDocument>>;
+    try {
+      r = await ai.readDocument(file, { today, request, docNumber: user.docNumber });
+    } catch (e) {
+      this.deps.warn?.('daily.document_failed', { userId, error: String(e) });
+      return [txt('😕 No pude leer ese documento. Envíamelo de nuevo en unos minutos.')];
+    }
+    if (r === 'unreadable' && !request) return null;
+    delete mem.doc;
+    if (typeof r === 'string')
+      return [
+        txt(
+          {
+            locked:
+              '🔒 Ese documento tiene clave. Guárdalo sin clave (*Imprimir → Guardar como PDF*) y envíamelo de nuevo. No me escribas la clave por aquí.',
+            too_long:
+              '📄 Leo documentos de hasta *10 páginas* y ese tiene más. Envíame solo las páginas importantes: donde dice qué piden y para cuándo.',
+            unsupported:
+              '📄 Ese tipo de archivo no lo puedo leer todavía. Envíamelo en PDF, en Word (.docx) o en una foto.',
+            unreadable:
+              '🔎 No alcancé a leer lo que dice. Envíame una foto más clara, con toda la hoja a la vista.',
+          }[r],
+        ),
+      ];
+    const { items, lines } = this.requests(r, today);
+    const parts = [`📄 *${r.title}*${r.from ? `\nDe: ${r.from}` : ''}`];
+    if (r.answer) parts.push(r.answer);
+    if (r.summary.length) parts.push(r.summary.map((s) => `• ${s}`).join('\n'));
+    parts.push(
+      lines.length
+        ? `📌 *Lo que piden*\n${lines.join('\n')}`
+        : 'No encontré que te pidan algo ni una fecha límite.',
+    );
+    const out: Outgoing[] = [txt(parts.join('\n\n').slice(0, 4000))];
+    if (!items.length) return out;
+    mem.at = clock.now().toISOString();
+    mem.doc = { at: mem.at, items };
+    if (r.save) out.push(...(await this.saveFromDocument(userId, mem)));
+    else out.push(btns('¿Lo anoto en tus pendientes?', [{ id: 'dai:doc', title: 'Anotar pendientes' }]));
+    return out;
+  }
+
+  /** The dates are worked out here, not by the AI: business days without weekends or holidays. */
+  private requests(r: DocumentReading, today: IsoDate): { items: AgendaItem[]; lines: string[] } {
+    const items: AgendaItem[] = [];
+    const lines: string[] = [];
+    for (const q of r.requests.slice(0, 10)) {
+      const t = q.term;
+      const from = t?.from ?? today;
+      const date = q.date ?? (t ? (t.business ? addBusinessDays : addDays)(from, t.days) : null);
+      const when = !date
+        ? 'sin fecha límite'
+        : `${q.kind === 'event' ? '' : 'hasta '}${/^(hoy|mañana|ayer)$/.test(dayText(date, today)) ? '' : 'el '}${dayText(date, today)}${q.time ? `, ${clockText(q.time)}` : ''}`;
+      const count =
+        t && !q.date
+          ? `\n   _${t.days} días${t.business ? ' hábiles' : ''} contados desde ${t.from ? `el ${dayText(t.from, today)}`.replace(/^el (hoy|ayer|mañana)$/, '$1') : 'hoy; si lo recibiste otro día, dime cuál es la fecha límite'}_`
+          : '';
+      lines.push(`• ${q.title}: *${when}*${date && date < today ? ' ⚠️ ya pasó' : ''}${count}`);
+      items.push({
+        kind: q.kind,
+        title: q.title,
+        list: null,
+        date,
+        time: q.time,
+        place: q.place,
+        repeat: null,
+        remind: null,
+        wantsReminder: false,
+      });
+    }
+    return { items, lines };
+  }
+
+  private async saveFromDocument(userId: string, mem: WalletMemory): Promise<Outgoing[]> {
+    const items = mem.doc?.items;
+    delete mem.doc;
+    if (!items?.length) return [txt('Ya no tengo ese documento a la mano. Envíamelo de nuevo.')];
+    return this.create(userId, items, mem);
   }
 
   private async open(userId: string): Promise<DailyItem[]> {
@@ -595,6 +734,7 @@ export class DailySkill {
             ]),
       ];
     }
+    if (action === 'doc') return this.saveFromDocument(userId, mem);
     const found = (await Promise.all(ref.split(',').map((id) => store.getDailyItem(userId, id)))).filter(
       (i): i is DailyItem => i !== null,
     );

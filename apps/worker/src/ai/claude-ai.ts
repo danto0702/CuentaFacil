@@ -23,6 +23,7 @@ import { addDays, type IsoDate, type Repeat } from '@cuentasbot/shared';
 import { z } from 'zod';
 import { readDianQr } from './dian-qr.js';
 import { type DianInvoice, readInvoiceFiles } from './dian-xml.js';
+import { readDocument } from './document.js';
 import type { Llm } from './llm.js';
 import { readStatement } from './statement.js';
 
@@ -326,7 +327,7 @@ const routeSchema = z.object({
 const ROUTE_RULES = `A person writes in Spanish (Colombia) to Pascal, the WhatsApp assistant of PascalIA. Pascal only does these things; say which ones the message is about (several if it mixes them):
 - cuentafacil: monthly reports (cuentas de cobro, informes de actividades) of public-sector service contracts: activities done at work, obligations, contracts, PILA, supports, supervisor, SECOP.
 - wallet: personal money: expenses, income, salary or fees received, loans given or received, debts (what they owe or are owed: "le debo 500 mil a Juan", "tengo un crédito con el banco", "mis deudas"), savings, budgets, bills, receipts, bank statements, balances, spending limits (topes), payments that repeat (arriendo, servicios, suscripciones) and which ones are due, savings goals (metas de ahorro) and the monthly reminder to save for them, the names of their money accounts and cards, and the summary or report of their money in a week or a month ("¿cómo me fue este mes con la plata?", "resumen de mis gastos"), also as an Excel or PDF file ("mándame mis movimientos en Excel").
-- daily: personal agenda: meetings, appointments, reminders, tasks, lists ("agrega huevos a la lista de mercado"), notes to keep, meeting minutes (actas), delegating tasks to someone; also what they have to do ("¿qué tengo mañana?", "mis tareas"), and changing, finishing or removing any of it.
+- daily: personal agenda: meetings, appointments, reminders, tasks, lists ("agrega huevos a la lista de mercado"), notes to keep, meeting minutes (actas), delegating tasks to someone; also what they have to do ("¿qué tengo mañana?", "mis tareas"), and changing, finishing or removing any of it; also reading a letter or document they send, to summarize it or find what it asks and its deadline.
 - documents: PDF and Word files: sign a document, ask someone to sign, convert Word or photos to PDF, merge, split, compress.
 - account: the person's Hey Pascal subscription, trial, plan, payment of the subscription.
 - out_of_scope: anything else (general questions, chit-chat, jokes, news, sports, recipes, homework, advice unrelated to the above).
@@ -1011,6 +1012,10 @@ export class ClaudeAI implements AI {
       // The invoice is recorded all the same, with the name of the seller.
       return null;
     }
+  }
+
+  readDocument(...[file, ctx]: Parameters<AI['readDocument']>): ReturnType<AI['readDocument']> {
+    return readDocument(this.llm, this.models.fast, this.toPdf, file, ctx);
   }
 
   readStatement(...[file, ctx]: Parameters<AI['readStatement']>): ReturnType<AI['readStatement']> {

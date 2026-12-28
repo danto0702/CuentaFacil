@@ -14,6 +14,7 @@ import {
 import { allyStatusText, findAllyCode, levelUpText, NOT_ALLY_TEXT, referralText } from './ally.js';
 import { applyBank, type BankCandidate, bankAskText, bankQuestion, readBankMessage } from './bank.js';
 import { BRAND, SIGNATURE } from './brand.js';
+import { asksReading } from './daily.js';
 import type {
   Charge,
   Contract,
@@ -1176,6 +1177,35 @@ export class Orchestrator {
         text: waiting.text,
         fromVoice: waiting.fromVoice,
       });
+    }
+    // The file came first and CuentaFacil asked what it was: «hazme un resumen de ese documento» (ADR-095).
+    if (
+      msg.kind === 'text' &&
+      msg.text &&
+      turn.state.flow === 'support_type' &&
+      !turn.state.context.guide &&
+      asksReading(msg.text)
+    ) {
+      const id = turn.state.context.supportId as string;
+      const file = (await this.deps.store.listSupports(turn.user.id)).find((x) => x.id === id);
+      const memory = this.walletMemory(turn);
+      const hey = file
+        ? await this.hey.file({
+            memory,
+            userId: turn.user.id,
+            data: file.data,
+            mime: file.mime,
+            caption: msg.text,
+            filename: file.filename,
+            forOther: this.forOther(turn),
+          })
+        : null;
+      if (hey?.handled) {
+        this.reset(turn);
+        turn.state.context = { ...turn.state.context, wallet: memory };
+        turn.out.push(...hey.out);
+        return;
+      }
     }
     if (!turn.skipHey && (msg.kind === 'text' || /^(hey|wal|dai):/.test(msg.replyId ?? ''))) {
       const memory = this.walletMemory(turn);
