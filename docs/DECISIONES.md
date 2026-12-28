@@ -815,3 +815,12 @@
   - **Respaldo:** si la API rechaza un formato por tamaño, se pide el mismo JSON sin forzarlo y se valida en el código. La persona recibe su respuesta y queda una alerta.
   - **Prueba al arrancar:** el worker le pide a la IA real esos dos formatos en cada publicación (`ai.self_check` en los registros, menos de US$0,001).
 - **Consecuencias:** al ampliar un formato grande, revisar `ai.self_check` después de publicar.
+
+## ADR-098 — Hey Pascal solo mensual; CuentaFacil a pedido (2026-12-28)
+
+- **Contexto:** se compararon planes mensual, trimestral, semestral y anual. El dueño decidió: todos mensuales, excepto CuentaFacil.
+- **Decisión:**
+  - **Hey Pascal (Wallet y Daily): $19.900 al mes.** Ya no se ofrece «Pagar 1 año» (ADR-078). El botón de un mensaje viejo muestra la suscripción y no cobra. Nadie había pagado un año.
+  - **CuentaFacil sigue a pedido:** $50.000 por cuenta y $15.000 por configuración, sin paquetes.
+  - **Quien paga Hey Pascal no paga la configuración** de sus contratos. En la prueba gratis sí se cobra, como desde ADR-075: si no, bastaría activar 7 días gratis para no pagarla.
+- **Datos:** sin cambios; la base aún admite pagos de un año.

@@ -180,19 +180,18 @@ describe('Hey Pascal subscription payment (ADR-078)', () => {
     ]);
   });
 
-  it('paying the year after the trial adds a year and shows it active', async () => {
+  it('is only monthly (ADR-098): the old «Pagar 1 año» button opens no payment', async () => {
     const h = harness({ phone: NEW_PHONE, today: '2026-11-28' });
     h.store.data.hey = { enabled: true };
     await h.press('consent:yes');
     await h.press('hey:trial');
-    expect(show(await h.say('mi suscripción'))[0]).toContain('[Pagar 1 año]');
-    await h.press('hey:pay:year');
+    expect(show(await h.say('mi suscripción'))[0]).not.toContain('año');
+    expect(show(await h.press('hey:pay:year'))[0]).toContain('[Pagar 1 mes]');
+    expect(h.store.data.heyPayments ?? []).toHaveLength(0);
+    await h.press('hey:pay:month');
     const p = h.store.data.heyPayments![0]!;
-    expect(p.amount).toBe(199_000);
     expect(await h.store.settleHeyPayment(p.reference, 'wompi')).toBe(true);
-    expect(show(await h.say('mi suscripción'))[0]).toMatch(
-      /^✅ Tu suscripción a \*Hey Pascal\* está activa hasta el \d+ de \w+ de 2027/,
-    );
+    expect(show(await h.say('mi suscripción'))[0]).toMatch(/^✅ Tu suscripción a \*Hey Pascal\* está activa/);
   });
 });
 

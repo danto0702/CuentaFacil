@@ -46,7 +46,6 @@ const ONLY_WALLET = /\btopes?\b|\bpagos? fijos?\b|\bmis metas\b|\bmetas? de ahor
 const ROUTE_SURE = 0.6;
 
 const PAY_MONTH = { id: 'hey:pay:month', title: 'Pagar 1 mes' };
-const PAY_YEAR = { id: 'hey:pay:year', title: 'Pagar 1 año' };
 
 /** After an approved subscription payment (worker, Wompi event). */
 export function heyPaidText(product: 'month' | 'year' | 'recording_pack', endsAt: string | null): string {
@@ -535,7 +534,7 @@ export class HeyPascal {
         out: [
           heyButtons(
             `🎁 Tu prueba gratis de *Hey Pascal* va hasta el ${longDate(st.endsAt!)}. Al terminar no se cobra nada si no te suscribes.\n\n${this.includes()}`,
-            [PAY_MONTH, PAY_YEAR, menu],
+            [PAY_MONTH, menu],
           ),
         ],
       };
@@ -544,8 +543,8 @@ export class HeyPascal {
         handled: true,
         out: [
           heyButtons(
-            `Tu tiempo de *Hey Pascal* terminó. ${this.includes()}\n\nPara seguir, paga un mes o un año. No se renueva solo.`,
-            [PAY_MONTH, PAY_YEAR, menu],
+            `Tu tiempo de *Hey Pascal* terminó. ${this.includes()}\n\nPara seguir, paga un mes. No se renueva solo.`,
+            [PAY_MONTH, menu],
           ),
         ],
       };
@@ -560,12 +559,14 @@ export class HeyPascal {
     };
   }
 
-  /** «Pagar 1 mes» / «Pagar 1 año»: a pending payment and its Wompi link; the worker confirms it. */
+  /**
+   * «Pagar 1 mes»: a pending payment and its Wompi link; the worker confirms it. Only monthly (ADR-098): the
+   * «Pagar 1 año» button of old messages shows the subscription.
+   */
   private async pay(userId: string, product: string, phone: string): Promise<HeyResult> {
-    if (product !== 'month' && product !== 'year') return this.status(userId);
+    if (product !== 'month') return this.status(userId);
     const p = await this.deps.store.openHeyPayment(userId, product);
-    const what = product === 'year' ? '1 año' : '1 mes';
-    const intro = `💳 *Hey Pascal* por ${what}: *${formatCOP(p.amount)}*, IVA incluido. No se renueva solo.`;
+    const intro = `💳 *Hey Pascal* por 1 mes: *${formatCOP(p.amount)}*, IVA incluido. No se renueva solo.`;
     const url = this.deps.payments?.checkoutUrl(p, phone);
     if (!url)
       return {

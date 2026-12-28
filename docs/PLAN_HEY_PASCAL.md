@@ -396,7 +396,7 @@ Fijo adicional estimado: unos US$20–40 al mes (más réplicas del worker en Ra
 |---|---|--:|--:|
 | **Hey Pascal** (dueño) | Wallet + Daily, 180 min de grabación y 40 recordatorios exactos al mes | **$19.900/mes** | ≈ 36 % |
 | Minutos extra de grabación (dueño) | Paquete de 120 min | **$4.900** | ≈ 40 % |
-| Anual (propuesta) | 2 meses gratis | $199.000/año | — |
+| Anual | No se ofrece: solo mensual (dueño, ADR-098) | — | — |
 | **Equipo** (fase posterior) | Agenda compartida, por persona | por definir | por calcular |
 | **CuentaFacil** | Cobro por uso. Con Hey Pascal pagado, la configuración es gratis | $15.000 ($0 con Hey Pascal) / $50.000 | — |
 | **Incluido en Hey Pascal** | 10 firmas con Pascal Sign y 10 conversiones con PascalPDF al mes (§5) | — | — |
