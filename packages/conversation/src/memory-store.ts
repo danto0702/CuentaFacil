@@ -82,6 +82,8 @@ export interface MemoryData {
   delegations?: Delegation[];
   billing?: BillingSettings;
   hey?: HeySettings & { pilot?: string[] };
+  /** Documents read this month, by person. */
+  documentsRead?: Record<string, number>;
   wallet?: {
     accounts: (WalletAccount & { userId: string; opening?: number })[];
     debts?: (WalletDebt & { userId: string })[];
@@ -907,6 +909,12 @@ export class MemoryStore implements Store {
       [userId]: { trialEndsAt: new Date(Date.now() + 7 * 86_400_000).toISOString() },
     };
     return true;
+  }
+  async useDocumentQuota(userId: string): Promise<{ ok: boolean; quota: number; remaining: number }> {
+    const used = this.data.documentsRead?.[userId] ?? 0;
+    if (used >= 50) return { ok: false, quota: 50, remaining: 0 };
+    this.data.documentsRead = { ...this.data.documentsRead, [userId]: used + 1 };
+    return { ok: true, quota: 50, remaining: 49 - used };
   }
   async openHeyPayment(userId: string, product: HeyPayment['product']): Promise<HeyPayment> {
     const p: HeyPayment = {

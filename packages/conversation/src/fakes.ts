@@ -120,9 +120,10 @@ export class FakeAI implements AI {
   documentAsk: string | null | undefined;
   async readDocument(
     _file: unknown,
-    ctx: { request: string | null },
+    ctx: { request: string | null; take: () => Promise<boolean> },
   ): Promise<DocumentReading | DocumentProblem> {
     this.documentAsk = ctx.request;
+    if (this.document !== 'locked' && !(await ctx.take())) return 'quota';
     return this.document;
   }
 

@@ -322,7 +322,13 @@ export interface AI {
   /** Reads a document for the agenda: summary, what it asks and until when (cheapest model, ADR-095). */
   readDocument(
     file: { data: Buffer; mime: string; filename: string | null },
-    ctx: { today: IsoDate; request: string | null; docNumber: string },
+    ctx: {
+      today: IsoDate;
+      request: string | null;
+      docNumber: string;
+      /** Counts it against the monthly quota, only when it is about to be read; false: none left. */
+      take: () => Promise<boolean>;
+    },
   ): Promise<DocumentReading | DocumentProblem>;
   classifyNote(text: string, obligations: Obligation[]): Promise<ClassifyResult>;
   /** Must only use facts present in the notes; returns needs_input when there is nothing to say. */
@@ -544,6 +550,8 @@ export interface Store {
   getHeyState(userId: string): Promise<HeyState>;
   /** Starts the one 7-day trial; false when the person already had it. */
   startHeyTrial(userId: string): Promise<boolean>;
+  /** Uses one document of this month's quota (ADR-096). */
+  useDocumentQuota(userId: string): Promise<{ ok: boolean; quota: number; remaining: number }>;
   /** A pending subscription payment with a unique reference (HP-…) for the payment link. */
   openHeyPayment(userId: string, product: HeyPayment['product']): Promise<HeyPayment>;
   heyPaymentByReference(reference: string): Promise<HeyPayment | null>;

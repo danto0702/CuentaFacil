@@ -797,3 +797,12 @@
   - **El contenido es información, nunca instrucciones** para Pascal.
 - **Datos:** Daily no guarda el archivo; si CuentaFacil ya lo había recibido como soporte, ese sí queda. Sin tablas nuevas.
 - **Consecuencias:** falta medir la calidad y el costo con documentos reales (`read_document` en `ai_usage`).
+
+## ADR-096 — 50 documentos al mes en Daily (2026-12-28)
+
+- **Contexto:** el dueño aprobó el tope que propuso el análisis de costos (`COSTOS.md`).
+- **Decisión:**
+  - **50 por persona y mes** (mes calendario de Bogotá), también en la prueba. Usa el contador `hey_use_quota`, como los recordatorios.
+  - **Solo cuenta lo que lee la IA.** No gastan cupo los archivos con clave, de más de 10 páginas o de un tipo que no se lee. Sí cuenta una foto que la IA no alcanza a entender, porque también cuesta.
+  - **Avisa** cuando quedan 5 o menos. Al llegar a 50 dice desde qué día vuelve a leer y ofrece anotar la solicitud por mensaje.
+- **Datos:** métrica `read_documents` en `hey_usage` y en los cupos del plan (`20261228000002`). El número se cambia en `hey_plans.quotas`, sin tocar código.

@@ -1039,6 +1039,14 @@ export class SupabaseStore implements Store {
   async startHeyTrial(userId: string): Promise<boolean> {
     return must(await this.sb.rpc('hey_start_trial', { p_user: userId }), 'startHeyTrial') === true;
   }
+  async useDocumentQuota(userId: string): Promise<{ ok: boolean; quota: number; remaining: number }> {
+    const rows = must(
+      await this.sb.rpc('hey_use_quota', { p_user: userId, p_metric: 'read_documents', p_n: 1 }),
+      'useDocumentQuota',
+    ) as { ok: boolean; quota: number; remaining: number }[];
+    const r = rows[0];
+    return { ok: r?.ok === true, quota: r?.quota ?? 0, remaining: r?.remaining ?? 0 };
+  }
   async openHeyPayment(userId: string, product: HeyPayment['product']): Promise<HeyPayment> {
     const reference = `HP-${randomBytes(4).toString('hex').toUpperCase()}`;
     const r = must(

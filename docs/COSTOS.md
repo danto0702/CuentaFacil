@@ -70,7 +70,7 @@ El costo que más pesa es el **soporte**: con la hora a COP 20.000 (supuesto), 1
 
 1. **CuentaFacil: mantener $50.000 por cuenta y $15.000 por configuración.** El costo no obliga a cambiar; el precio lo define lo que el contratista ahorra.
 2. **Hey Pascal: mantener $19.900 al mes y $199.000 al año.** No bajar de $14.900: a $9.900 se pierde plata con quien más lo usa.
-3. **Leer documentos: incluirlo, con 50 al mes.** Cuesta máximo unos COP 700 por persona. El límite de 10 páginas ya está; el de 50 al mes todavía no.
+3. **Leer documentos: incluirlo, con 50 al mes.** Cuesta máximo unos COP 700 por persona. Los dos límites, 10 páginas y 50 al mes, están programados (ADR-095 y ADR-096).
 4. **Configuración gratis para quien pague Hey Pascal:** se sostiene; cuesta COP 840.
 5. **Revisar el precio con 20 a 30 personas pagando,** con el uso real y el tiempo de soporte.
 

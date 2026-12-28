@@ -131,6 +131,7 @@ export async function readDocument(
       };
     }
   }
+  if (!(await ctx.take())) return 'quota';
   const r = await llm.structured({
     purpose: 'read_document',
     model,

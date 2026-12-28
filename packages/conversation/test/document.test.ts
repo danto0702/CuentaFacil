@@ -96,6 +96,25 @@ describe('Daily reads documents (ADR-095)', () => {
     expect(JSON.stringify(show(await send(ASK)))).toContain('tiene clave');
   });
 
+  it('50 a month: warns near the end, then stops; a locked file does not count', async () => {
+    const { h, ai, items, send } = await start();
+    const user = (await h.store.getUserByPhone(PHONE))!;
+    const read = () => h.store.data.documentsRead![user.id];
+    h.store.data.documentsRead = { [user.id]: 48 };
+    ai.document = 'locked';
+    await send(ASK);
+    expect(read()).toBe(48);
+    ai.document = reading();
+    expect(JSON.stringify(show(await send(ASK)))).toContain('Te queda 1 documento');
+    expect(JSON.stringify(show(await send(ASK)))).toContain('último documento');
+    const n = items().length;
+    const out = JSON.stringify(show(await send(ASK)));
+    expect(out).toContain('50 documentos');
+    expect(out).toContain('viernes 1 de enero');
+    expect(items()).toHaveLength(n);
+    expect(read()).toBe(50);
+  });
+
   it('does not take what is about the account or money', () => {
     expect(asksReading(ASK)).toBe(true);
     expect(asksReading('Léeme este oficio')).toBe(true);

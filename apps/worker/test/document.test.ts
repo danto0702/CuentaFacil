@@ -67,7 +67,7 @@ describe('document reading', () => {
   });
   it('reads up to 10 pages, and longer ones cost nothing', async () => {
     const structured = vi.fn().mockResolvedValue(raw);
-    const ctx = { today: '2026-12-28', request: null, docNumber: '1' };
+    const ctx = { today: '2026-12-28', request: null, docNumber: '1', take: async () => true };
     const read = (n: number) =>
       readDocument(
         { structured } as never,
@@ -78,13 +78,16 @@ describe('document reading', () => {
       );
     expect(await read(10)).toMatchObject({ title: 'Oficio 1' });
     expect(structured.mock.calls[0]![0].content[0].text).toContain('Pagina 10');
+    ctx.take = vi.fn().mockResolvedValue(false);
     expect(await read(11)).toBe('too_long');
+    expect(ctx.take).not.toHaveBeenCalled();
+    expect(await read(1)).toBe('quota');
     expect(structured).toHaveBeenCalledTimes(1);
   });
   it('a photo goes as an image to the fast model; other files are refused without cost', async () => {
     const structured = vi.fn().mockResolvedValue(raw);
     const llm = { structured } as never;
-    const ctx = { today: '2026-12-28', request: null, docNumber: '1' };
+    const ctx = { today: '2026-12-28', request: null, docNumber: '1', take: async () => true };
     await readDocument(
       llm,
       'fast',

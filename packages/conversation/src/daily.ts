@@ -185,12 +185,15 @@ const SAVE_IT =
 /** Minutes between «revisa este documento» and the document. */
 const ASK_MINUTES = 15;
 
+/** «YYYY-MM» of the month after a day. */
+const addMonth = (d: IsoDate): string => addDays(`${d.slice(0, 7)}-28`, 4).slice(0, 7);
+
 export class DailySkill {
   constructor(private readonly deps: Pick<Deps, 'store' | 'ai' | 'clock' | 'newId' | 'warn'>) {}
 
   intro(): Outgoing {
     return txt(
-      `📅 *Pascal Daily*: cuéntame lo que tienes que hacer, por texto o nota de voz, y yo te lo recuerdo.\n\nPor ejemplo:\n• «Reunión con Ana el lunes a las 3 en el café»\n• «Recuérdame llamar al banco mañana a las 9»\n• «Agrega huevos y pan a la lista de mercado»\n• «Tomar la pastilla todos los días a las 8 de la noche»\n\n📄 También leo documentos: envíame un oficio, un informe o una carta (PDF, Word o foto, hasta 10 páginas) y escribe «hazme un resumen y pon en pendientes lo que piden».\n\nPara ver lo que tienes: «mi agenda», «¿qué tengo mañana?» o «mis tareas». Cada mañana te envío lo del día.\n\nTu tablero: https://daily.pascalia.lat`,
+      `📅 *Pascal Daily*: cuéntame lo que tienes que hacer, por texto o nota de voz, y yo te lo recuerdo.\n\nPor ejemplo:\n• «Reunión con Ana el lunes a las 3 en el café»\n• «Recuérdame llamar al banco mañana a las 9»\n• «Agrega huevos y pan a la lista de mercado»\n• «Tomar la pastilla todos los días a las 8 de la noche»\n\n📄 También leo documentos: envíame un oficio, un informe o una carta (PDF, Word o foto, hasta 10 páginas; 50 al mes) y escribe «hazme un resumen y pon en pendientes lo que piden».\n\nPara ver lo que tienes: «mi agenda», «¿qué tengo mañana?» o «mis tareas». Cada mañana te envío lo del día.\n\nTu tablero: https://daily.pascalia.lat`,
     );
   }
 
@@ -225,14 +228,20 @@ export class DailySkill {
     const { ai, store, clock } = this.deps;
     const today = clock.today();
     const user = await store.getUser(userId);
+    let left = { quota: 0, remaining: 0 };
+    const take = async () => {
+      const q = await store.useDocumentQuota(userId);
+      left = q;
+      return q.ok;
+    };
     let r: Awaited<ReturnType<typeof ai.readDocument>>;
     try {
-      r = await ai.readDocument(file, { today, request, docNumber: user.docNumber });
+      r = await ai.readDocument(file, { today, request, docNumber: user.docNumber, take });
     } catch (e) {
       this.deps.warn?.('daily.document_failed', { userId, error: String(e) });
       return [txt('😕 No pude leer ese documento. Envíamelo de nuevo en unos minutos.')];
     }
-    if (r === 'unreadable' && !request) return null;
+    if ((r === 'unreadable' || r === 'quota') && !request) return null;
     delete mem.doc;
     if (typeof r === 'string')
       return [
@@ -246,6 +255,7 @@ export class DailySkill {
               '📄 Ese tipo de archivo no lo puedo leer todavía. Envíamelo en PDF, en Word (.docx) o en una foto.',
             unreadable:
               '🔎 No alcancé a leer lo que dice. Envíame una foto más clara, con toda la hoja a la vista.',
+            quota: `📄 Ya leí los *${left.quota} documentos* que incluye tu plan este mes. Vuelvo a leer desde el *${dayText(`${addMonth(today)}-01`, today)}*. Mientras tanto, dime la solicitud y la fecha límite, y la anoto en tus pendientes.`,
           }[r],
         ),
       ];
@@ -258,6 +268,12 @@ export class DailySkill {
         ? `📌 *Lo que piden*\n${lines.join('\n')}`
         : 'No encontré que te pidan algo ni una fecha límite.',
     );
+    if (left.remaining <= 5)
+      parts.push(
+        left.remaining
+          ? `_Te ${left.remaining === 1 ? 'queda 1 documento' : `quedan ${left.remaining} documentos`} por leer este mes._`
+          : '_Este fue el último documento de este mes._',
+      );
     const out: Outgoing[] = [txt(parts.join('\n\n').slice(0, 4000))];
     if (!items.length) return out;
     mem.at = clock.now().toISOString();

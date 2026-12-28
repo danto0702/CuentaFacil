@@ -538,7 +538,7 @@ export interface DocumentReading {
   /** The person asked to write the requests down. */
   save: boolean;
 }
-export type DocumentProblem = 'locked' | 'too_long' | 'unsupported' | 'unreadable';
+export type DocumentProblem = 'locked' | 'too_long' | 'unsupported' | 'unreadable' | 'quota';
 
 /** What a Daily message asks. `target` holds numbers (from 1) of the known items. */
 export interface AgendaExtraction {
