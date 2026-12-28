@@ -6,15 +6,15 @@ import { Submit } from '../wallet/ui';
 import { saveItem } from './actions';
 
 const TABS = [
-  ['/', 'Hoy', 'sun'],
-  ['/agenda', 'Agenda', 'calendar'],
-  ['/nuevo', 'Anotar', 'plus'],
-  ['/tareas', 'Tareas', 'tasks'],
-  ['/hechas', 'Hechas', 'check'],
+  ['/daily', 'Hoy', 'sun'],
+  ['/daily/agenda', 'Agenda', 'calendar'],
+  ['/daily/nuevo', 'Anotar', 'plus'],
+  ['/daily/tareas', 'Tareas', 'tasks'],
+  ['/daily/hechas', 'Hechas', 'check'],
 ] as const;
 
 export function Tabs() {
-  const path = (usePathname() ?? '/').replace(/^\/daily(?=\/|$)/, '') || '/';
+  const path = `/daily${(usePathname() ?? '').replace(/^\/daily(?=\/|$)/, '')}`.replace(/\/$/, '');
   return (
     <nav className="wl-tabs" aria-label="Secciones">
       {TABS.map(([href, label, icon]) => (

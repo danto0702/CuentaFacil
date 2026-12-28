@@ -18,14 +18,14 @@ export default async function ItemPage({
   params: Promise<{ id: string }>;
   searchParams: Search;
 }) {
-  const w = await heySession();
+  const w = await heySession('/daily');
   if (w.status === 'none') return null;
   const today = todayBogota();
   const [i, items] = await Promise.all([getItem(w, (await params).id), listOpen(w, today)]);
   if (!i)
     return (
       <Empty title="Eso ya no está en tu agenda">
-        <a href="/">Volver a hoy</a>
+        <a href="/daily">Volver a hoy</a>
       </Empty>
     );
   const said = one((await searchParams).dia) ?? '';
@@ -39,7 +39,7 @@ export default async function ItemPage({
       <input type="hidden" name="id" value={i.id} />
       <input type="hidden" name="to" value={to} />
       <input type="hidden" name="day" value={oneDay && day ? day : ''} />
-      <input type="hidden" name="back" value={i.onDate ? '/' : '/tareas'} />
+      <input type="hidden" name="back" value={i.onDate ? '/daily' : '/daily/tareas'} />
       <Submit className={`wl-btn ${look}`}>{label}</Submit>
     </form>
   );

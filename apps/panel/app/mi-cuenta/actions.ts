@@ -55,14 +55,17 @@ const extOf = (f: File) =>
 // ---------------------------------------------------------------------------
 // Account
 // ---------------------------------------------------------------------------
+/** Sites that hang from a path instead of their own host. */
+const siteOf = (form: FormData) => (s(form, 'site') === '/daily' ? '/daily' : '');
+
 export async function signIn(form: FormData): Promise<void> {
   const sb = await supabaseServer();
   const { error } = await sb.auth.signInWithPassword({
     email: s(form, 'email'),
     password: s(form, 'password'),
   });
-  if (error) go('/ingresar', 'Correo o contraseña incorrectos.', 'error');
-  go('/');
+  if (error) go(`${siteOf(form)}/ingresar`, 'Correo o contraseña incorrectos.', 'error');
+  go(siteOf(form) || '/');
 }
 
 export async function signUp(form: FormData): Promise<void> {
@@ -97,12 +100,12 @@ export async function signUp(form: FormData): Promise<void> {
   go('/vincular');
 }
 
-export async function signOut(): Promise<void> {
+export async function signOut(form: FormData): Promise<void> {
   const sb = await supabaseServer();
   await sb.rpc('portal_set_acting', { p_person: null });
   await sb.auth.signOut();
   (await cookies()).delete(ACTING_COOKIE);
-  go('/ingresar');
+  go(`${siteOf(form)}/ingresar`);
 }
 
 /** «Olvidé mi contraseña»: Pascal sends the link by WhatsApp to the linked number. */

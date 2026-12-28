@@ -8,7 +8,7 @@ import { closeItem, reopenItem } from './actions';
 
 export function Brand() {
   return (
-    <a className="wl-brand" href="/">
+    <a className="wl-brand" href="/daily">
       <Icon name="calendar" size={24} />
       <span>
         Pascal <b>Daily</b>
@@ -33,7 +33,7 @@ export function Legal() {
 }
 
 /** Result of the last action; after finishing or removing something, the way back. */
-export async function Flash({ search, back = '/' }: { search: Search; back?: string }) {
+export async function Flash({ search, back = '/daily' }: { search: Search; back?: string }) {
   const sp = await search;
   const error = one(sp.error);
   const ok = one(sp.ok);
@@ -112,7 +112,7 @@ export function Item({
           <Icon name={i.kind === 'task' ? 'tasks' : i.atTime ? 'clock' : 'calendar'} size={20} />
         </span>
       )}
-      <a href={`/anotado/${i.id}${i.repeat && day ? `?dia=${day}` : ''}`}>
+      <a href={`/daily/anotado/${i.id}${i.repeat && day ? `?dia=${day}` : ''}`}>
         <strong>{i.title}</strong>
         {detail && <small>{upper(detail)}</small>}
       </a>

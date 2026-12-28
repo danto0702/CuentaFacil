@@ -9,7 +9,8 @@ const SITES: Record<string, string> = {
   [process.env.PORTAL_HOST ?? 'cuenta.pascalia.lat']: '/mi-cuenta',
   // Pascal Wallet dashboard (app/wallet, ADR-080).
   [process.env.WALLET_HOST ?? 'wallet.pascalia.lat']: '/wallet',
-  // Pascal Daily dashboard (app/daily, ADR-094).
+  // Pascal Daily dashboard (app/daily, ADR-094). Served at wallet.pascalia.lat/daily, where daily.pascalia.lat
+  // forwards: the hosting plan allows two custom domains per service.
   [process.env.DAILY_HOST ?? 'daily.pascalia.lat']: '/daily',
 };
 
@@ -18,7 +19,8 @@ export function proxy(req: NextRequest) {
   const base = host && Object.hasOwn(SITES, host) ? SITES[host] : undefined;
   if (!base) return NextResponse.next();
   const { pathname } = req.nextUrl;
-  if (pathname === base || pathname.startsWith(`${base}/`)) return NextResponse.next();
+  const own = base === '/wallet' ? [base, '/daily'] : [base];
+  if (own.some((b) => pathname === b || pathname.startsWith(`${b}/`))) return NextResponse.next();
   const url = req.nextUrl.clone();
   url.pathname = pathname === '/' ? base : `${base}${pathname}`;
   return NextResponse.rewrite(url);

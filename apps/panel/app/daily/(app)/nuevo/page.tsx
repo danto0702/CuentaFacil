@@ -8,7 +8,7 @@ import { ItemForm } from '../../ui';
 export const metadata = { title: 'Anotar' };
 
 export default async function NewPage({ searchParams }: { searchParams: Search }) {
-  const w = await heySession();
+  const w = await heySession('/daily');
   if (w.status === 'none') return null;
   const day = one((await searchParams).d) ?? '';
   const items = await listOpen(w, todayBogota());

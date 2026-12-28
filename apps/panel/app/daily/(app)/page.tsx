@@ -11,7 +11,7 @@ import { Flash, Item, upper } from '../parts';
 export const metadata = { title: 'Hoy' };
 
 export default async function TodayPage({ searchParams }: { searchParams: Search }) {
-  const w = await heySession();
+  const w = await heySession('/daily');
   if (w.status === 'none') return null;
   const today = todayBogota();
   const items = await listOpen(w, today);
@@ -47,7 +47,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Search
                 key={i.id}
                 i={i}
                 day={i.onDate}
-                back="/"
+                back="/daily"
                 when={dayText(i.onDate!, today)}
                 canWrite={w.canWrite}
               >
@@ -69,7 +69,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Search
         {now.length ? (
           <ul className="dl-list">
             {now.map((i) => (
-              <Item key={i.id} i={i} day={today} back="/" canWrite={w.canWrite} />
+              <Item key={i.id} i={i} day={today} back="/daily" canWrite={w.canWrite} />
             ))}
           </ul>
         ) : (
@@ -83,14 +83,16 @@ export default async function TodayPage({ searchParams }: { searchParams: Search
           <h2>{upper(dayText(d, today))}</h2>
           <ul className="dl-list">
             {list.map((i) => (
-              <Item key={i.id} i={i} day={d} back="/" canWrite={w.canWrite} />
+              <Item key={i.id} i={i} day={d} back="/daily" canWrite={w.canWrite} />
             ))}
           </ul>
         </section>
       ))}
       {undated > 0 && (
         <p>
-          <a href="/tareas">{undated === 1 ? 'Ver 1 tarea sin fecha' : `Ver ${undated} tareas sin fecha`}</a>
+          <a href="/daily/tareas">
+            {undated === 1 ? 'Ver 1 tarea sin fecha' : `Ver ${undated} tareas sin fecha`}
+          </a>
         </p>
       )}
     </div>

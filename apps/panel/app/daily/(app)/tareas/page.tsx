@@ -13,7 +13,7 @@ function Add({ list }: { list: string | null }) {
   const label = list ? `Agregar a ${list}` : 'Agregar una tarea';
   return (
     <form action={quickAdd} className="dl-quick">
-      <input type="hidden" name="back" value="/tareas" />
+      <input type="hidden" name="back" value="/daily/tareas" />
       {list && <input type="hidden" name="list" value={list} />}
       <input
         name="title"
@@ -29,7 +29,7 @@ function Add({ list }: { list: string | null }) {
 }
 
 export default async function TasksPage({ searchParams }: { searchParams: Search }) {
-  const w = await heySession();
+  const w = await heySession('/daily');
   if (w.status === 'none') return null;
   const today = todayBogota();
   const tasks = (await listOpen(w, today))
@@ -49,7 +49,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Search
           key={i.id}
           i={i}
           day={d}
-          back="/tareas"
+          back="/daily/tareas"
           when={d && dayText(d, today)}
           canWrite={w.canWrite}
           hideList
@@ -61,7 +61,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Search
   return (
     <div className="wl-column">
       <h1>Tareas y listas</h1>
-      <Flash search={searchParams} back="/tareas" />
+      <Flash search={searchParams} back="/daily/tareas" />
       <section className="dl-day">
         {lists.length > 0 && <h2>Tareas</h2>}
         {w.canWrite && <Add list={null} />}

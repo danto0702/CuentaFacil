@@ -15,7 +15,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Searc
   let unlinked = false;
   if (data.user) {
     const { data: people } = await sb.rpc('portal_people');
-    if (((people ?? []) as { is_self: boolean }[]).some((p) => p.is_self)) redirect('/');
+    if (((people ?? []) as { is_self: boolean }[]).some((p) => p.is_self)) redirect('/daily');
     unlinked = true;
   }
   return (
@@ -32,6 +32,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Searc
             Unir mi WhatsApp
           </a>
           <form action={signOut}>
+            <input type="hidden" name="site" value="/daily" />
             <button type="submit" className="wl-link">
               Usar otra cuenta
             </button>
@@ -45,6 +46,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Searc
             cuenta de CuentaFacil.
           </p>
           <form action={signIn} className="wl-form">
+            <input type="hidden" name="site" value="/daily" />
             <label>
               Correo
               <input type="email" name="email" autoComplete="email" required />

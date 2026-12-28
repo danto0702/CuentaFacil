@@ -12,7 +12,7 @@ const day = (iso: string) =>
   );
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  const w = await heySession();
+  const w = await heySession('/daily');
   return (
     <>
       <a className="wl-skip" href="#contenido">
@@ -23,11 +23,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         {w.status !== 'none' && <Tabs />}
         <div className="wl-tools">
           {w.status !== 'none' && (
-            <a href="/ajustes" aria-label="Ajustes">
+            <a href="/daily/ajustes" aria-label="Ajustes">
               <Icon name="settings" />
             </a>
           )}
           <form action={signOut}>
+            <input type="hidden" name="site" value="/daily" />
             <button type="submit" className="wl-link">
               Salir
             </button>

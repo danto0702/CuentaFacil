@@ -10,7 +10,7 @@ import { type HeySession, heySession } from '@/lib/hey';
 import { todayBogota } from '@/lib/portal';
 import { parsePrefs, WALLET_PREFS_COOKIE } from '@/lib/wallet-prefs';
 
-/** Daily dashboard actions (ADR-094). Paths are those of daily.pascalia.lat (proxy.ts adds /daily). */
+/** Daily dashboard actions (ADR-094). Paths carry /daily, so the site works under any host (proxy.ts). */
 const s = (form: FormData, k: string) => String(form.get(k) ?? '').trim();
 
 function go(path: string, msg?: string, kind: 'ok' | 'error' = 'ok', extra = ''): never {
@@ -20,13 +20,13 @@ function go(path: string, msg?: string, kind: 'ok' | 'error' = 'ok', extra = '')
 /** Page the button was on: only paths of this site. */
 const back = (form: FormData) => {
   const p = s(form, 'back');
-  return /^\/(?!\/)[\w/?=&%.-]*$/.test(p) ? p : '/';
+  return /^\/(?!\/)[\w/?=&%.-]*$/.test(p) ? p : '/daily';
 };
 
 async function writer(): Promise<HeySession> {
-  const w = await heySession();
+  const w = await heySession('/daily');
   if (!w.canWrite)
-    go('/', 'Tu tiempo de Hey Pascal terminó: puedes ver tu agenda, pero no cambiarla.', 'error');
+    go('/daily', 'Tu tiempo de Hey Pascal terminó: puedes ver tu agenda, pero no cambiarla.', 'error');
   return w;
 }
 
@@ -83,8 +83,8 @@ export async function saveItem(form: FormData): Promise<void> {
   const w = await writer();
   const id = s(form, 'id');
   const old = id ? await getItem(w, id) : null;
-  if (id && !old) go('/', 'Eso ya no está en tu agenda.', 'error');
-  const path = old ? `/anotado/${old.id}` : '/nuevo';
+  if (id && !old) go('/daily', 'Eso ya no está en tu agenda.', 'error');
+  const path = old ? `/daily/anotado/${old.id}` : '/daily/nuevo';
   const kind = s(form, 'kind') === 'event' ? 'event' : 'task';
   const title = clean(s(form, 'title'), 200);
   if (!title) go(path, 'Escribe qué tienes que hacer.', 'error');
@@ -129,7 +129,7 @@ export async function saveItem(form: FormData): Promise<void> {
   const missed = !same && item.atTime && item.remindBefore !== null && !item.remindAt;
   const said = old ? 'Guardé el cambio.' : `Anoté «${title}».`;
   go(
-    onDate ? `/agenda?d=${onDate < todayBogota() && repeat ? todayBogota() : onDate}` : '/tareas',
+    onDate ? `/daily/agenda?d=${onDate < todayBogota() && repeat ? todayBogota() : onDate}` : '/daily/tareas',
     missed ? `${said} La hora del aviso ya pasó, así que no te aviso.` : said,
   );
 }
@@ -218,9 +218,9 @@ export async function saveSummary(form: FormData): Promise<void> {
   const { error } = await w.sb
     .from('daily_settings')
     .upsert({ user_id: w.me, summary: form.get('summary') === 'on' });
-  if (error) go('/ajustes', 'No pude guardar el cambio. Intenta de nuevo.', 'error');
+  if (error) go('/daily/ajustes', 'No pude guardar el cambio. Intenta de nuevo.', 'error');
   revalidatePath('/daily', 'layout');
-  go('/ajustes', 'Guardé el cambio.');
+  go('/daily/ajustes', 'Guardé el cambio.');
 }
 
 /** Same look options as Wallet, kept on the device. */
@@ -242,5 +242,5 @@ export async function saveLook(form: FormData): Promise<void> {
     maxAge: 60 * 60 * 24 * 365,
   });
   revalidatePath('/daily', 'layout');
-  go('/ajustes', 'Guardé cómo quieres ver tu Daily.');
+  go('/daily/ajustes', 'Guardé cómo quieres ver tu Daily.');
 }

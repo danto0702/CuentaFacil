@@ -778,7 +778,7 @@
 
 - **Contexto:** el dueño pidió seguir con el tablero de Daily, después del de Wallet.
 - **Decisión:**
-  - **En el mismo panel**, por dominio: `daily.pascalia.lat` abre `/daily`, como Wallet. Misma cuenta, mismo código de ingreso y mismos ajustes de apariencia.
+  - **En el mismo panel**, en `wallet.pascalia.lat/daily`; `daily.pascalia.lat` lleva allí con una redirección de Porkbun. El plan Hobby de Railway solo permite 2 dominios propios por servicio, y ya están `cuenta` y `wallet`. Se comparte la sesión con Wallet. Si se cambia de plan, basta con agregar el dominio en Railway: el código ya lo atiende.
   - **Hoy, Agenda, Anotar, Tareas y Hechas.** Se crea, cambia, termina y reabre; lo que se termina o se quita se puede deshacer.
   - **Lo que se repite** se cambia completo, o se quita solo un día.
 - **Datos:** sin tablas nuevas; cada persona ve lo suyo por RLS.

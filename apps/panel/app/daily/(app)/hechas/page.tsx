@@ -11,7 +11,7 @@ import { Flash } from '../../parts';
 export const metadata = { title: 'Hechas' };
 
 export default async function DonePage({ searchParams }: { searchParams: Search }) {
-  const w = await heySession();
+  const w = await heySession('/daily');
   if (w.status === 'none') return null;
   const today = todayBogota();
   const all = await listClosed(w);
@@ -22,7 +22,7 @@ export default async function DonePage({ searchParams }: { searchParams: Search 
   return (
     <div className="wl-column">
       <h1>Lo que ya hiciste</h1>
-      <Flash search={searchParams} back="/hechas" />
+      <Flash search={searchParams} back="/daily/hechas" />
       {!all.length && (
         <Empty title="Todavía no hay nada aquí">
           Cuando marques una tarea como hecha, queda guardada en esta página.
@@ -55,7 +55,7 @@ export default async function DonePage({ searchParams }: { searchParams: Search 
                     {w.canWrite && (
                       <form action={reopenItem}>
                         <input type="hidden" name="id" value={i.id} />
-                        <input type="hidden" name="back" value="/hechas" />
+                        <input type="hidden" name="back" value="/daily/hechas" />
                         <Submit className="wl-link" pending="Guardando…" label={`Dejar pendiente ${i.title}`}>
                           Dejar pendiente
                         </Submit>

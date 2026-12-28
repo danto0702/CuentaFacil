@@ -10,7 +10,7 @@ import { Flash } from '../../parts';
 export const metadata = { title: 'Ajustes' };
 
 export default async function SettingsPage({ searchParams }: { searchParams: Search }) {
-  const w = await heySession();
+  const w = await heySession('/daily');
   if (w.status === 'none') return null;
   const summary = await morningSummary(w);
   const p = parsePrefs((await cookies()).get(WALLET_PREFS_COOKIE)?.value);

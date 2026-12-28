@@ -15,7 +15,7 @@ const shift = (month: string, by: number) => {
 };
 
 export default async function AgendaPage({ searchParams }: { searchParams: Search }) {
-  const w = await heySession();
+  const w = await heySession('/daily');
   if (w.status === 'none') return null;
   const sp = await searchParams;
   const today = todayBogota();
@@ -29,9 +29,9 @@ export default async function AgendaPage({ searchParams }: { searchParams: Searc
   const name = upper(dayText(day, today));
   const step = (by: number) => {
     const m = shift(month, by);
-    return `/agenda?d=${m === today.slice(0, 7) ? today : `${m}-01`}`;
+    return `/daily/agenda?d=${m === today.slice(0, 7) ? today : `${m}-01`}`;
   };
-  const back = `/agenda?d=${day}`;
+  const back = `/daily/agenda?d=${day}`;
   return (
     <>
       <h1 className="wl-sr">Agenda</h1>
@@ -67,7 +67,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Searc
                     return (
                       <td key={d}>
                         <a
-                          href={`/agenda?d=${d}`}
+                          href={`/daily/agenda?d=${d}`}
                           className={`${d.startsWith(month) ? '' : 'out'} ${d === today ? 'today' : ''}`}
                           aria-current={d === day ? 'date' : undefined}
                           aria-label={`${dayText(d, today)}${n ? `, ${n === 1 ? '1 cosa anotada' : `${n} cosas anotadas`}` : ''}`}
@@ -101,7 +101,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Searc
           )}
           {w.canWrite && (
             <p>
-              <a href={`/nuevo?d=${day}`}>Anotar algo para este día</a>
+              <a href={`/daily/nuevo?d=${day}`}>Anotar algo para este día</a>
             </p>
           )}
         </section>
