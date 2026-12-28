@@ -1,0 +1,178 @@
+/* Pascal Daily (daily.pascalia.lat, ADR-094): the look of Wallet (wallet.css) plus what an agenda needs. */
+.dl-list {
+  border-top: 1px solid var(--line);
+}
+.dl-item {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 52px;
+  padding: calc(var(--row) - 7px) 0;
+  border-bottom: 1px solid var(--line);
+}
+.dl-item > .ico {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--soft);
+}
+.wl .dl-item > a {
+  display: grid;
+  align-content: center;
+  min-height: 44px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.wl .dl-item > a:hover strong {
+  text-decoration: underline;
+}
+.dl-item strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.dl-item small {
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+.dl-check {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: transparent;
+  cursor: pointer;
+}
+.dl-check svg {
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  padding: 2px;
+  border: 2px solid var(--field);
+  border-radius: 50%;
+}
+.dl-check:hover svg,
+.dl-check:focus-visible svg {
+  color: var(--acc-ink);
+  border-color: var(--acc-ink);
+}
+.dl-check:disabled svg {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: var(--on-acc);
+}
+.dl-day {
+  display: grid;
+  gap: 6px;
+}
+.dl-quick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.dl-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.dl-two label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.dl-every {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.wl .dl-every input {
+  width: 88px;
+}
+.dl-week {
+  gap: 6px;
+}
+.dl-week label > span {
+  min-width: 44px;
+  padding: 0 8px;
+  justify-content: center;
+}
+.dl-week legend::first-letter {
+  text-transform: uppercase;
+}
+.dl-month {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.wl .dl-month th {
+  text-align: center;
+  padding: 6px 0;
+  color: var(--soft);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.dl-month td {
+  padding: 1px;
+}
+.wl .dl-month a {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  min-height: 48px;
+  border-radius: 10px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.wl .dl-month a:hover {
+  background: var(--sunk);
+}
+.wl .dl-month a.out {
+  color: var(--soft);
+  font-weight: 500;
+}
+.wl .dl-month a.today {
+  box-shadow: inset 0 0 0 2px var(--acc-ink);
+}
+.wl .dl-month a[aria-current] {
+  background: var(--ink);
+  color: var(--bg);
+}
+.dl-dots {
+  display: flex;
+  gap: 3px;
+  height: 6px;
+}
+.dl-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--acc-ink);
+}
+.dl-month a[aria-current] .dl-dots i {
+  background: var(--acc);
+}
+.dl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (min-width: 860px) {
+  .dl-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 48px;
+  }
+}
+@media (max-width: 859px) {
+  .dl-split {
+    display: grid;
+    gap: 24px;
+  }
+}

@@ -9,6 +9,8 @@ const SITES: Record<string, string> = {
   [process.env.PORTAL_HOST ?? 'cuenta.pascalia.lat']: '/mi-cuenta',
   // Pascal Wallet dashboard (app/wallet, ADR-080).
   [process.env.WALLET_HOST ?? 'wallet.pascalia.lat']: '/wallet',
+  // Pascal Daily dashboard (app/daily, ADR-094).
+  [process.env.DAILY_HOST ?? 'daily.pascalia.lat']: '/daily',
 };
 
 export function proxy(req: NextRequest) {

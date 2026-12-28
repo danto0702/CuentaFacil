@@ -8,11 +8,9 @@ import {
   shiftPeriod,
 } from '@cuentasbot/shared';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
 import { cache } from 'react';
+import { type HeySession, heySession, type Sb } from './hey';
 import { todayBogota } from './portal';
-import { supabaseServer } from './supabase';
-import { adminAuthConfigured, supabaseAdmin } from './supabase-admin';
 import { parsePrefs, WALLET_PREFS_COOKIE, type WalletPrefs } from './wallet-prefs';
 
 /**
@@ -20,16 +18,9 @@ import { parsePrefs, WALLET_PREFS_COOKIE, type WalletPrefs } from './wallet-pref
  * web account, never for someone a gestor works for. RLS allows only their rows, and every query filters by
  * their id as well, because a web account that is also superadmin can see all rows (ADR-067).
  */
-export type Sb = Awaited<ReturnType<typeof supabaseServer>>;
+export type { Sb };
 
-export interface WalletSession {
-  sb: Sb;
-  me: string;
-  name: string;
-  /** trial or active: can write. expired: can still see their data. */
-  status: 'trial' | 'active' | 'expired' | 'none';
-  endsAt: string | null;
-  canWrite: boolean;
+export interface WalletSession extends HeySession {
   prefs: WalletPrefs;
   /** Day the person's month starts, also used by Pascal in the chat (ADR-081). */
   startDay: number;
@@ -38,39 +29,20 @@ export interface WalletSession {
 
 /** The signed-in person, or a redirect to sign in (or to link their WhatsApp in the CuentaFacil portal). */
 export const walletSession = cache(async (): Promise<WalletSession> => {
-  const sb = await supabaseServer();
-  const { data } = await sb.auth.getUser();
-  if (!data.user) redirect('/ingresar');
-  const { data: people, error } = await sb.rpc('portal_people');
-  if (error) throw error;
-  const self = ((people ?? []) as { id: string; full_name: string; is_self: boolean }[]).find(
-    (p) => p.is_self,
-  );
-  if (!self) redirect('/ingresar?vincular=1');
-  if (!adminAuthConfigured()) throw new Error('SUPABASE_SERVICE_ROLE_KEY is empty on the panel service');
-  // hey_state is service_role only; the id comes from the verified session above.
-  const st = await supabaseAdmin().rpc('hey_state', { p_user: self.id });
-  if (st.error) throw st.error;
-  const row = (st.data as { status: WalletSession['status']; ends_at: string | null }[])[0];
-  const status = row?.status ?? 'none';
-  const canWrite = status === 'trial' || status === 'active';
+  const hey = await heySession();
+  const { sb, me, canWrite } = hey;
   if (canWrite) {
-    const { error: e } = await sb.rpc('wallet_bootstrap', { p_user: self.id });
+    const { error: e } = await sb.rpc('wallet_bootstrap', { p_user: me });
     if (e) throw e;
   }
   const set = await sb
     .from('wallet_settings')
     .select('start_day, weekly_report, monthly_report')
-    .eq('user_id', self.id)
+    .eq('user_id', me)
     .maybeSingle();
   if (set.error) throw set.error;
   return {
-    sb,
-    me: self.id,
-    name: self.full_name,
-    status,
-    endsAt: row?.ends_at ?? null,
-    canWrite,
+    ...hey,
     prefs: parsePrefs((await cookies()).get(WALLET_PREFS_COOKIE)?.value),
     startDay: set.data?.start_day ?? 1,
     /** Summaries Pascal sends by WhatsApp (ADR-090). */

@@ -16,6 +16,12 @@ const PATHS = {
   down: 'M6 9.5l6 6 6-6',
   swap: 'M5 9h13l-3-3M19 15H6l3 3',
   chat: 'M5 19l1.2-3.5A7.5 7.5 0 1 1 9 18.3L5 19Z',
+  calendar:
+    'M6.5 5.5h11A2.5 2.5 0 0 1 20 8v9.5a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5V8a2.5 2.5 0 0 1 2.5-2.5ZM4 10.5h16M8.5 3.5v4M15.5 3.5v4',
+  sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4',
+  check: 'M5.5 12.5l4 4 9-9',
+  tasks: 'M4 7l1.5 1.5L8 5.5M4 16l1.5 1.5L8 14.5M12 7h8M12 16h8',
+  clock: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 8v4.5l3 1.5',
 } as const;
 
 export function Icon({ name, size = 22 }: { name: keyof typeof PATHS; size?: number }) {
