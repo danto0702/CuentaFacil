@@ -33,6 +33,8 @@ export async function listRecentFailures(): Promise<FailureRow[]> {
 }
 
 const KINDS: Record<string, string> = {
+  'daily.minutes_failed': 'Acta de reunión que falló',
+  'daily.meeting_failed': 'Acta de reunión que falló',
   'stt.failed': 'Nota de voz sin transcribir',
   'message.send_failed': 'Respuesta no enviada',
   'deliver.send_failed': 'Aviso no enviado',

@@ -14,6 +14,9 @@ const BATCH = 200;
 export const OUTPUTS_DAYS = 30;
 /** What Pascal read from bank statements; the file itself is never kept. */
 export const STATEMENT_DAYS = 30;
+/** Recordings of meetings (owner's decision); without the consent, only while it can still be given. */
+export const RECORDING_DAYS = 30;
+export const UNCONFIRMED_DAYS = 3;
 /** Gestor requests not answered (data policy 4-D). */
 export const DELEGATION_DAYS = 30;
 
@@ -142,6 +145,39 @@ export async function purgeExpiredFiles(
 
   // Agenda items done or cancelled long ago (ADR-092).
   await must(sb.from('daily_items').delete().neq('status', 'open').lt('updated_at', cutoff));
+
+  // Recorded meetings (ADR-099): the recording goes first; the transcript and the minutes, with the rest.
+  const ago = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
+  const meetings = async (before: string, waiting: boolean) => {
+    const q = sb.from('daily_meetings').select('id, audio_path').lt('created_at', before);
+    const { data, error } = await (waiting ? q.eq('status', 'waiting') : q).limit(BATCH);
+    if (error) throw new Error(`retention meetings: ${error.message}`);
+    const rows = (data ?? []) as { id: string; audio_path: string | null }[];
+    const paths = rows.flatMap((r) => r.audio_path ?? []);
+    if (paths.length) await must(sb.storage.from('recordings').remove(paths));
+    return rows.map((r) => r.id);
+  };
+  const { data: oldAudio, error: e4 } = await sb
+    .from('daily_meetings')
+    .select('id, audio_path')
+    .lt('created_at', ago(RECORDING_DAYS))
+    .not('audio_path', 'is', null)
+    .limit(BATCH);
+  if (e4) throw new Error(`retention recordings: ${e4.message}`);
+  if (oldAudio?.length) {
+    await must(sb.storage.from('recordings').remove(oldAudio.map((r) => r.audio_path as string)));
+    await must(
+      sb
+        .from('daily_meetings')
+        .update({ audio_path: null })
+        .in(
+          'id',
+          oldAudio.map((r) => r.id as string),
+        ),
+    );
+  }
+  for (const ids of [await meetings(ago(UNCONFIRMED_DAYS), true), await meetings(cutoff, false)])
+    if (ids.length) await must(sb.from('daily_meetings').delete().in('id', ids));
 
   // Log of forwarded mail (ADR-086): only needed while Resend still lists it.
   await must(

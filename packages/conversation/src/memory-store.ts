@@ -15,6 +15,7 @@ import type {
   HeyPayment,
   HeySettings,
   HeyState,
+  Meeting,
   NewContract,
   Note,
   Period,
@@ -84,6 +85,8 @@ export interface MemoryData {
   hey?: HeySettings & { pilot?: string[] };
   /** Documents read this month, by person. */
   documentsRead?: Record<string, number>;
+  minutesRecorded?: Record<string, number>;
+  meetings?: { m: Meeting; audio: Buffer | null }[];
   wallet?: {
     accounts: (WalletAccount & { userId: string; opening?: number })[];
     debts?: (WalletDebt & { userId: string })[];
@@ -915,6 +918,49 @@ export class MemoryStore implements Store {
     if (used >= 50) return { ok: false, quota: 50, remaining: 0 };
     this.data.documentsRead = { ...this.data.documentsRead, [userId]: used + 1 };
     return { ok: true, quota: 50, remaining: 49 - used };
+  }
+  // Recorded meetings (ADR-099)
+  private meeting(userId: string, id: string) {
+    return this.data.meetings?.find((x) => x.m.id === id && x.m.userId === userId);
+  }
+  async addMeeting(m: Meeting, audio: Buffer): Promise<void> {
+    this.data.meetings = [{ m: structuredClone(m), audio }, ...(this.data.meetings ?? [])];
+  }
+  async getMeeting(userId: string, id: string): Promise<Meeting | null> {
+    return structuredClone(this.meeting(userId, id)?.m ?? null);
+  }
+  async listMeetings(userId: string): Promise<Meeting[]> {
+    return structuredClone(
+      (this.data.meetings ?? [])
+        .map((x) => x.m)
+        .filter((m) => m.userId === userId && (m.status === 'draft' || m.status === 'approved')),
+    );
+  }
+  async saveMeeting(m: Meeting): Promise<void> {
+    const x = this.meeting(m.userId, m.id);
+    if (x) x.m = structuredClone(m);
+  }
+  async queueMeeting(m: Meeting): Promise<void> {
+    await this.saveMeeting({ ...m, status: 'queued' });
+  }
+  async meetingAudio(userId: string, id: string): Promise<Buffer | null> {
+    return this.meeting(userId, id)?.audio ?? null;
+  }
+  async deleteMeeting(userId: string, id: string): Promise<void> {
+    this.data.meetings = this.data.meetings?.filter((x) => !(x.m.id === id && x.m.userId === userId));
+  }
+  async useRecordingQuota(
+    userId: string,
+    minutes: number,
+  ): Promise<{ ok: boolean; quota: number; remaining: number }> {
+    const used = this.data.minutesRecorded?.[userId] ?? 0;
+    if (used + minutes > 180) return { ok: false, quota: 180, remaining: 180 - used };
+    this.data.minutesRecorded = { ...this.data.minutesRecorded, [userId]: used + minutes };
+    return { ok: true, quota: 180, remaining: 180 - used - minutes };
+  }
+  async returnRecordingQuota(userId: string, minutes: number): Promise<void> {
+    const used = this.data.minutesRecorded?.[userId] ?? 0;
+    this.data.minutesRecorded = { ...this.data.minutesRecorded, [userId]: Math.max(0, used - minutes) };
   }
   async openHeyPayment(userId: string, product: HeyPayment['product']): Promise<HeyPayment> {
     const p: HeyPayment = {

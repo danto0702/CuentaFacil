@@ -989,6 +989,23 @@ export class Orchestrator {
   // Dispatch
   // -------------------------------------------------------------------------
   private async dispatch(turn: Turn, msg: Inbound): Promise<void> {
+    // A long audio can be a meeting: nobody listens to it before the consent (ADR-099).
+    if (msg.kind === 'audio' && msg.media && !msg.voiceNote && turn.state.flow === 'idle') {
+      const memory = this.walletMemory(turn);
+      const hey = await this.hey.recording({
+        memory,
+        userId: actorOf(turn).id,
+        data: msg.media.data,
+        mime: msg.media.mime,
+        voice: true,
+        forOther: this.forOther(turn),
+      });
+      if (hey.handled) {
+        turn.state.context = { ...turn.state.context, wallet: memory };
+        turn.out.push(...hey.out);
+        return;
+      }
+    }
     if (msg.kind === 'audio' && msg.media) {
       let transcript = '';
       let refused = false;
@@ -1225,6 +1242,10 @@ export class Orchestrator {
         // With contracts, «CuentaFacil» opens its menu.
         if ((await this.deps.store.listContracts(turn.user.id)).length) return this.menu(turn, false);
         return this.setup.start(turn, 'first');
+      }
+      if (hey.audio) {
+        const { replyId: _pressed, ...rest } = msg;
+        return this.dispatch(turn, { ...rest, kind: 'audio', media: hey.audio, voiceNote: true });
       }
       if (hey.handled) {
         turn.out.push(...hey.out);

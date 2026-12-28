@@ -14,6 +14,9 @@ const EXT: Record<string, string> = {
   'audio/amr': 'amr',
 };
 
+/** A meeting can be about anything: only the language and the punctuation. */
+const MEETING = 'Transcripción de una reunión en Colombia, con puntuación.';
+
 /** Transcribes with OpenAI or any OpenAI-compatible API (Groq's Whisper), chosen by the client's baseURL. */
 export class OpenAISTT implements STT {
   constructor(
@@ -21,14 +24,14 @@ export class OpenAISTT implements STT {
     private readonly model: string,
   ) {}
 
-  async transcribe(audio: Buffer, mime: string): Promise<string> {
+  async transcribe(audio: Buffer, mime: string, about?: 'meeting'): Promise<string> {
     const base = mime.split(';')[0]?.trim() ?? 'audio/ogg';
     const file = await toFile(audio, `nota.${EXT[base] ?? 'ogg'}`, { type: base });
     const res = await this.client.audio.transcriptions.create({
       file,
       model: this.model,
       language: 'es',
-      prompt: PROMPT,
+      prompt: about === 'meeting' ? MEETING : PROMPT,
     });
     return res.text.trim();
   }

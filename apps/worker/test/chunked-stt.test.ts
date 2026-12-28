@@ -100,3 +100,13 @@ describe.skipIf(!hasFfmpeg)('ChunkedSTT', () => {
     expect(readdirSync(tmpdir()).filter((f) => f.startsWith('stt-')).length).toBe(before);
   });
 });
+
+describe.skipIf(!hasFfmpeg)('length of a recording (ADR-099)', () => {
+  it('is known without transcribing it, and null when it is not an audio', async () => {
+    const inner = new RecordingSTT();
+    const stt = new ChunkedSTT(inner);
+    expect(await stt.seconds(tone(3))).toBeCloseTo(3, 0);
+    expect(await stt.seconds(Buffer.from('no es un audio'))).toBeNull();
+    expect(inner.calls).toHaveLength(0);
+  });
+});

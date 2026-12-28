@@ -7,6 +7,7 @@ import type {
   DocumentProblem,
   DocumentReading,
   InvoiceReading,
+  MeetingMinutes,
   Note,
   Obligation,
   PreviousReportReading,
@@ -125,6 +126,17 @@ export class FakeAI implements AI {
     this.documentAsk = ctx.request;
     if (this.document !== 'locked' && !(await ctx.take())) return 'quota';
     return this.document;
+  }
+
+  /** What the next recordings hold; null: no meeting in them. */
+  minutes: MeetingMinutes | null = null;
+  async writeMinutes(): Promise<MeetingMinutes | null> {
+    return structuredClone(this.minutes);
+  }
+  /** The first commitment without a person is of whoever the correction names. */
+  async correctMinutes(m: MeetingMinutes, change: string): Promise<MeetingMinutes> {
+    const who = /\b(Luis|Marta)\b/.exec(change)?.[1] ?? null;
+    return { ...m, commitments: m.commitments.map((c) => ({ ...c, who: c.who ?? who })) };
   }
 
   /** What the next photos say; null: not a receipt. */

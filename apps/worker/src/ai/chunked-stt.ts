@@ -42,14 +42,14 @@ export class ChunkedSTT implements STT {
     this.ffprobe = opts.ffprobe ?? 'ffprobe';
   }
 
-  async transcribe(audio: Buffer, mime: string): Promise<string> {
+  async transcribe(audio: Buffer, mime: string, about?: 'meeting'): Promise<string> {
     const dir = await mkdtemp(join(tmpdir(), 'stt-'));
     try {
       const input = join(dir, 'input');
       await writeFile(input, audio);
       const seconds = await this.duration(input);
       if (seconds !== null && seconds <= this.chunk && audio.length <= this.passBytes) {
-        return this.inner.transcribe(audio, mime);
+        return this.inner.transcribe(audio, mime, about);
       }
       const total = seconds ?? Number.POSITIVE_INFINITY;
       const parts: string[] = [];
@@ -81,9 +81,20 @@ export class ChunkedSTT implements STT {
         const piece = await readFile(out).catch(() => null);
         // An unknown duration (rare containers) stops at the first empty piece.
         if (!piece || piece.length < 200) break;
-        parts.push(await this.inner.transcribe(piece, 'audio/ogg'));
+        parts.push(await this.inner.transcribe(piece, 'audio/ogg', about));
       }
       return parts.reduce((acc, next) => joinTranscripts(acc, next), '');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }
+
+  /** Length of an audio, without listening to it; null when it cannot be opened. */
+  async seconds(audio: Buffer): Promise<number | null> {
+    const dir = await mkdtemp(join(tmpdir(), 'stt-'));
+    try {
+      await writeFile(join(dir, 'input'), audio);
+      return await this.duration(join(dir, 'input'));
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

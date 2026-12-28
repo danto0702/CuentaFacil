@@ -18,6 +18,7 @@ import type {
   HeySettings,
   HeyState,
   InstitutionDocuments,
+  Meeting,
   NewContract,
   Note,
   Obligation,
@@ -160,6 +161,18 @@ function entityFromRow(r: Row): Entity {
 /** Store port on Supabase (service_role). Files live in private Storage buckets. */
 /** ILIKE without wildcards: a name with % or _ matches only itself. */
 const likeExact = (v: string) => v.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+const toMeeting = (r: Row): Meeting => ({
+  id: r.id as string,
+  userId: r.user_id as string,
+  status: r.status as Meeting['status'],
+  minutesLong: r.minutes_long as number,
+  recordedOn: r.recorded_on as string,
+  mime: r.mime as string,
+  transcript: (r.transcript as string | null) ?? null,
+  minutes: (r.minutes as Meeting['minutes']) ?? null,
+  tasked: r.tasked === true,
+});
 
 export const toDailyItem = (r: Row): DailyItem => ({
   id: r.id as string,
@@ -1008,6 +1021,124 @@ export class SupabaseStore implements Store {
   }
   async setDailySummary(userId: string, on: boolean): Promise<void> {
     must(await this.sb.from('daily_settings').upsert({ user_id: userId, summary: on }), 'setDailySummary');
+  }
+
+  // Recorded meetings (ADR-099)
+  async addMeeting(m: Meeting, audio: Buffer): Promise<void> {
+    const path = `${m.userId}/${m.id}`;
+    await this.upload('recordings', path, audio, m.mime);
+    const saved = await this.sb.from('daily_meetings').upsert({
+      id: m.id,
+      user_id: m.userId,
+      status: m.status,
+      minutes_long: m.minutesLong,
+      recorded_on: m.recordedOn,
+      mime: m.mime,
+      audio_path: path,
+    });
+    // Without its row nobody could find or delete the recording.
+    if (saved.error) await this.sb.storage.from('recordings').remove([path]);
+    must(saved, 'addMeeting');
+  }
+  private async meetingRow(userId: string, id: string): Promise<Row | null> {
+    return must(
+      await this.sb.from('daily_meetings').select('*').eq('user_id', userId).eq('id', id).maybeSingle(),
+      'getMeeting',
+    ) as Row | null;
+  }
+  async getMeeting(userId: string, id: string): Promise<Meeting | null> {
+    const r = await this.meetingRow(userId, id);
+    return r && toMeeting(r);
+  }
+  async listMeetings(userId: string): Promise<Meeting[]> {
+    const rows = must(
+      await this.sb
+        .from('daily_meetings')
+        .select('*')
+        .eq('user_id', userId)
+        .in('status', ['draft', 'approved'])
+        .order('created_at', { ascending: false })
+        .limit(10),
+      'listMeetings',
+    ) as Row[];
+    return rows.map(toMeeting);
+  }
+  async saveMeeting(m: Meeting): Promise<void> {
+    must(
+      await this.sb
+        .from('daily_meetings')
+        .update({
+          status: m.status,
+          transcript: m.transcript,
+          minutes: m.minutes,
+          tasked: m.tasked === true,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('user_id', m.userId)
+        .eq('id', m.id),
+      'saveMeeting',
+    );
+  }
+  /** The person said yes, or asked to try again: from the first attempt. */
+  async queueMeeting(m: Meeting): Promise<void> {
+    must(
+      await this.sb
+        .from('daily_meetings')
+        .update({
+          status: 'queued',
+          attempts: 0,
+          claimed_at: null,
+          // Another failure still finds the recording while it is kept.
+          updated_at: new Date().toISOString(),
+        })
+        .eq('user_id', m.userId)
+        .eq('id', m.id),
+      'queueMeeting',
+    );
+  }
+  async claimMeeting(): Promise<(Meeting & { attempts: number }) | null> {
+    const rows = must(await this.sb.rpc('daily_claim_meeting'), 'claimMeeting') as Row[];
+    const r = rows[0];
+    return r ? { ...toMeeting(r), attempts: r.attempts as number } : null;
+  }
+  /** Leaves it for another attempt, without waiting for the claim to expire. */
+  async releaseMeeting(id: string): Promise<void> {
+    must(
+      await this.sb.from('daily_meetings').update({ claimed_at: null }).eq('id', id).eq('status', 'queued'),
+      'releaseMeeting',
+    );
+  }
+  async meetingAudio(userId: string, id: string): Promise<Buffer | null> {
+    const r = await this.meetingRow(userId, id);
+    return r?.audio_path ? (await this.download('recordings', r.audio_path as string)).data : null;
+  }
+  async deleteMeeting(userId: string, id: string): Promise<void> {
+    const r = await this.meetingRow(userId, id);
+    if (!r) return;
+    if (r.audio_path)
+      must(await this.sb.storage.from('recordings').remove([r.audio_path as string]), 'deleteMeeting.file');
+    must(await this.sb.from('daily_meetings').delete().eq('user_id', userId).eq('id', id), 'deleteMeeting');
+  }
+  async useRecordingQuota(
+    userId: string,
+    minutes: number,
+  ): Promise<{ ok: boolean; quota: number; remaining: number }> {
+    const rows = must(
+      await this.sb.rpc('hey_use_quota', { p_user: userId, p_metric: 'recording_minutes', p_n: minutes }),
+      'useRecordingQuota',
+    ) as { ok: boolean; quota: number; remaining: number }[];
+    const r = rows[0];
+    return { ok: r?.ok === true, quota: r?.quota ?? 0, remaining: r?.remaining ?? 0 };
+  }
+  async returnRecordingQuota(userId: string, minutes: number): Promise<void> {
+    must(
+      await this.sb.rpc('hey_return_quota', {
+        p_user: userId,
+        p_metric: 'recording_minutes',
+        p_n: minutes,
+      }),
+      'returnRecordingQuota',
+    );
   }
 
   async getHeySettings(userId: string | null): Promise<HeySettings> {

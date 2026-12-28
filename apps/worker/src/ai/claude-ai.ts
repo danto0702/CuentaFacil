@@ -25,6 +25,7 @@ import { readDianQr } from './dian-qr.js';
 import { type DianInvoice, readInvoiceFiles } from './dian-xml.js';
 import { readDocument } from './document.js';
 import type { Llm } from './llm.js';
+import { correctMinutes, writeMinutes } from './minutes.js';
 import { readStatement } from './statement.js';
 
 export interface ModelChoice {
@@ -701,6 +702,17 @@ export class ClaudeAI implements AI {
           return i?.time === '15:00' && i.repeat?.every === 'week' && i.place === null && !r.update;
         },
       ],
+      [
+        'write_minutes',
+        async () => {
+          const r = await this.writeMinutes(
+            'Buenos días. Estamos Ana y Luis. Vamos a hablar de la jornada de vacunación. Luis, ¿tú envías el informe? Sí, Ana, yo envío el informe mañana. Listo, entonces queda decidido que la jornada es en la sede principal.',
+            { recordedOn: today, minutesLong: 1 },
+          );
+          const [c] = r?.commitments ?? [];
+          return c?.who === 'Luis' && c.date === addDays(today, 1) && r!.decisions.length > 0;
+        },
+      ],
     ];
     const failed = await Promise.all(
       checks.map(async ([name, run]) => {
@@ -1075,6 +1087,16 @@ export class ClaudeAI implements AI {
 
   readDocument(...[file, ctx]: Parameters<AI['readDocument']>): ReturnType<AI['readDocument']> {
     return readDocument(this.llm, this.models.fast, this.toPdf, file, ctx);
+  }
+
+  writeMinutes(...[transcript, ctx]: Parameters<AI['writeMinutes']>): ReturnType<AI['writeMinutes']> {
+    return writeMinutes(this.llm, this.models.smart, transcript, ctx);
+  }
+
+  correctMinutes(
+    ...[minutes, change, ctx]: Parameters<AI['correctMinutes']>
+  ): ReturnType<AI['correctMinutes']> {
+    return correctMinutes(this.llm, this.models.smart, minutes, change, ctx);
   }
 
   readStatement(...[file, ctx]: Parameters<AI['readStatement']>): ReturnType<AI['readStatement']> {

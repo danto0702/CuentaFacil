@@ -2,6 +2,7 @@ export * from './catalog.js';
 export * from './container.js';
 export * from './context.js';
 export * from './convert.js';
+export * from './meeting-files.js';
 export * from './ooxml.js';
 export * from './pdf.js';
 export * from './render.js';

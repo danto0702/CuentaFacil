@@ -37,6 +37,8 @@ export interface AlertDeps {
 /** Names of the events, as the panel shows them. */
 export const FAILURE_KINDS: Record<string, string> = {
   inbound: 'Mensajes no procesados',
+  'daily.minutes_failed': 'Actas de reuniones que fallaron',
+  'daily.meeting_failed': 'Actas de reuniones que fallaron',
   'stt.failed': 'Notas de voz sin transcribir',
   'stt.key_failed': 'La clave para transcribir notas de voz no funciona',
   'message.send_failed': 'Respuestas no enviadas',

@@ -1,5 +1,6 @@
 import { formatCOP } from '@cuentasbot/shared';
 import { answersDaily, DailySkill, onlyDaily } from './daily.js';
+import { isRecording } from './meetings.js';
 import type { Deps, Outgoing, Store, WalletMemory } from './ports.js';
 import type { DueReport } from './report.js';
 import { normalize } from './text.js';
@@ -80,6 +81,8 @@ export interface HeyResult {
   ask?: string;
   /** «Es de mi informe»: a photo Wallet took as a receipt goes on to CuentaFacil. */
   photo?: { data: Buffer; mime: string };
+  /** «Es una nota de voz»: a long audio that is not a meeting goes on as a voice note (ADR-099). */
+  audio?: { data: Buffer; mime: string };
 }
 
 const NOT_MINE: HeyResult = { handled: false, out: [] };
@@ -114,7 +117,16 @@ export class HeyPascal {
   constructor(
     private readonly deps: Pick<
       Deps,
-      'store' | 'ai' | 'clock' | 'newId' | 'warn' | 'payments' | 'invoiceMailDomain' | 'walletFile'
+      | 'store'
+      | 'ai'
+      | 'clock'
+      | 'newId'
+      | 'warn'
+      | 'payments'
+      | 'invoiceMailDomain'
+      | 'walletFile'
+      | 'recordingSeconds'
+      | 'meetingFiles'
     >,
   ) {
     this.wallet = new WalletSkill(deps);
@@ -174,6 +186,21 @@ export class HeyPascal {
     return { out, found: out.length > 0 };
   }
 
+  /** An audio that can be a meeting (ADR-099); not handled: a voice note like any other. */
+  async recording(input: {
+    userId: string;
+    data: Buffer;
+    mime: string;
+    voice: boolean;
+    forOther: boolean;
+    memory: WalletMemory;
+  }): Promise<HeyResult> {
+    if (input.forOther || !(await this.enabled(input.userId)) || !(await this.hasAccess(input.userId)))
+      return NOT_MINE;
+    const out = await this.daily.meetings.receive(input.userId, input, input.memory);
+    return out ? { handled: true, out } : NOT_MINE;
+  }
+
   /** A photo (or, without contracts, a file) that arrives with nothing pending: a receipt for Wallet? (ADR-084) */
   async file(input: {
     userId: string;
@@ -188,6 +215,7 @@ export class HeyPascal {
     if (input.forOther || !(await this.enabled(input.userId)) || !(await this.hasAccess(input.userId)))
       return NOT_MINE;
     const image = input.mime.startsWith('image/');
+    if (isRecording(input.mime, input.filename)) return this.recording({ ...input, voice: false });
     // «Revisa este documento, hazme un resumen…» (ADR-095): before anything else tries to read it.
     const request = this.daily.wantsReading(input.memory, input.caption);
     if (request) {
@@ -273,6 +301,12 @@ export class HeyPascal {
     }
     if (input.replyId?.startsWith('dai:')) {
       if (!(await this.hasAccess(input.userId))) return this.skill(input.userId, 'daily');
+      if (input.replyId.startsWith('dai:mnote:')) {
+        const audio = await this.daily.meetings.takeBack(input.userId, input.replyId.slice(10));
+        return audio
+          ? { handled: true, out: [], audio }
+          : { handled: true, out: [heyText('Esa grabación ya no está guardada. Envíamela de nuevo.')] };
+      }
       return { handled: true, out: await this.daily.onReply(input.userId, input.replyId, input.memory) };
     }
     const reply = input.replyId?.startsWith('hey:') ? input.replyId.slice(4) : null;
@@ -302,6 +336,12 @@ export class HeyPascal {
           input.memory,
         ),
       };
+
+    // «Quiero hacer un acta», «mis actas», or the correction of a draft (ADR-099).
+    if (!input.command && (await this.hasAccess(input.userId))) {
+      const out = await this.daily.meetings.text(input.userId, input.text ?? '', input.memory);
+      if (out) return { handled: true, out };
+    }
 
     // «Revisa este documento» before sending it, or «anótalo» after (ADR-095).
     if (!input.command && (await this.hasAccess(input.userId))) {
@@ -564,9 +604,12 @@ export class HeyPascal {
    * «Pagar 1 año» button of old messages shows the subscription.
    */
   private async pay(userId: string, product: string, phone: string): Promise<HeyResult> {
-    if (product !== 'month') return this.status(userId);
+    if (product !== 'month' && product !== 'recording_pack') return this.status(userId);
     const p = await this.deps.store.openHeyPayment(userId, product);
-    const intro = `💳 *Hey Pascal* por 1 mes: *${formatCOP(p.amount)}*, IVA incluido. No se renueva solo.`;
+    const intro =
+      product === 'month'
+        ? `💳 *Hey Pascal* por 1 mes: *${formatCOP(p.amount)}*, IVA incluido. No se renueva solo.`
+        : `💳 *120 minutos de grabación* más para este mes: *${formatCOP(p.amount)}*, IVA incluido.`;
     const url = this.deps.payments?.checkoutUrl(p, phone);
     if (!url)
       return {

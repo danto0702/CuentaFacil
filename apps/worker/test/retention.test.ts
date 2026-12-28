@@ -31,6 +31,10 @@ function fakeSupabase(
         rows = rows.filter((r) => r[k] !== v);
         return q;
       },
+      not: (k: string, _is: string, v: unknown) => {
+        rows = rows.filter((r) => (r[k] ?? null) !== v);
+        return q;
+      },
       or: () => q,
       limit: () => q,
       in: (k: string, vs: unknown[]) => {
@@ -119,6 +123,12 @@ describe('retention purge (data policy, section 7)', () => {
           { id: 'r-old', file_path: 'u/r-old.jpg', created_at: '2026-09-30' },
           { id: 'r-new', file_path: 'u/r-new.jpg', created_at: '2028-10-30' },
         ],
+        daily_meetings: [
+          { id: 'm-old', status: 'approved', audio_path: null, created_at: '2026-09-30' },
+          { id: 'm-month', status: 'approved', audio_path: 'u/m-month', created_at: '2028-09-01' },
+          { id: 'm-unheard', status: 'waiting', audio_path: 'u/m-unheard', created_at: '2028-10-27' },
+          { id: 'm-new', status: 'draft', audio_path: 'u/m-new', created_at: '2028-10-27' },
+        ],
       },
       {
         packages: [{ name: 'abc', created_at: '' }],
@@ -129,7 +139,18 @@ describe('retention purge (data policy, section 7)', () => {
     const r = await purgeExpiredFiles(sb, now, log);
     expect(r).toEqual({ supports: 1, evidences: 1, receipts: 1, documents: 1, requests: 2 });
     expect(tables.delegations!.map((d) => d.id)).toEqual(['d-new', 'd-active']);
-    expect(removed).toEqual(['u/old.pdf', 'u/e-old.jpg', 'u/r-old.jpg', 'packages/abc/cuenta.zip']);
+    expect(removed).toEqual([
+      'u/old.pdf',
+      'u/e-old.jpg',
+      'u/r-old.jpg',
+      'packages/abc/cuenta.zip',
+      'u/m-month',
+      'u/m-unheard',
+    ]);
+    expect(tables.daily_meetings!.map((m) => [m.id, m.audio_path])).toEqual([
+      ['m-month', null],
+      ['m-new', 'u/m-new'],
+    ]);
     expect(tables.supports!.map((s) => s.id)).toEqual(['s-sig', 's-new']);
     expect(tables.social_security_payments![0]!.support_id).toBeNull();
   });

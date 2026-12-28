@@ -8,6 +8,7 @@ export * from './fakes.js';
 export * from './goals.js';
 export * from './hey.js';
 export * from './intents.js';
+export * from './meetings.js';
 export * from './memory-store.js';
 export * from './note-check.js';
 export * from './orchestrator.js';

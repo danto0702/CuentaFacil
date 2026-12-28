@@ -23,6 +23,8 @@ import type {
   HeySettings,
   HeyState,
   InvoiceReading,
+  Meeting,
+  MeetingMinutes,
   NewContract,
   Note,
   Obligation,
@@ -91,6 +93,8 @@ export interface Inbound {
   media?: { data: Buffer; mime: string; filename?: string };
   /** The text came from a voice note Pascal transcribed. */
   fromVoice?: boolean;
+  /** «Es una nota de voz»: a long audio that is not a meeting (ADR-099). */
+  voiceNote?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -191,6 +195,8 @@ export interface WalletMemory {
   daily?: { ids: string[]; asked: boolean };
   /** A document to read (ADR-095): what they asked before sending it, or what it asked for. */
   doc?: { ask?: string; at: string; items?: AgendaItem[] };
+  /** They are about to send a recording, or (`fix`) the correction of its minutes (ADR-099). */
+  meeting?: { at: string; fix?: string };
 }
 
 /** What somebody owes, as the person says it (ADR-093). */
@@ -330,6 +336,17 @@ export interface AI {
       take: () => Promise<boolean>;
     },
   ): Promise<DocumentReading | DocumentProblem>;
+  /** Minutes of a meeting from its transcript; null when there is no meeting in it (ADR-099). */
+  writeMinutes(
+    transcript: string,
+    ctx: { recordedOn: IsoDate; minutesLong: number },
+  ): Promise<MeetingMinutes | null>;
+  /** The same minutes with the change the person asks for. */
+  correctMinutes(
+    minutes: MeetingMinutes,
+    change: string,
+    ctx: { recordedOn: IsoDate },
+  ): Promise<MeetingMinutes>;
   classifyNote(text: string, obligations: Obligation[]): Promise<ClassifyResult>;
   /** Must only use facts present in the notes; returns needs_input when there is nothing to say. */
   draftObligation(obligation: Obligation, notes: Note[], style?: WritingStyle | null): Promise<DraftResult>;
@@ -351,7 +368,8 @@ export interface AI {
 }
 
 export interface STT {
-  transcribe(audio: Buffer, mime: string): Promise<string>;
+  /** `about`: what is heard, for the vocabulary hints; a voice note when absent. */
+  transcribe(audio: Buffer, mime: string, about?: 'meeting'): Promise<string>;
 }
 
 export type PortalLinkStatus = 'ok' | 'invalid' | 'expired' | 'taken';
@@ -544,6 +562,25 @@ export interface Store {
   saveDailyItem(item: DailyItem): Promise<void>;
   setDailySummary(userId: string, on: boolean): Promise<void>;
 
+  // Recorded meetings (ADR-099)
+  addMeeting(m: Meeting, audio: Buffer): Promise<void>;
+  getMeeting(userId: string, id: string): Promise<Meeting | null>;
+  /** Drafts and approved minutes, newest first. */
+  listMeetings(userId: string): Promise<Meeting[]>;
+  saveMeeting(m: Meeting): Promise<void>;
+  /** To transcribe it apart from the chat, from the first attempt. */
+  queueMeeting(m: Meeting): Promise<void>;
+  meetingAudio(userId: string, id: string): Promise<Buffer | null>;
+  /** With its recording. */
+  deleteMeeting(userId: string, id: string): Promise<void>;
+  /** Uses minutes of this month's quota. */
+  useRecordingQuota(
+    userId: string,
+    minutes: number,
+  ): Promise<{ ok: boolean; quota: number; remaining: number }>;
+  /** Gives back the minutes of a recording that could not be used. */
+  returnRecordingQuota(userId: string, minutes: number): Promise<void>;
+
   // Hey Pascal (ADR-075)
   /** Whether Hey Pascal is on for this person: for everyone, or because they are in the pilot (ADR-079); null, someone not registered yet. */
   getHeySettings(userId: string | null): Promise<HeySettings>;
@@ -681,6 +718,14 @@ export interface Deps {
     x: WalletExport,
     format: ExportFormat,
   ) => Promise<{ filename: string; mime: string; data: Buffer }>;
+  /** Length of an audio; null when it cannot be opened. Without it recordings are voice notes (ADR-099). */
+  recordingSeconds?: (audio: Buffer) => Promise<number | null>;
+  /** The minutes in Word and PDF, or the transcript in Word. */
+  meetingFiles?: (
+    m: Meeting,
+    kind: 'minutes' | 'transcript',
+    owner: string,
+  ) => Promise<{ filename: string; mime: string; data: Buffer }[]>;
   /** Online payment links (Wompi). Without it only cash codes and free reports are offered. */
   payments?: { checkoutUrl(charge: Pick<Charge, 'amount' | 'reference'>, phone: string): string };
   /** Splits a PDF (pages from..to, 1-based). Without it, each support keeps the whole file. */

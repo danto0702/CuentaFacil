@@ -33,6 +33,17 @@ export function harness(opts: { today?: string; generator?: Generator; phone?: s
     newId: () => `id-${++seq}`,
     confidenceThreshold: 0.6,
     invoiceMailDomain: 'facturas.example.com',
+    // The simulated audio says its length: «[42 min] …».
+    recordingSeconds: async (audio) => {
+      const m = /^\[(\d+) min\]/.exec(audio.toString('utf8'));
+      return m ? Number(m[1]) * 60 : 20;
+    },
+    meetingFiles: async (_m, kind) =>
+      (kind === 'minutes' ? ['Acta.docx', 'Acta.pdf'] : ['Transcripcion.docx']).map((filename) => ({
+        filename,
+        mime: 'x',
+        data: Buffer.from('x'),
+      })),
     walletFile: async (x, format) => ({
       filename: `Movimientos.${format}`,
       mime: format,

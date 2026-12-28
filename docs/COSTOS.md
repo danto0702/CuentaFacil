@@ -23,7 +23,7 @@ Lo **medido** sale de producción (`ai_usage`, `messages`) y de la factura de Ra
 | Extractos (2 / 4 largos) | US$0,10 | US$0,40 |
 | Documentos (5 / 50) | US$0,02 | US$0,18 |
 | Avisos con plantilla (20 / 40) | US$0,02 | US$0,03 |
-| Grabaciones de 180 min y 4 actas (aún no existe) | — | US$0,73 |
+| Grabaciones de 180 min y 4 actas (ADR-099) | — | US$0,73 |
 | **Total** | **US$0,41** | **US$2,20** |
 
 ## 2. Costo fijo

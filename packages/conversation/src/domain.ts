@@ -540,6 +540,37 @@ export interface DocumentReading {
 }
 export type DocumentProblem = 'locked' | 'too_long' | 'unsupported' | 'unreadable' | 'quota';
 
+/** A recorded meeting (ADR-099). */
+export interface Meeting {
+  id: string;
+  userId: string;
+  /** waiting: for the consent; queued: being transcribed; draft: for the person to approve. */
+  status: 'waiting' | 'queued' | 'draft' | 'approved' | 'failed';
+  /** Length in minutes, rounded up: what it uses of the monthly quota. */
+  minutesLong: number;
+  recordedOn: IsoDate;
+  mime: string;
+  transcript: string | null;
+  minutes: MeetingMinutes | null;
+  /** Its commitments are already in the tasks. */
+  tasked?: boolean;
+}
+
+export interface MeetingMinutes {
+  title: string;
+  /** Null: the day it was recorded. */
+  date: IsoDate | null;
+  place: string | null;
+  attendees: string[];
+  /** Two or three sentences. */
+  summary: string;
+  topics: { title: string; points: string[] }[];
+  decisions: string[];
+  commitments: { what: string; who: string | null; date: IsoDate | null; time: string | null }[];
+  /** What could not be heard or understood. */
+  doubts: string[];
+}
+
 /** What a Daily message asks. `target` holds numbers (from 1) of the known items. */
 export interface AgendaExtraction {
   items: AgendaItem[];
@@ -562,7 +593,7 @@ export interface AgendaExtraction {
     | { kind: 'tasks'; list: string | null }
     | { kind: 'find'; target: number[] }
     | null;
-  /** Part of Daily that does not exist yet: minutes of a meeting, giving a task to someone else. */
+  /** Minutes of a meeting (ADR-099), or giving a task to someone else, which does not exist yet. */
   later: 'minutes' | 'delegate' | null;
 }
 

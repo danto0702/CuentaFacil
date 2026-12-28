@@ -824,3 +824,18 @@
   - **CuentaFacil sigue a pedido:** $50.000 por cuenta y $15.000 por configuración, sin paquetes.
   - **Quien paga Hey Pascal no paga la configuración** de sus contratos. En la prueba gratis sí se cobra, como desde ADR-075: si no, bastaría activar 7 días gratis para no pagarla.
 - **Datos:** sin cambios; la base aún admite pagos de un año.
+
+## ADR-099 — Actas de reuniones grabadas en Daily (2026-12-28)
+
+- **Contexto:** la suscripción incluye 180 minutos de grabación al mes, y Pascal respondía que las actas aún no existían.
+- **Decisión:**
+  - **Cómo llega:** nota de voz de 5 minutos o más, un audio enviado como archivo, o cualquier audio después de «quiero hacer un acta». Hasta 3 horas y 50 MB. Si era una nota de voz, sigue como siempre.
+  - **Primero la autorización:** sin un «sí» a «¿informaste a los asistentes y estuvieron de acuerdo?» no se transcribe, y con un «no» se borra de inmediato.
+  - **Aparte del chat:** se transcribe en su propio proceso, una a la vez, para que una grabación larga no frene a nadie. Si el worker se reinicia, la retoma. Tres intentos.
+  - **Es un borrador** hasta que la persona lo aprueba; se corrige hablando. No se inventan asistentes, responsables ni fechas: lo que no se entiende va en «No me quedó claro».
+  - **Al aprobar:** Word y PDF con espacio para firmas, la transcripción en Word y los compromisos a las tareas, los de otros con su nombre. «Mis actas» las vuelve a enviar.
+  - **Cupo:** se descuenta al autorizar y se devuelve si no salió. Se pueden sumar 120 minutos por $4.900.
+  - **Modelo inteligente** para redactar; la transcripción sigue con el proveedor de las notas de voz.
+  - **Solo en la cuenta personal**, como el resto de Daily.
+- **Datos:** `daily_meetings` y bucket privado `recordings` (`20261228000003`). La grabación se borra a los 30 días (3 si no hubo respuesta); la transcripción y el acta, a los 24 meses.
+- **Consecuencias:** no separa quién habla, así que casi siempre hay que decir los responsables. Faltan la plantilla propia de la organización y ver las actas en el tablero. El texto de autorización y la política de datos los debe revisar el abogado antes de abrirlo a más personas.

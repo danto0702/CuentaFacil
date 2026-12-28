@@ -9,12 +9,12 @@ import Anthropic from '@anthropic-ai/sdk';
 import {
   BogotaClock,
   BRAND,
-  type Inbound,
   morningMessage,
   Orchestrator,
+  processMeeting,
   TRANSFER_TICKET,
 } from '@cuentasbot/conversation';
-import { docxToPdf, extractPages, walletFile } from '@cuentasbot/docgen';
+import { docxToPdf, extractPages, meetingFiles, walletFile } from '@cuentasbot/docgen';
 import { formatCOP } from '@cuentasbot/shared';
 import { createClient } from '@supabase/supabase-js';
 import OpenAI from 'openai';
@@ -131,11 +131,15 @@ const stt = sttSettings(cfg);
 const sttClient = new OpenAI({ apiKey: stt.apiKey, baseURL: stt.baseURL });
 log.info('stt.provider', { provider: cfg.STT_PROVIDER, model: stt.model });
 
+// Long recordings are cut into 10-minute pieces before transcription (ADR-074).
+const listener = new ChunkedSTT(new OpenAISTT(sttClient, stt.model));
+
 const orchestrator = new Orchestrator({
   store,
   ai,
-  // Long recordings are cut into 10-minute pieces before transcription (ADR-074).
-  stt: new ChunkedSTT(new OpenAISTT(sttClient, stt.model)),
+  stt: listener,
+  recordingSeconds: (audio) => listener.seconds(audio),
+  meetingFiles,
   clock,
   generator: new AccountGenerator({ store, clock, templates: new StorageTemplateProvider(sb) }),
   newId: turnId,
@@ -364,6 +368,29 @@ async function dailyReminders(): Promise<void> {
     log.error('daily.check_failed', { error: String(e) });
   } finally {
     dailyRunning = false;
+  }
+}
+
+/** Recorded meetings (ADR-099), one at a time beside the queue: a long one holds no chat. */
+const MEETING_CHECK_MS = 10_000;
+let meetingRunning = false;
+async function recordedMeetings(): Promise<void> {
+  if (meetingRunning) return;
+  meetingRunning = true;
+  try {
+    const m = await store.claimMeeting();
+    if (!m) return;
+    const out = await processMeeting(
+      { store, stt: listener, ai, clock, warn: (event, data) => alertLog.error(event, data) },
+      m,
+    );
+    if (!out) return await store.releaseMeeting(m.id);
+    log.info('daily.meeting', { minutes: m.minutesLong, attempt: m.attempts });
+    await deliver(deliverDeps, recipient(await store.getUser(m.userId)), out, 'el acta de tu reunión');
+  } catch (e) {
+    alertLog.error('daily.meeting_failed', { error: String(e) });
+  } finally {
+    meetingRunning = false;
   }
 }
 
@@ -635,6 +662,10 @@ async function loop(): Promise<void> {
   const dailyTimer = setInterval(
     () => void (stopping ? clearInterval(dailyTimer) : dailyReminders()),
     DAILY_CHECK_MS,
+  );
+  const meetingTimer = setInterval(
+    () => void (stopping ? clearInterval(meetingTimer) : recordedMeetings()),
+    MEETING_CHECK_MS,
   );
   let nextRegistryCheck = 0;
   let nextAllyCheck = 0;

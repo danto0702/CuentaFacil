@@ -11,6 +11,7 @@ import {
   weekday,
 } from '@cuentasbot/shared';
 import type { AgendaExtraction, AgendaItem, DailyItem, DocumentReading } from './domain.js';
+import { MeetingSkill } from './meetings.js';
 import type { Deps, Outgoing, WalletMemory } from './ports.js';
 import { normalize } from './text.js';
 
@@ -189,11 +190,20 @@ const ASK_MINUTES = 15;
 const addMonth = (d: IsoDate): string => addDays(`${d.slice(0, 7)}-28`, 4).slice(0, 7);
 
 export class DailySkill {
-  constructor(private readonly deps: Pick<Deps, 'store' | 'ai' | 'clock' | 'newId' | 'warn'>) {}
+  readonly meetings: MeetingSkill;
+
+  constructor(
+    private readonly deps: Pick<
+      Deps,
+      'store' | 'ai' | 'clock' | 'newId' | 'warn' | 'recordingSeconds' | 'meetingFiles'
+    >,
+  ) {
+    this.meetings = new MeetingSkill(deps, (userId, items, mem) => this.create(userId, items, mem));
+  }
 
   intro(): Outgoing {
     return txt(
-      `📅 *Pascal Daily*: cuéntame lo que tienes que hacer, por texto o nota de voz, y yo te lo recuerdo.\n\nPor ejemplo:\n• «Reunión con Ana el lunes a las 3 en el café»\n• «Recuérdame llamar al banco mañana a las 9»\n• «Agrega huevos y pan a la lista de mercado»\n• «Tomar la pastilla todos los días a las 8 de la noche»\n\n📄 También leo documentos: envíame un oficio, un informe o una carta (PDF, Word o foto, hasta 10 páginas; 50 al mes) y escribe «hazme un resumen y pon en pendientes lo que piden».\n\nPara ver lo que tienes: «mi agenda», «¿qué tengo mañana?» o «mis tareas». Cada mañana te envío lo del día.\n\nTu tablero: https://daily.pascalia.lat`,
+      `📅 *Pascal Daily*: cuéntame lo que tienes que hacer, por texto o nota de voz, y yo te lo recuerdo.\n\nPor ejemplo:\n• «Reunión con Ana el lunes a las 3 en el café»\n• «Recuérdame llamar al banco mañana a las 9»\n• «Agrega huevos y pan a la lista de mercado»\n• «Tomar la pastilla todos los días a las 8 de la noche»\n\n📄 También leo documentos: envíame un oficio, un informe o una carta (PDF, Word o foto, hasta 10 páginas; 50 al mes) y escribe «hazme un resumen y pon en pendientes lo que piden».\n\n🎙️ Y hago el acta de tus reuniones grabadas: escribe «quiero hacer un acta» y te digo cómo.\n\nPara ver lo que tienes: «mi agenda», «¿qué tengo mañana?» o «mis tareas». Cada mañana te envío lo del día.\n\nTu tablero: https://daily.pascalia.lat`,
     );
   }
 
@@ -405,12 +415,11 @@ export class DailySkill {
           known.map((k) => k.item),
         )),
       );
-    if (x.later)
+    if (x.later === 'minutes') out.push(...this.meetings.how(mem));
+    if (x.later === 'delegate')
       out.push(
         txt(
-          x.later === 'minutes'
-            ? '🎙️ Las actas de reuniones grabadas todavía no las hago; llegan más adelante a *Pascal Daily*.'
-            : '👥 Todavía no le puedo escribir a otra persona para encargarle algo; eso llega más adelante. Por ahora te lo recuerdo a ti.',
+          '👥 Todavía no le puedo escribir a otra persona para encargarle algo; eso llega más adelante. Por ahora te lo recuerdo a ti.',
         ),
       );
     if (!out.length)
@@ -751,6 +760,7 @@ export class DailySkill {
       ];
     }
     if (action === 'doc') return this.saveFromDocument(userId, mem);
+    if (action?.startsWith('m')) return this.meetings.onReply(userId, action, ref, mem);
     const found = (await Promise.all(ref.split(',').map((id) => store.getDailyItem(userId, id)))).filter(
       (i): i is DailyItem => i !== null,
     );
