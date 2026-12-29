@@ -1,0 +1,12 @@
+s1|J|Envíamelo al correo. Para firmar ese documento, tengo que prender el computador.|Envíamelo al correo. Para firmar ese documento, tengo que prender el computador.
+s2|P|Julián, es una sola firma… y la necesito ya.|Julián, es una sola firma… y la necesito ya.
+s3|J|Espera que llegue a mi casa, prendo el computador, y te firmo el documento.|Espera que llegue a mi casa, prendo el computador y te firmo el documento.
+s4|P|Julián… ¿y desde dónde me estás escribiendo?|Julián… ¿y desde dónde me estás escribiendo?
+s5|J|Eh… pues… desde el celular.|Eh… pues… desde el celular.
+s6|P|¡Entonces, firma ahí mismo! Con Pascal Sáin, abres el pe de efe en tu celular.|¡Entonces firma ahí mismo! Con Pascal Sign abres el PDF en tu celular.
+s7|P|Dibujas tu firma con el dedo.|Dibujas tu firma con el dedo.
+s8|P|La arrastras a su lugar.|La arrastras a su lugar.
+s9|P|Y lo compartes, ya firmado. Sin prender el computador, y sin esperar a llegar a la casa.|Y lo compartes ya firmado. Sin prender el computador, y sin esperar a llegar a la casa.
+s10|J|¿Ya quedó? ¡Y yo que iba para la casa a prender el computador!|¿Ya quedó? ¡Y yo que iba para la casa a prender el computador!
+s11|P|Mándale este video a esa persona que siempre te dice: espera que llegue a mi casa.|Mándale este video a esa persona que siempre te dice: "espera que llegue a mi casa".
+c|P|Pascal Sáin, de PascalIA. Firma tus documentos desde el celular: entra a pascalia punto lat, o escanea el código.|Pascal Sign, de PascaliA. Firma tus documentos desde el celular: entra a pascalia.lat, o escanea el código.
