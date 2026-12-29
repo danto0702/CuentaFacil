@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FakeAI } from '../src/fakes.js';
 import type { DebtItem, Outgoing } from '../src/ports.js';
+import { debtOfOthers } from '../src/wallet.js';
 import { harness, show } from './harness.js';
 
 const PHONE = '+573009998877';
@@ -64,6 +65,40 @@ describe('debts that already existed (ADR-093)', () => {
     expect((await loan('Carlos Bonilla'))!.owedToMe).toBe(25_000);
     await h.say('El doctor Carlos Bonilla me debe 25 mil pesos más.');
     expect(await loan('Carlos Bonilla')).toMatchObject({ owedToMe: 50_000, iOwe: 0 });
+  });
+
+  it('asks whose money it is when neither is the person', async () => {
+    const { h, ai, loan } = await start();
+    ai.debts = [[debt({ name: 'Carlos Bonilla', mine: false, amount: 600_000 })]];
+    await h.say('Carlos Bonilla me debe 600 mil');
+    for (const text of [
+      'El Dr Carlos debe 25.000 a Carolina de Pascal Sign',
+      'El Dr Carlos Bonilla debe 25.000 a Carolina de Pascal Sign',
+    ])
+      expect(show(await h.say(text))[0]).toContain(
+        '*Carlos Bonilla* le debe $ 25.000 a *Carolina de Pascal Sign*.',
+      );
+    expect(show(await h.press('wal:dno'))[0]).toContain('no anoté nada');
+    expect((await loan('Carlos Bonilla'))!.owedToMe).toBe(600_000);
+    await h.press('wal:dyes:25000:Carlos Bonilla');
+    expect((await loan('Carlos Bonilla'))!.owedToMe).toBe(625_000);
+  });
+
+  it('knows a debt between others from everything else', () => {
+    expect(debtOfOthers('Juan le debe a Ana 50 mil')).toEqual({ from: 'Juan', to: 'Ana', amount: 50_000 });
+    expect(debtOfOthers('Juan debe dos millones a Ana')?.amount).toBe(2_000_000);
+    for (const t of [
+      'Carlos me debe 25 mil',
+      'le debo 25 mil a Carlos',
+      'Carlos debe 25 mil a mí',
+      '¿Juan le debe 50 mil a Ana?',
+      'Juan no debe 50 mil a Ana',
+      'La EPS debe 3 informes a la Alcaldía',
+      'Se debe entregar 25.000 dosis a la Secretaría',
+      'El municipio debe enviar 25.000 folletos a la vereda',
+      'El hospital debe 25.000 dosis a la Secretaría',
+    ])
+      expect(debtOfOthers(t), t).toBeNull();
   });
 
   it('takes a total when they say so, and can add it instead', async () => {

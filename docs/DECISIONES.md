@@ -871,5 +871,6 @@
   - **Un botón para lo contrario:** «Ese es el total» o «Sumar a lo anterior», además de «Deshacer».
   - **«Me debe» y «le debo» los decide el código**, no la IA, cuando el mensaje trae una sola deuda.
   - **Tarjetas de crédito:** sigue siendo el saldo, y solo suma con «más» u «otros».
+  - **Deudas entre otras personas** («Carlos debe 25.000 a Carolina»): Wallet solo lleva lo propio, así que Pascal pregunta si esa plata es de quien escribe antes de anotar.
 - **Datos:** sin cambios.
 - **Consecuencias:** en el tablero web se sigue escribiendo el total, como dice el formulario.

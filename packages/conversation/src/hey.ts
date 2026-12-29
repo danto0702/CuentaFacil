@@ -4,7 +4,7 @@ import { asksModel, isRecording } from './meetings.js';
 import type { Deps, Outgoing, Store, WalletMemory } from './ports.js';
 import type { DueReport } from './report.js';
 import { normalize } from './text.js';
-import { answersWallet, WalletSkill, walletMemory } from './wallet.js';
+import { answersWallet, debtOfOthers, WalletSkill, walletMemory } from './wallet.js';
 
 /**
  * Hey Pascal paid (ADR-075): CuentaFacil configurations of the person are free (owner, 2026-11-28).
@@ -377,6 +377,11 @@ export class HeyPascal {
           ],
         };
     }
+
+    // «Carlos debe 25.000 a Carolina»: neither is the person, so Pascal asks (ADR-102).
+    const others = input.command ? null : debtOfOthers(input.text ?? '');
+    if (others && (await this.hasAccess(input.userId)))
+      return { handled: true, out: await this.wallet.othersDebt(input.userId, others) };
 
     // Words only Wallet uses: «¿cómo voy con mis topes?» would otherwise be CuentaFacil's «cómo voy».
     if (

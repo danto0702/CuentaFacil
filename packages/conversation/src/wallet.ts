@@ -250,6 +250,42 @@ const MORE = /\b(otr[oa]s|mas|adicional(es)?)\b(?! o menos)/;
 const TOTAL = /\b(en total|total|va(mos|n)? en|qued(o|a|an|amos) en|el saldo|nada)\b/;
 const THEIRS = /\b(me|nos) (deben?|debia|adeudan?|qued(o|a|aron|an) debiendo)\b/;
 const OWN = /\b(debo|debemos|adeudo|adeudamos|qued(e|amos) debiendo)\b/;
+const TITLE = /^((el|la|don|dona|senora?|sr|sra|doctora?|dra?|ingeniero|ingeniera|ing)\b\.? *)+/;
+/** «Carlos debe 25.000 a Carolina»: who owes and to whom, when neither is the person (ADR-102). */
+export function debtOfOthers(text: string): { from: string; to: string; amount: number } | null {
+  const said = text
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/[.!]+$/, '');
+  // «¿Carlos debe…?» asks; more than one phrase is for the AI.
+  if (/[¿?;\n]|\by\b.*\bdeben?\b/i.test(said)) return null;
+  const m = /^(.{2,60}?) (?:les? )?deben? (.+)$/i.exec(said);
+  if (!m || /\b(no|me|nos|te|se|yo|que|si|cuando)$/.test(normalize(m[1]!))) return null;
+  const rest = m[2]!;
+  const parts =
+    /^((?:\$ ?)?(?:\d|un |una |dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince|veint|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|quinientos|setecientos|novecientos|mil).*?) a (.+)$/i.exec(
+      rest,
+    );
+  const swapped = parts ? null : /^a (.+?) ((?:\$ ?)?(?:\d|\S+ (?:mil|millon)).*)$/i.exec(rest);
+  const money = parts?.[1] ?? swapped?.[2];
+  const to = (parts?.[2] ?? swapped?.[1])?.slice(0, 60);
+  const thing = normalize(money ?? '')
+    .replace(/\bde pesos\b/, 'pesos')
+    .split(' ')
+    .at(-1)!;
+  // «25.000 dosis» is not money: the amount ends in a number, its scale or «pesos».
+  const isMoney = /^\$?[\d.,]+(k|m)?$|^(mil|millon(es)?|pesos|lucas?|palos?|barras?)$/.test(thing);
+  const amount = money && isMoney ? parseCopAmount(money) : null;
+  // Below a thousand it is not money: «debe 3 informes a la Alcaldía».
+  if (!to || !amount || amount < 1000 || /^(mi|nosotros)\b/.test(normalize(to))) return null;
+  return { from: m[1]!, to, amount };
+}
+/** «El Dr Carlos» → «Carlos»; its accents and capitals stay. */
+const bareName = (name: string) => {
+  const cut = TITLE.exec(normalize(name))?.[0].length ?? 0;
+  return name.slice(cut).trim() || name;
+};
+
 /** The words of the person decide over the AI, which sometimes turns a debt around (ADR-102). */
 export function saidDebt(d: DebtItem, text: string, only: boolean): DebtItem {
   const t = normalize(text);
@@ -1380,6 +1416,27 @@ export class WalletSkill {
     );
   }
 
+  /** Wallet keeps what the person owes or is owed: it asks whether this money is theirs (ADR-102). */
+  async othersDebt(userId: string, d: { from: string; to: string; amount: number }): Promise<Outgoing[]> {
+    const said = bareName(d.from).replace(/:/g, ' ');
+    const words = normalize(said).split(/\s+/);
+    const same = (await this.deps.store.walletLoans(userId)).filter((l) => {
+      const known = normalize(l.name).split(/\s+/);
+      return words.every((w) => known.includes(w));
+    });
+    const name = same.length === 1 ? same[0]!.name : said;
+    const owed = same.length === 1 && same[0]!.owedToMe > 0 ? same[0]!.owedToMe : 0;
+    return [
+      btns(
+        `🤔 Entendí que *${name}* le debe ${formatCOP(d.amount)} a *${d.to}*. En Wallet solo llevo lo que te deben a ti y lo que tú debes.\n\n¿Esa plata es tuya?${owed ? ` La sumo a los ${formatCOP(owed)} que ya te debe.` : ''}`,
+        [
+          { id: `wal:dyes:${d.amount}:${name.slice(0, 60)}`, title: 'Sí, me la debe' },
+          { id: 'wal:dno', title: 'No es mía' },
+        ],
+      ),
+    ];
+  }
+
   /** «Le debo 500 mil a Juan»: a debt that already existed, without money moving now (ADR-093). */
   private async debt(
     userId: string,
@@ -2000,6 +2057,17 @@ export class WalletSkill {
               { id: `wal:rpon:${txId}`, title: 'Volver a enviarlo' },
             ]),
       ];
+    }
+    if (action === 'dno') return [txt('👌 Listo, no anoté nada.')];
+    if (action === 'dyes') {
+      const amount = Number(txId);
+      if (!Number.isInteger(amount) || amount <= 0 || !other) return [];
+      return this.debt(
+        userId,
+        { name: other, amount, mine: false, adds: true, payment: null, day: null },
+        [],
+        mem,
+      );
     }
     if (action === 'dundo') {
       await store.deleteWalletDebt(userId, txId ?? '');
