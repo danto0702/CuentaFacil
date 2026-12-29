@@ -766,7 +766,7 @@
 - **Contexto:** Wallet solo anotaba un préstamo cuando la plata entraba o salía en ese momento. Lo que la persona ya debía, o ya le debían, no tenía dónde registrarse (dueño: «a Wallet le falta el registro de deudas»).
 - **Decisión:**
   - **Se cuenta como es:** «le debo 500 mil a Juan», «tengo un crédito de 8 millones con el banco, la cuota es de 350 mil los 5», «Pedro me debe 200 mil». No mueve plata de las cuentas ni cuenta como gasto o ingreso.
-  - **Lo que se dice es el total de hoy.** Si ya había un saldo, se guarda la diferencia y Pascal dice cuánto era antes. «Otros 50 mil» suma. «Ya no le debo nada» la cierra. Se puede deshacer.
+  - **Lo que se dice es el total de hoy** (cambió en ADR-102: ahora suma). Si ya había un saldo, se guarda la diferencia y Pascal dice cuánto era antes. «Otros 50 mil» suma. «Ya no le debo nada» la cierra. Se puede deshacer.
   - **Suma con los préstamos** ya anotados con la misma persona, y cada pago la baja.
   - **La cuota es un pago fijo ligado a la deuda:** usa los mismos recordatorios, y al pagarla baja la deuda en vez de contar como gasto. Cuando la deuda llega a cero, deja de recordarse.
   - **Tarjetas de crédito:** lo que se debe es el saldo de la cuenta de la tarjeta, así no se cuenta dos veces. Sale en la misma lista.
@@ -862,3 +862,14 @@
   - **También se aprueba y se pasan los compromisos a las tareas**, una sola vez entre el tablero y WhatsApp. Corregir sigue en WhatsApp.
 - **Datos:** sin cambios. Se lee con la sesión de la persona (RLS); aprobar y leer el modelo usan la llave de servicio, siempre con el id de esa sesión.
 - **Consecuencias:** ni la grabación ni el modelo se pueden subir todavía desde el tablero.
+
+## ADR-102 — Una deuda nueva se suma a la anterior (2026-12-29)
+
+- **Contexto:** «Carlos me debe 25 mil» reemplazó los $600.000 que ya debía, y «me debe 25 mil más» quedó como deuda de la persona. El dueño pidió que se sumen.
+- **Decisión:**
+  - **Se suma siempre**, salvo que se diga que es el total («en total», «ya va en», «quedó en», «ya no me debe nada») o que se cuente el crédito con su cuota.
+  - **Un botón para lo contrario:** «Ese es el total» o «Sumar a lo anterior», además de «Deshacer».
+  - **«Me debe» y «le debo» los decide el código**, no la IA, cuando el mensaje trae una sola deuda.
+  - **Tarjetas de crédito:** sigue siendo el saldo, y solo suma con «más» u «otros».
+- **Datos:** sin cambios.
+- **Consecuencias:** en el tablero web se sigue escribiendo el total, como dice el formulario.

@@ -42,6 +42,44 @@ describe('debts that already existed (ADR-093)', () => {
     expect((await loan('Juan'))!.iOwe).toBe(550_000);
   });
 
+  it('adds a new debt to what there was, and the words decide who owes (ADR-102)', async () => {
+    const { h, ai, loan } = await start();
+    // As the AI answered on 2026-12-29: the total instead of one more, and then the wrong side.
+    const carlos = { name: 'Carlos Bonilla', mine: false, adds: true };
+    ai.debts = [
+      [debt({ ...carlos, amount: 600_000 })],
+      [debt({ ...carlos, amount: 25_000 })],
+      [debt({ ...carlos, amount: 25_000, mine: true, adds: false })],
+    ];
+    await h.say('Carlos Bonilla me debe 600 mil');
+    const more = await h.say('El doctor Carlos Bonilla me debe 25 mil pesos.');
+    expect(show(more)[0]).toContain(
+      '*Carlos Bonilla* te debe $ 625.000.\nSumé $ 25.000 a los $ 600.000 que ya te debía.',
+    );
+    const other = (out: Outgoing[]) =>
+      out.flatMap((o) => (o.type === 'buttons' ? o.buttons : [])).find((b) => b.id.startsWith('wal:dset:'))!;
+    expect(other(more).title).toBe('Ese es el total');
+    expect(show(await h.press(other(more).id))[0]).toContain('te debe $ 25.000');
+    await h.press(other(more).id);
+    expect((await loan('Carlos Bonilla'))!.owedToMe).toBe(25_000);
+    await h.say('El doctor Carlos Bonilla me debe 25 mil pesos más.');
+    expect(await loan('Carlos Bonilla')).toMatchObject({ owedToMe: 50_000, iOwe: 0 });
+  });
+
+  it('takes a total when they say so, and can add it instead', async () => {
+    const { h, ai, loan } = await start();
+    ai.debts = [[debt({})], [debt({ amount: 300_000, adds: true })]];
+    await h.say('le debo 500 mil a Juan');
+    const total = await h.say('le debo 300 mil en total a Juan');
+    expect((await loan('Juan'))!.iOwe).toBe(300_000);
+    await h.press(
+      total
+        .flatMap((o) => (o.type === 'buttons' ? o.buttons : []))
+        .find((b) => b.title === 'Sumar a lo anterior')!.id,
+    );
+    expect((await loan('Juan'))!.iOwe).toBe(800_000);
+  });
+
   it('asks how much and takes the bare answer', async () => {
     const { h, ai, loan } = await start();
     ai.debts = [[debt({ amount: null, name: 'Pedro', mine: false })]];

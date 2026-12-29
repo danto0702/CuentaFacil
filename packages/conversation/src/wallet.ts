@@ -246,6 +246,26 @@ export function walletReminder(
   );
 }
 
+const MORE = /\b(otr[oa]s|mas|adicional(es)?)\b(?! o menos)/;
+const TOTAL = /\b(en total|total|va(mos|n)? en|qued(o|a|an|amos) en|el saldo|nada)\b/;
+const THEIRS = /\b(me|nos) (deben?|debia|adeudan?|qued(o|a|aron|an) debiendo)\b/;
+const OWN = /\b(debo|debemos|adeudo|adeudamos|qued(e|amos) debiendo)\b/;
+/** The words of the person decide over the AI, which sometimes turns a debt around (ADR-102). */
+export function saidDebt(d: DebtItem, text: string, only: boolean): DebtItem {
+  const t = normalize(text);
+  const more = MORE.test(t);
+  // In a message with several debts, each phrase is of a different one.
+  if (!only) return { ...d, more: more && d.adds };
+  const theirs = THEIRS.test(t);
+  const own = OWN.test(t);
+  return {
+    ...d,
+    mine: theirs === own ? d.mine : own,
+    adds: more || (d.adds && !TOTAL.test(t)),
+    more,
+  };
+}
+
 /**
  * Pascal Wallet in the chat (ADR-077). Pascal saves what it understood and lets the person change or undo
  * it (owner: «guarda y permite deshacer»), never asks before saving. A loan comes with a friendly message the
@@ -302,7 +322,7 @@ export class WalletSkill {
     delete mem.debt;
     if (waiting && answersWallet({ ...mem, debt: waiting }, text)) {
       const amount = parseCopAmount(text);
-      if (amount) return this.debt(userId, { ...waiting, amount }, accounts, mem);
+      if (amount) return this.debt(userId, { ...waiting, amount, adds: false }, accounts, mem);
     }
     const loans = await store.walletLoans(userId);
     const current = await this.recent(userId, mem, accounts, categories);
@@ -337,7 +357,9 @@ export class WalletSkill {
       ];
     }
     const debts: Outgoing[] = [];
-    for (const d of read.debts ?? []) debts.push(...(await this.debt(userId, d, accounts, mem)));
+    const told = read.debts ?? [];
+    for (const d of told)
+      debts.push(...(await this.debt(userId, saidDebt(d, text, told.length === 1), accounts, mem)));
     if (debts.length && !read.items.length) return debts;
     if (read.plan && !debts.length) return [await this.plan(userId, read.plan, categories, accounts, mem)];
     if (read.question && !debts.length) return [await this.answer(userId, read.question)];
@@ -1389,7 +1411,7 @@ export class WalletSkill {
       const notes: string[] = [];
       const a = (await this.account(userId, name, accounts, notes))!;
       const now = (await store.walletBalances(userId)).find((b) => b.accountId === a.id)?.balance ?? 0;
-      const balance = (d.adds ? now : 0) - d.amount!;
+      const balance = (d.more ? now : 0) - d.amount!;
       await store.setWalletBalance(userId, a.id, balance);
       const before = now < 0 && now !== balance ? ` Antes iba en ${formatCOP(-now)}.` : '';
       return [
@@ -1408,13 +1430,22 @@ export class WalletSkill {
       return [txt(d.mine ? `¿Cuánto le debes en total a *${name}*?` : `¿Cuánto te debe *${name}* en total?`)];
     }
     const counterpartyId = old?.counterpartyId ?? (await store.counterpartyId(userId, name));
-    const change = d.amount === null ? 0 : d.adds ? d.amount : d.amount - before;
+    // A debt told is a new one, on top of what there was, unless they say it is the total (ADR-102).
+    // With its installment it is the same credit told again.
+    const adds = !!d.amount && (d.more || (d.adds && !d.day && !d.payment));
+    const change = d.amount === null ? 0 : adds ? d.amount : d.amount - before;
     const id = this.deps.newId();
     if (change)
       await store.saveWalletDebt(userId, { id, counterpartyId, side, amount: change, onDate: clock.today() });
     const total = before + change;
     const who = old?.name ?? name;
     const undo = change ? [{ id: `wal:dundo:${id}`, title: 'Deshacer' }] : [];
+    // One tap to have it the other way.
+    if (change && before > 0 && d.amount)
+      undo.push({
+        id: `wal:dset:${id}:${counterpartyId}:${d.mine ? 'i' : 'o'}:${adds ? d.amount - before : d.amount}:${before}`,
+        title: adds ? 'Ese es el total' : 'Sumar a lo anterior',
+      });
     if (total <= 0)
       return [
         btns(
@@ -1425,7 +1456,12 @@ export class WalletSkill {
     const lines = [
       d.mine ? `💸 Le debes ${formatCOP(total)} a *${who}*.` : `🤝 *${who}* te debe ${formatCOP(total)}.`,
     ];
-    if (before > 0 && change) lines.push(`Antes iba en ${formatCOP(before)}.`);
+    if (before > 0 && change)
+      lines.push(
+        adds
+          ? `Sumé ${formatCOP(change)} a los ${formatCOP(before)} que ya ${d.mine ? 'le debías' : 'te debía'}.`
+          : `Antes iba en ${formatCOP(before)}.`,
+      );
     if (d.mine && d.day) {
       const startsOn = firstMonth(clock.today(), d.day);
       await store.saveWalletRecurring(userId, {
@@ -1968,6 +2004,34 @@ export class WalletSkill {
     if (action === 'dundo') {
       await store.deleteWalletDebt(userId, txId ?? '');
       return [txt('↩️ Listo, la deuda quedó como estaba antes.')];
+    }
+    if (action === 'dset') {
+      const [, , id = '', counterpartyId = '', who, change, before] = replyId.split(':');
+      const amount = Number(change);
+      const total = Number(before) + amount;
+      if (!id || !counterpartyId || !Number.isInteger(amount) || !Number.isInteger(total)) return [];
+      const side = who === 'i' ? 'i_owe' : 'owed_to_me';
+      // Same id: it takes the place of what was recorded, however many times it is tapped.
+      if (amount)
+        await store.saveWalletDebt(userId, {
+          id,
+          counterpartyId,
+          side,
+          amount,
+          onDate: this.deps.clock.today(),
+        });
+      else await store.deleteWalletDebt(userId, id);
+      const now = (await store.walletLoans(userId)).find((l) => l.counterpartyId === counterpartyId);
+      const owed = (who === 'i' ? now?.iOwe : now?.owedToMe) ?? 0;
+      const name = now?.name ?? 'esa persona';
+      return [
+        btns(
+          who === 'i'
+            ? `💸 Corregido: le debes ${formatCOP(owed)} a *${name}*.`
+            : `🤝 Corregido: *${name}* te debe ${formatCOP(owed)}.`,
+          amount ? [{ id: `wal:dundo:${id}`, title: 'Deshacer' }] : [],
+        ),
+      ];
     }
     if (action === 'mail') return this.mailbox(userId);
     if (action === 'mailnew') return this.mailbox(userId, true);

@@ -210,8 +210,10 @@ export interface DebtItem {
   amount: number | null;
   /** The person owes it; false: they owe it to the person. */
   mine: boolean;
-  /** «Otros 50 mil»: on top of what was there; otherwise it is the total. */
+  /** On top of what was there; false: they say it is the total («en total», «ya va en 300 mil»). */
   adds: boolean;
+  /** They say «más», «otros»: also for a card, whose debt is told as its balance. */
+  more?: boolean;
   payment: number | null;
   /** Day of the month the installment is paid. */
   day: number | null;
