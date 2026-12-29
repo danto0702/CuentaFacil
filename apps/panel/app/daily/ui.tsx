@@ -10,7 +10,7 @@ const TABS = [
   ['/daily/agenda', 'Agenda', 'calendar'],
   ['/daily/nuevo', 'Anotar', 'plus'],
   ['/daily/tareas', 'Tareas', 'tasks'],
-  ['/daily/hechas', 'Hechas', 'check'],
+  ['/daily/actas', 'Actas', 'doc'],
 ] as const;
 
 export function Tabs() {
@@ -22,7 +22,9 @@ export function Tabs() {
           key={href}
           href={href}
           className={icon === 'plus' ? 'add' : undefined}
-          aria-current={href === path ? 'page' : undefined}
+          aria-current={
+            href === path || (href !== '/daily' && path.startsWith(`${href}/`)) ? 'page' : undefined
+          }
         >
           <Icon name={icon} />
           <span>{label}</span>

@@ -852,3 +852,13 @@
   - **Si el modelo falla, el acta sale en el formato de Pascal** y se avisa.
 - **Datos:** `daily_minutes_models` y bucket privado `minutes-models` (`20261228000004`). Solo los lee el worker. El archivo se borra al quitarlo o cambiarlo.
 - **Consecuencias:** los cuadros de texto de Word quedan como están. Dependencia nueva: `@xmldom/xmldom` (MIT).
+
+## ADR-101 — Las actas en el tablero de Daily (2026-12-29)
+
+- **Contexto:** el dueño pidió ver y descargar las actas desde el computador.
+- **Decisión:**
+  - **Pestaña «Actas»**, con el acta completa y las grabaciones que esperan algo. «Hechas» pasa a un enlace en Tareas, para que el menú del celular siga en cinco.
+  - **Descarga en PDF y Word** en el modelo de la persona (ADR-100) o, si falla, en el de Pascal; y la transcripción en Word. Se generan al pedirlos: no se guardan.
+  - **También se aprueba y se pasan los compromisos a las tareas**, una sola vez entre el tablero y WhatsApp. Corregir sigue en WhatsApp.
+- **Datos:** sin cambios. Se lee con la sesión de la persona (RLS); aprobar y leer el modelo usan la llave de servicio, siempre con el id de esa sesión.
+- **Consecuencias:** ni la grabación ni el modelo se pueden subir todavía desde el tablero.

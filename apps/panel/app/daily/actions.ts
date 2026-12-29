@@ -1,12 +1,13 @@
 'use server';
 import { randomUUID } from 'node:crypto';
-import { type DailyItem, nextReminder } from '@cuentasbot/conversation';
+import { commitmentItems, type DailyItem, nextReminder } from '@cuentasbot/conversation';
 import { type IsoDate, nextOccurrence, parseRrule, type Repeat, toRrule, weekday } from '@cuentasbot/shared';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getItem, isDay } from '@/lib/daily';
 import { type HeySession, heySession } from '@/lib/hey';
+import { getMeeting, updateMeeting } from '@/lib/meetings';
 import { todayBogota } from '@/lib/portal';
 import { parsePrefs, WALLET_PREFS_COOKIE } from '@/lib/wallet-prefs';
 
@@ -30,23 +31,25 @@ async function writer(): Promise<HeySession> {
   return w;
 }
 
+const toRow = (i: DailyItem) => ({
+  id: i.id,
+  user_id: i.userId,
+  kind: i.kind,
+  title: i.title,
+  list: i.list,
+  on_date: i.onDate,
+  at_time: i.atTime,
+  place: i.place,
+  repeat: i.repeat,
+  closed: i.closed,
+  remind_before: i.remindBefore,
+  remind_at: i.remindAt,
+  status: i.status,
+  updated_at: new Date().toISOString(),
+});
+
 async function store(w: HeySession, i: DailyItem, path: string): Promise<void> {
-  const { error } = await w.sb.from('daily_items').upsert({
-    id: i.id,
-    user_id: w.me,
-    kind: i.kind,
-    title: i.title,
-    list: i.list,
-    on_date: i.onDate,
-    at_time: i.atTime,
-    place: i.place,
-    repeat: i.repeat,
-    closed: i.closed,
-    remind_before: i.remindBefore,
-    remind_at: i.remindAt,
-    status: i.status,
-    updated_at: new Date().toISOString(),
-  });
+  const { error } = await w.sb.from('daily_items').upsert(toRow({ ...i, userId: w.me }));
   if (error) go(path, 'No pude guardar el cambio. Intenta de nuevo.', 'error');
   revalidatePath('/daily', 'layout');
 }
@@ -131,6 +134,61 @@ export async function saveItem(form: FormData): Promise<void> {
   go(
     onDate ? `/daily/agenda?d=${onDate < todayBogota() && repeat ? todayBogota() : onDate}` : '/daily/tareas',
     missed ? `${said} La hora del aviso ya pasó, así que no te aviso.` : said,
+  );
+}
+
+/** The draft is right as it is (ADR-101). */
+export async function approveMeeting(form: FormData): Promise<void> {
+  const w = await writer();
+  const m = await getMeeting(w, s(form, 'id'));
+  if (!m) go('/daily/actas', 'Esa acta ya no está guardada.', 'error');
+  const path = `/daily/actas/${m.id}`;
+  if (!(await updateMeeting(w, m.id, { status: 'approved' }, { status: 'draft' })))
+    go(path, 'Esa acta ya estaba aprobada.');
+  revalidatePath('/daily', 'layout');
+  go(path, 'Aprobaste el acta. Ya la puedes descargar.');
+}
+
+/** The commitments of the minutes, as tasks: once, here or in WhatsApp. */
+export async function meetingTasks(form: FormData): Promise<void> {
+  const w = await writer();
+  const m = await getMeeting(w, s(form, 'id'));
+  if (!m) go('/daily/actas', 'Esa acta ya no está guardada.', 'error');
+  const path = `/daily/actas/${m.id}`;
+  if (m.status !== 'approved' || !m.minutes.commitments.length) go(path);
+  // Taken first, so that two clicks do not write them down twice.
+  if (!(await updateMeeting(w, m.id, { tasked: true }, { tasked: false })))
+    go(path, 'Esos compromisos ya están en tus tareas.');
+  const now = new Date();
+  const items = commitmentItems(m.minutes, w.name).map((c): DailyItem => {
+    const item: DailyItem = {
+      id: randomUUID(),
+      userId: w.me,
+      kind: 'task',
+      title: c.title,
+      list: null,
+      onDate: c.date,
+      atTime: c.time,
+      place: null,
+      repeat: null,
+      closed: [],
+      remindBefore: c.time ? 0 : null,
+      remindAt: null,
+      status: 'open',
+    };
+    return { ...item, remindAt: nextReminder(item, now) };
+  });
+  const { error } = await w.sb.from('daily_items').insert(items.map(toRow));
+  if (error) {
+    await updateMeeting(w, m.id, { tasked: false }, { tasked: true });
+    go(path, 'No pude anotar los compromisos. Intenta de nuevo.', 'error');
+  }
+  revalidatePath('/daily', 'layout');
+  go(
+    path,
+    items.length === 1
+      ? 'Anoté el compromiso en tus tareas.'
+      : `Anoté ${items.length} compromisos en tus tareas.`,
   );
 }
 

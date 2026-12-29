@@ -44,6 +44,8 @@ it('makes the minutes in Word and PDF, and the transcript in Word (ADR-099)', {
   ])
     expect(text).toContain(t);
   if (process.env.KEEP) writeFileSync(process.env.KEEP, pdf!.data);
+  const only = await meetingFiles(meeting, 'minutes', 'Ana Pérez', undefined, 'word');
+  expect(only.map((f) => f.filename.split('.').pop())).toEqual(['docx']);
   const [transcript] = await meetingFiles(meeting, 'transcript', 'Ana Pérez');
   expect(transcript!.filename).toMatch(/^Transcripcion_.*\.docx$/);
 });

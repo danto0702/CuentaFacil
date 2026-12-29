@@ -176,3 +176,55 @@
     gap: 24px;
   }
 }
+
+/* Minutes of meetings */
+.dl-doc {
+  display: grid;
+  gap: 24px;
+}
+.dl-doc section {
+  display: grid;
+  gap: 8px;
+}
+.dl-doc h3 {
+  margin: 8px 0 0;
+  font-size: 1rem;
+}
+.dl-doc p,
+.dl-doc li {
+  margin: 0;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.dl-doc ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  list-style: disc;
+}
+.dl-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 0;
+}
+.dl-facts dt {
+  color: var(--soft);
+}
+.dl-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.dl-who {
+  display: block;
+  color: var(--soft);
+  font-size: 0.92rem;
+}
+.dl-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: start;
+  min-height: 44px;
+}

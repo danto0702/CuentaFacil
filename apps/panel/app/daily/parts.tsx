@@ -1,4 +1,4 @@
-import { clockText, type DailyItem, repeatText } from '@cuentasbot/conversation';
+import { clockText, type DailyItem, dayText, repeatText } from '@cuentasbot/conversation';
 import { type IsoDate, parseRrule } from '@cuentasbot/shared';
 import type { ReactNode } from 'react';
 import { Icon } from '../wallet/icons';
@@ -63,6 +63,15 @@ export async function Flash({ search, back = '/daily' }: { search: Search; back?
 }
 
 export const upper = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+/** Day of a meeting: unlike the agenda, it can be from another year. */
+export const meetingDay = (d: IsoDate, today: IsoDate): string => {
+  const text = dayText(d, today);
+  return upper(
+    d < today && d.slice(0, 4) !== today.slice(0, 4) && text !== 'ayer'
+      ? `${text} de ${d.slice(0, 4)}`
+      : text,
+  );
+};
 export const repeats = (i: DailyItem): string | null => {
   const r = i.repeat ? parseRrule(i.repeat) : null;
   return r && i.onDate ? repeatText(r, i.onDate) : null;

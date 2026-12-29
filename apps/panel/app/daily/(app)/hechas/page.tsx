@@ -21,6 +21,9 @@ export default async function DonePage({ searchParams }: { searchParams: Search 
   ] as const;
   return (
     <div className="wl-column">
+      <a className="dl-back" href="/daily/tareas">
+        <Icon name="left" size={18} /> Tareas
+      </a>
       <h1>Lo que ya hiciste</h1>
       <Flash search={searchParams} back="/daily/hechas" />
       {!all.length && (

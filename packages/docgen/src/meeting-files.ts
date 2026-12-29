@@ -146,6 +146,8 @@ export async function meetingFiles(
   owner: string,
   /** The person's own Word model (ADR-100). */
   model?: { data: Buffer; map: ModelMap },
+  /** Only one of the two: the PDF takes a few seconds. */
+  only?: 'word' | 'pdf',
 ): Promise<{ filename: string; mime: string; data: Buffer }[]> {
   const title = m.minutes?.title ?? 'Reunión';
   const slug =
@@ -171,6 +173,7 @@ export async function meetingFiles(
           title: 'Acta de reunión',
         });
   const word = { filename: `${name}.docx`, mime: WORD, data: docx };
-  if (kind === 'transcript') return [word];
-  return [word, { filename: `${name}.pdf`, mime: 'application/pdf', data: await docxToPdf(docx) }];
+  if (kind === 'transcript' || only === 'word') return [word];
+  const pdf = { filename: `${name}.pdf`, mime: 'application/pdf', data: await docxToPdf(docx) };
+  return only === 'pdf' ? [pdf] : [word, pdf];
 }

@@ -79,6 +79,9 @@ export default async function TasksPage({ searchParams }: { searchParams: Search
           {rows(tasks.filter((t) => t.i.list === l))}
         </section>
       ))}
+      <p>
+        <a href="/daily/hechas">Ver lo que ya hiciste</a>
+      </p>
     </div>
   );
 }
