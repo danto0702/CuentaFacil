@@ -35,6 +35,7 @@ import { dedupeNotes, sameActivity } from './duplicates.js';
 import { contractSupportTypes, GOAL_ALERT, goalLine, periodGoals } from './goals.js';
 import { HEY_SETUP_FREE, HeyPascal, waiveSetupsForHey } from './hey.js';
 import { type Command, forcedNote, isNoteRequest, matchCommand, matchMonthRequest } from './intents.js';
+import { type Made, PLACE_NAMES, type Place, placeNamed, placeOf, placeSaid } from './move.js';
 import { type NoteSuspicion, PHOTO_RECORD_PREFIX, suspectNote } from './note-check.js';
 import type {
   Deps,
@@ -69,6 +70,7 @@ const STICKY_KEYS = [
   'lastOut',
   'profileAskedOn',
   'wallet',
+  'said',
 ] as const;
 /** Transfer receipts among the supports, and the request the owner sees while one waits (ADR-055). */
 export const PAYMENT_RECEIPT = 'COMPROBANTE_PAGO';
@@ -200,6 +202,28 @@ interface GuideCtx {
   skipped: string[];
   current?: string;
 }
+
+/** The last thing the person wrote in their own account, to move it (ADR-104). */
+interface Said {
+  text: string;
+  fromVoice: boolean;
+  at: string;
+  /** Activities it left in CuentaFacil. */
+  notes: Made[];
+}
+/** Later than this, «esto» is hardly the last message. */
+const MOVE_HOURS = 2;
+const PLACE_EXAMPLES: Record<Place, string> = {
+  wallet: 'gasté 20 mil en almuerzo',
+  daily: 'llamar a Ana mañana a las 9',
+  cuentafacil: 'hoy hice la visita de seguimiento',
+};
+const isAcknowledgement = (message: string): boolean =>
+  ACKNOWLEDGEMENTS.has(
+    normalize(message)
+      .replace(/[^a-zñ ]/g, '')
+      .trim(),
+  );
 
 interface Turn {
   /** Whose accounts are being worked: the sender, or the person a gestor acts for (ADR-042). */
@@ -902,6 +926,78 @@ export class Orchestrator {
     return true;
   }
 
+  /**
+   * Puts the last message (or `now`, said with the place) where the person says, and takes it back from where
+   * it was, only once the other place has it.
+   */
+  private async moveSaid(turn: Turn, msg: Inbound, place: Place, now: string | null): Promise<void> {
+    const name = PLACE_NAMES[place];
+    const last = turn.state.context.said as Said | undefined;
+    const recent = !!last && this.deps.clock.now().getTime() - Date.parse(last.at) < MOVE_HOURS * 3_600_000;
+    if (!now && !recent) {
+      turn.out.push(text(`¿Qué va en ${name}? Escríbemelo así: «${name}: ${PLACE_EXAMPLES[place]}».`));
+      return;
+    }
+    const memory = this.walletMemory(turn);
+    const made: Made[] = now ? [] : [...(memory.made ?? []), ...(last?.notes ?? [])];
+    const there = made.filter((m) => placeOf(m) === place);
+    const elsewhere = made.filter((m) => placeOf(m) !== place);
+    if (there.length && !elsewhere.length) {
+      turn.out.push(text(`👍 Eso ya está en ${name}.`));
+      return;
+    }
+    const said = now ?? (elsewhere[0]?.text || last!.text);
+    const fromVoice = now ? msg.fromVoice === true : last!.fromVoice;
+    if (place === 'cuentafacil' && !(await this.deps.store.listContracts(turn.user.id)).length) {
+      turn.out.push(
+        buttons('📄 Todavía no tienes un contrato en CuentaFacil, así que no moví nada.', [
+          { id: 'hey:cf', title: 'Configurar contrato' },
+        ]),
+      );
+      return;
+    }
+    let taken = there.length > 0;
+    if (!taken) {
+      memory.made = [];
+      if (!now) {
+        // What Wallet or Daily were still asking about it is not theirs any more.
+        memory.drafts = [];
+        delete memory.debt;
+        if (memory.daily) memory.daily.asked = false;
+      }
+      if (/^(short_unclear|note_)/.test(turn.state.flow)) this.reset(turn);
+      const kept: Said = { text: said, fromVoice, at: this.deps.clock.now().toISOString(), notes: [] };
+      const { heyAsk: _asked, ...context } = turn.state.context;
+      turn.state.context = { ...context, said: kept, wallet: memory };
+      if (place === 'cuentafacil') {
+        this.reset(turn);
+        turn.skipHey = true;
+        await this.dispatch(turn, { ...msg, kind: 'text', replyId: undefined, text: said, fromVoice });
+        taken = true;
+      } else {
+        turn.out.push(...(await this.hey.to(place, turn.user.id, said, fromVoice, memory)));
+        taken = memory.made.length > 0 || memory.drafts.length > 0 || !!memory.debt;
+      }
+    }
+    if (elsewhere.length) {
+      const from = [...new Set(elsewhere.map((m) => PLACE_NAMES[placeOf(m)]))].join(' y de ');
+      if (taken) {
+        const after = place === 'cuentafacil' ? this.walletMemory(turn) : memory;
+        await this.hey.takeBack(
+          turn.user.id,
+          elsewhere.filter((m) => placeOf(m) !== 'cuentafacil'),
+          after,
+        );
+        after.made = (after.made ?? []).filter((m) => !elsewhere.some((e) => e.undo === m.undo));
+        for (const m of elsewhere.filter((x) => placeOf(x) === 'cuentafacil'))
+          await this.deps.store.deleteNote(m.undo.slice(4));
+        turn.state.context = { ...turn.state.context, wallet: after };
+        turn.out.unshift(text(`↪️ Lo quité de ${from} y lo pasé a ${name}.`));
+      } else turn.out.push(text(`Lo que ya había anotado en ${from.replace(' y de ', ' y en ')} sigue ahí.`));
+    }
+    if (place !== 'cuentafacil') turn.state.context = { ...turn.state.context, wallet: memory };
+  }
+
   /** What Wallet remembers of the last movements (ADR-088). */
   private walletMemory(turn: Turn): WalletMemory {
     return walletMemory(turn.state.context.wallet, this.deps.clock.now());
@@ -1160,6 +1256,42 @@ export class Orchestrator {
       }
     }
 
+    // «Esto va en Daily»: the last message, or this one, goes where the person says (ADR-104).
+    if ((msg.kind === 'image' || msg.kind === 'document') && turn.state.context.said) {
+      // «Es del informe» after a photo is about the photo, not about what they wrote before.
+      const { said: _before, ...context } = turn.state.context;
+      turn.state.context = context;
+    }
+    if (
+      msg.kind === 'text' &&
+      msg.text &&
+      !turn.skipHey &&
+      !this.forOther(turn) &&
+      /^(idle$|short_unclear|note_)/.test(turn.state.flow)
+    ) {
+      const waiting = turn.state.context.heyAsk as { text: string } | undefined;
+      const last = turn.state.context.said as Said | undefined;
+      const place =
+        placeSaid(msg.text) ??
+        // «Daily», right after being asked where it goes.
+        (waiting && waiting.text === last?.text
+          ? [placeNamed(msg.text)].flatMap((p) => (p ? [{ place: p, text: null }] : []))[0]
+          : null);
+      if (place && (await this.hey.enabled(turn.user.id)))
+        return this.moveSaid(turn, msg, place.place, place.text);
+    }
+    if (msg.kind === 'text' && msg.text && !this.forOther(turn) && !isAcknowledgement(msg.text)) {
+      const said: Said = {
+        text: msg.text,
+        fromVoice: msg.fromVoice === true,
+        at: this.deps.clock.now().toISOString(),
+        notes: [],
+      };
+      const memory = this.walletMemory(turn);
+      memory.made = [];
+      turn.state.context = { ...turn.state.context, said, wallet: memory };
+    }
+
     // Hey Pascal (ADR-075): its own menu, subscription and skills; everything else stays in CuentaFacil.
     if (msg.replyId?.startsWith('hey:to:')) {
       const waiting = turn.state.context.heyAsk as
@@ -1180,9 +1312,10 @@ export class Orchestrator {
             : { ...msg, kind: 'text', replyId: undefined, text: waiting.text, fromVoice: waiting.fromVoice },
         );
       }
-      if (msg.replyId === 'hey:to:wallet' && !this.forOther(turn)) {
+      if ((msg.replyId === 'hey:to:wallet' || msg.replyId === 'hey:to:daily') && !this.forOther(turn)) {
         const memory = this.walletMemory(turn);
-        turn.out.push(...(await this.hey.toWallet(turn.user.id, waiting.text, waiting.fromVoice, memory)));
+        const place = msg.replyId === 'hey:to:daily' ? 'daily' : 'wallet';
+        turn.out.push(...(await this.hey.to(place, turn.user.id, waiting.text, waiting.fromVoice, memory)));
         turn.state.context = { ...turn.state.context, wallet: memory };
         return;
       }
@@ -2293,13 +2426,7 @@ ${lines.join('\n')}${due.length ? '' : '\n\nNo tienes nada pendiente. 👍'}`,
     // «.», «ok», «6»: never an activity. With no letters at all there is nothing to interpret.
     if (!/\p{L}/u.test(text) || isNoteRequest(text)) return this.askActivityText(turn);
     // «No», «listo», «gracias» after a question already answered: nothing to do, no menu to dig.
-    if (
-      ACKNOWLEDGEMENTS.has(
-        normalize(text)
-          .replace(/[^a-zñ ]/g, '')
-          .trim(),
-      )
-    ) {
+    if (isAcknowledgement(text)) {
       turn.out.push({
         type: 'text',
         text: '👍 Listo. Cuando quieras, cuéntame qué hiciste o escribe *menú*.',
@@ -2702,6 +2829,13 @@ ${lines.join('\n')}${due.length ? '' : '\n\nNo tienes nada pendiente. 👍'}`,
         continue;
       }
       await this.deps.store.addNote(note);
+      // An activity with photos stays: they were sent for the report.
+      const said = turn.state.context.said as Said | undefined;
+      if (said && !evidenceIds.length && !this.forOther(turn))
+        turn.state.context = {
+          ...turn.state.context,
+          said: { ...said, notes: [...said.notes, { undo: `del:${note.id}`, text: noteText }] },
+        };
       const photos = evidenceIds.length
         ? ` con ${evidenceIds.length} foto${evidenceIds.length > 1 ? 's' : ''}`
         : '';

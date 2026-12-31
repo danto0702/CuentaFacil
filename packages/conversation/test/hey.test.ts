@@ -252,7 +252,7 @@ describe('natural routing, also for a gestor (ADR-087)', () => {
     h.store.data.hey = { enabled: true };
     h.store.data.heySubscriptions = { [maria.id]: { trialEndsAt: future() } };
     const asked =
-      '¿Esto es de tus finanzas personales o es del contrato? [💰 Mis finanzas] [📄 Del contrato]';
+      '🤔 ¿Dónde va «gasté 10 mil en transporte»? Todavía no lo anoté.\n\n💰 *Wallet*: tu plata\n📅 *Daily*: tu agenda y tus tareas\n📄 *CuentaFacil*: lo que hiciste en tu contrato [💰 Wallet] [📅 Daily] [📄 CuentaFacil]';
     expect(show(await h.say('gasté 10 mil en transporte'))).toEqual([asked]);
     expect(show(await h.press('hey:to:wallet'))[0]).toMatch(/^✅ Gasto \$ 10\.000/);
     // The answer counts once.
@@ -260,7 +260,7 @@ describe('natural routing, also for a gestor (ADR-087)', () => {
     await h.say('gasté 10 mil en transporte');
     const cf = show(await h.press('hey:to:cf')).join('\n');
     expect(cf).not.toContain('✅ Gasto');
-    expect(cf).not.toContain('finanzas personales');
+    expect(cf).not.toContain('¿Dónde va');
     expect((await h.store.walletBalances(maria.id))[0]).toMatchObject({ balance: -10_000 });
   });
 });

@@ -1,9 +1,10 @@
 import { formatCOP } from '@cuentasbot/shared';
 import { answersDaily, DailySkill, onlyDaily } from './daily.js';
 import { asksModel, isRecording } from './meetings.js';
+import type { Made, Place } from './move.js';
 import type { Deps, Outgoing, Store, WalletMemory } from './ports.js';
 import type { DueReport } from './report.js';
-import { normalize } from './text.js';
+import { clip, normalize } from './text.js';
 import { answersWallet, debtOfOthers, WalletSkill, walletMemory } from './wallet.js';
 
 /**
@@ -151,7 +152,7 @@ export class HeyPascal {
   menu(): Outgoing {
     return {
       type: 'list',
-      text: '¿Qué quieres hacer? Puedes escogerlo aquí o escribirme (o mandarme una nota de voz) lo que necesitas.',
+      text: '¿Qué quieres hacer? Puedes escogerlo aquí o escribirme (o mandarme una nota de voz) lo que necesitas.\n\nSi anoto algo donde no era, dime «esto va en Daily» (o en Wallet, o en CuentaFacil) y lo muevo.',
       button: 'Ver opciones',
       rows: [
         { id: 'hey:wallet', title: '💰 Wallet', description: 'Tus gastos, ingresos, facturas y extractos' },
@@ -380,8 +381,10 @@ export class HeyPascal {
 
     // «Carlos debe 25.000 a Carolina»: neither is the person, so Pascal asks (ADR-102).
     const others = input.command ? null : debtOfOthers(input.text ?? '');
-    if (others && (await this.hasAccess(input.userId)))
+    if (others && (await this.hasAccess(input.userId))) {
+      input.memory.saying = input.text ?? '';
       return { handled: true, out: await this.wallet.othersDebt(input.userId, others) };
+    }
 
     // Words only Wallet uses: «¿cómo voy con mis topes?» would otherwise be CuentaFacil's «cómo voy».
     if (
@@ -411,23 +414,24 @@ export class HeyPascal {
       sure = r.confidence >= ROUTE_SURE;
     } catch (e) {
       this.deps.warn?.('hey.route_failed', { userId: input.userId, error: String(e) });
-      return NOT_MINE;
+      // Never guess: they say where it goes (ADR-104).
+      if (!(await this.hasAccess(input.userId))) return NOT_MINE;
+      skills = ['wallet', 'daily'];
+      sure = false;
     }
-    if (
-      !sure &&
-      hasContracts &&
-      skills.includes('wallet') &&
-      skills.includes('cuentafacil') &&
-      (await this.hasAccess(input.userId))
-    )
+    if (!sure && skills.some((s) => s === 'wallet' || s === 'daily') && (await this.hasAccess(input.userId)))
       return {
         handled: true,
         ask: input.text ?? '',
         out: [
-          heyButtons('¿Esto es de tus finanzas personales o es del contrato?', [
-            { id: 'hey:to:wallet', title: '💰 Mis finanzas' },
-            { id: 'hey:to:cf', title: '📄 Del contrato' },
-          ]),
+          heyButtons(
+            `🤔 ¿Dónde va «${clip(input.text ?? '', 80)}»? Todavía no lo anoté.\n\n💰 *Wallet*: tu plata\n📅 *Daily*: tu agenda y tus tareas${hasContracts ? '\n📄 *CuentaFacil*: lo que hiciste en tu contrato' : ''}`,
+            [
+              { id: 'hey:to:wallet', title: '💰 Wallet' },
+              { id: 'hey:to:daily', title: '📅 Daily' },
+              ...(hasContracts ? [{ id: 'hey:to:cf', title: '📄 CuentaFacil' }] : []),
+            ],
+          ),
         ],
       };
     // A contractor's message that is also about their contract stays in CuentaFacil.
@@ -494,16 +498,25 @@ export class HeyPascal {
     return this.wallet.report(r);
   }
 
-  /** «Mis finanzas»: the message that was waiting goes to Wallet. */
-  async toWallet(
+  /** The person said where the message goes: Wallet or Daily takes it (ADR-104). */
+  async to(
+    place: Exclude<Place, 'cuentafacil'>,
     userId: string,
     text: string,
     fromVoice: boolean,
     memory: WalletMemory,
   ): Promise<Outgoing[]> {
     if (!(await this.enabled(userId)) || !(await this.hasAccess(userId)))
-      return (await this.skill(userId, 'wallet')).out;
-    return this.wallet.handle(userId, text, fromVoice, memory);
+      return (await this.skill(userId, place)).out;
+    return place === 'wallet'
+      ? this.wallet.handle(userId, text, fromVoice, memory)
+      : this.daily.handle(userId, text, memory);
+  }
+
+  /** Takes back what a message left in Wallet or Daily, to put it elsewhere. */
+  async takeBack(userId: string, made: Made[], memory: WalletMemory): Promise<void> {
+    for (const m of made)
+      await (m.undo.startsWith('wal:') ? this.wallet : this.daily).onReply(userId, m.undo, memory);
   }
 
   private async onReply(userId: string, reply: string): Promise<HeyResult> {

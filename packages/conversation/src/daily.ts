@@ -382,6 +382,7 @@ export class DailySkill {
       if (/manana/.test(t)) return this.agenda(userId, addDays(today, 1), addDays(today, 1));
       return this.agenda(userId, today, /hoy/.test(t) ? today : addDays(today, 6));
     }
+    if (!asked) mem.saying = text;
     const known = await this.known(userId, mem);
     let x: AgendaExtraction;
     try {
@@ -470,6 +471,10 @@ export class DailySkill {
       await store.saveDailyItem(m);
     }
     if (!made.length) return [];
+    mem.made = [
+      ...(mem.made ?? []),
+      { undo: `dai:undo:${made.map((m) => m.id).join(',')}`, text: mem.saying ?? '' },
+    ];
     this.remember(
       mem,
       made.map((m) => m.id),

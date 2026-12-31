@@ -190,6 +190,9 @@ export interface WalletMemory {
   unknown: string[];
   /** Movements waiting for something they cannot be recorded without. */
   drafts: { item: MoneyItem; missing: string; original: string; voice: boolean }[];
+  /** The message being recorded, and what it left in Wallet and Daily, to move it (ADR-104). */
+  saying?: string;
+  made?: { undo: string; text: string }[];
   /** Statement waiting for «sí» or «no» (ADR-089). */
   statement?: string;
   /** A debt waiting for its amount (ADR-093). */

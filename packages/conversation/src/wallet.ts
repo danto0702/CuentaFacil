@@ -358,8 +358,10 @@ export class WalletSkill {
     delete mem.debt;
     if (waiting && answersWallet({ ...mem, debt: waiting }, text)) {
       const amount = parseCopAmount(text);
+      // It completes what they said before: that is the message.
       if (amount) return this.debt(userId, { ...waiting, amount, adds: false }, accounts, mem);
     }
+    mem.saying = text;
     const loans = await store.walletLoans(userId);
     const current = await this.recent(userId, mem, accounts, categories);
     const saved = (
@@ -1258,6 +1260,9 @@ export class WalletSkill {
         : {}),
     };
     await store.saveWalletTx(tx);
+    // Only what is new: a corrected movement was there before this message.
+    if (!keep && (from.source === 'text' || from.source === 'voice'))
+      mem.made = [...(mem.made ?? []), { undo: `wal:undo:${tx.id}`, text: original }];
     mem.at = clock.now().toISOString();
     mem.txs = [tx.id, ...mem.txs.filter((x) => x !== tx.id)].slice(0, MEMORY_TXS);
     mem.unknown = [...mem.unknown.filter((x) => x !== tx.id && mem.txs.includes(x))];
@@ -1492,8 +1497,10 @@ export class WalletSkill {
     const adds = !!d.amount && (d.more || (d.adds && !d.day && !d.payment));
     const change = d.amount === null ? 0 : adds ? d.amount : d.amount - before;
     const id = this.deps.newId();
-    if (change)
+    if (change) {
       await store.saveWalletDebt(userId, { id, counterpartyId, side, amount: change, onDate: clock.today() });
+      mem.made = [...(mem.made ?? []), { undo: `wal:dundo:${id}`, text: mem.saying ?? '' }];
+    }
     const total = before + change;
     const who = old?.name ?? name;
     const undo = change ? [{ id: `wal:dundo:${id}`, title: 'Deshacer' }] : [];

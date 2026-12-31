@@ -881,3 +881,14 @@
 - **Decisión:** ese límite sube a 1.500, y cualquier respuesta cortada se pide una vez más con el cuádruple de espacio (máximo 16.000). Solo se paga lo que se usa.
 - **Datos:** sin cambios.
 - **Consecuencias:** si vuelve a cortarse, sale en el resumen diario de fallas, que ahora nombra en español estas dos.
+
+## ADR-104 — La persona decide dónde va lo que Pascal duda, y puede moverlo (2026-12-31)
+
+- **Contexto:** Wallet, Daily y CuentaFacil comparten un solo chat, y a veces un mensaje terminaba donde no era. Se compararon cuatro opciones: automático, palabras de entrada, modos y números separados. El dueño escogió la mezcla.
+- **Decisión:**
+  - **Automático**, como hasta ahora, cuando está claro.
+  - **Si Pascal duda, o la IA falla, pregunta** con los botones Wallet, Daily y CuentaFacil (este, solo con contrato), y no anota nada antes. También se puede contestar «Daily».
+  - **«Esto va en Daily»** mueve el último mensaje, hasta 2 horas después: lo anota allí y lo quita de donde estaba. Solo quita lo que ese mensaje creó, y solo cuando el otro lado ya lo recibió.
+  - **«Daily: llamar a Ana»** lo dice de una vez.
+- **Límites:** no se mueven topes, metas, pagos fijos, fotos, facturas ni actividades con fotos. Mientras se trabajan las cuentas de otra persona, solo funciona CuentaFacil (ADR-087).
+- **Datos:** sin cambios; lo último que se dijo va en el contexto de la conversación.
