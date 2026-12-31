@@ -31,6 +31,9 @@ export function costUsdMicros(model: string, input: number, output: number, cach
 export class RefusalError extends Error {}
 /** The answer does not follow the schema. */
 class BadAnswerError extends Error {}
+/** The model thought or wrote more than `maxTokens` allows. */
+class TruncatedError extends Error {}
+const MOST_TOKENS = 16_000;
 
 export interface StructuredRequest<S extends z.ZodType> {
   purpose: string;
@@ -61,6 +64,17 @@ export class Llm {
   ) {}
 
   async structured<S extends z.ZodType>(req: StructuredRequest<S>): Promise<z.infer<S>> {
+    try {
+      return await this.answer(req);
+    } catch (e) {
+      const max = req.maxTokens ?? 8000;
+      if (!(e instanceof TruncatedError) || max >= MOST_TOKENS) throw e;
+      // Its thinking counts too, and now and then it is long: once more, with room (ADR-103).
+      return this.answer({ ...req, maxTokens: Math.min(MOST_TOKENS, Math.max(2000, max * 4)) });
+    }
+  }
+
+  private async answer<S extends z.ZodType>(req: StructuredRequest<S>): Promise<z.infer<S>> {
     if (!this.plain.has(req.purpose)) {
       try {
         return await this.ask(req, true);
@@ -126,7 +140,8 @@ export class Llm {
       ),
     }).catch(() => undefined);
     if (res.stop_reason === 'refusal') throw new RefusalError(`${req.purpose}: declined`);
-    if (res.stop_reason === 'max_tokens') throw new Error(`${req.purpose}: output truncated (max_tokens)`);
+    if (res.stop_reason === 'max_tokens')
+      throw new TruncatedError(`${req.purpose}: output truncated (max_tokens)`);
     const text = res.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
     if (!text.trim()) throw new BadAnswerError(`${req.purpose}: no structured output`);
     let value: unknown;

@@ -42,6 +42,8 @@ export const FAILURE_KINDS: Record<string, string> = {
   'daily.meeting_failed': 'Actas de reuniones que fallaron',
   'stt.failed': 'Notas de voz sin transcribir',
   'stt.key_failed': 'La clave para transcribir notas de voz no funciona',
+  'hey.route_failed': 'Mensajes que Pascal no supo a dónde llevar',
+  'wallet.extract_failed': 'Mensajes de plata que Wallet no pudo leer',
   'message.send_failed': 'Respuestas no enviadas',
   'deliver.send_failed': 'Avisos no enviados',
   'deliver.notice_failed': 'Plantillas de aviso no enviadas',

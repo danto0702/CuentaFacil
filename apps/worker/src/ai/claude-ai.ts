@@ -1234,7 +1234,7 @@ export class ClaudeAI implements AI {
       purpose: 'route_message',
       model: this.models.fast,
       effort: 'low',
-      maxTokens: 300,
+      maxTokens: 1500,
       system: ROUTE_RULES,
       content: [
         {

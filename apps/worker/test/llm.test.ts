@@ -123,6 +123,19 @@ describe('schemas the API can compile (ADR-097)', () => {
     expect(warn).toHaveBeenCalledTimes(1);
   });
 
+  it('an answer that was cut is asked once more with room (ADR-103)', async () => {
+    const cut = { ...answer(''), stop_reason: 'max_tokens' };
+    const { ai, create } = setup(cut, answer('{"skills":["wallet"],"confidence":0.9}'), cut, cut);
+    const ctx = { contractor: true };
+    expect(await ai.routeMessage('El Dr Carlos debe 25.000', ctx)).toEqual({
+      skills: ['wallet'],
+      confidence: 0.9,
+    });
+    expect(create.mock.calls.map((c) => c[0].max_tokens)).toEqual([1500, 6000]);
+    await expect(ai.routeMessage('x', ctx)).rejects.toThrow('truncated');
+    expect(create).toHaveBeenCalledTimes(4);
+  });
+
   it('other errors are not hidden', async () => {
     const { ai, create } = setup(Object.assign(new Error('401 invalid key'), { status: 401 }));
     await expect(ai.extractMoney('x', MONEY)).rejects.toThrow('401');

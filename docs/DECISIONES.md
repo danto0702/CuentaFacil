@@ -874,3 +874,10 @@
   - **Deudas entre otras personas** («Carlos debe 25.000 a Carolina»): Wallet solo lleva lo propio, así que Pascal pregunta si esa plata es de quien escribe antes de anotar.
 - **Datos:** sin cambios.
 - **Consecuencias:** en el tablero web se sigue escribiendo el total, como dice el formulario.
+
+## ADR-103 — Una respuesta de la IA que se corta se pide otra vez (2026-12-31)
+
+- **Contexto:** `hey.route_failed`: la IA que decide si un mensaje es de Wallet, Daily o CuentaFacil tenía 300 tokens. Casi siempre usa unos 22, pero a veces piensa más y se corta; el mensaje terminaba en CuentaFacil.
+- **Decisión:** ese límite sube a 1.500, y cualquier respuesta cortada se pide una vez más con el cuádruple de espacio (máximo 16.000). Solo se paga lo que se usa.
+- **Datos:** sin cambios.
+- **Consecuencias:** si vuelve a cortarse, sale en el resumen diario de fallas, que ahora nombra en español estas dos.

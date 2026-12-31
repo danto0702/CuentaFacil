@@ -42,5 +42,7 @@ const KINDS: Record<string, string> = {
   'deliver.notice_failed': 'Plantilla de aviso no enviada',
   'held.send_failed': 'Mensaje pendiente no entregado',
   'reminders.send_failed': 'Recordatorio no enviado',
+  'hey.route_failed': 'Mensaje que Pascal no supo a dónde llevar',
+  'wallet.extract_failed': 'Mensaje de plata que Wallet no pudo leer',
   'wompi.amount_mismatch': 'Pago con valor distinto',
 };
