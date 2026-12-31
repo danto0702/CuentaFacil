@@ -1,0 +1,12 @@
+s1|J|Envíamelo al correo. Para firmar ese documento, tengo que prender el computador.|Envíamelo al correo. Para firmar ese documento, tengo que prender el computador.
+s2|P|Julián, es una sola firma… y la necesito ya.|Julián, es una sola firma… y la necesito ya.
+s3|J|Espera que llegue a mi casa, prendo el computador, y te firmo el documento.|Espera que llegue a mi casa, prendo el computador y te firmo el documento.
+s4|P|Julián… ¿y desde dónde me estás escribiendo?|Julián… ¿y desde dónde me estás escribiendo?
+s5|J|Eh… pues… desde el celular.|Eh… pues… desde el celular.
+s6|P|¡Ahí mismo puedes llevar tu firma, como imagen!|¡Ahí mismo puedes llevar tu firma, como imagen!
+s7|P|Firmas una sola vez, en un papel, y le tomas una foto.|Firmas una sola vez, en un papel, y le tomas una foto.
+s8|P|Pascal Sáin le quita el papel y las sombras. Y te queda solo tu firma.|Pascal Sign le quita el papel y las sombras. Y te queda solo tu firma.
+s9|P|Se guarda en tu celular. La pones en el documento, y lo compartes firmado.|Se guarda en tu celular. La pones en el documento y lo compartes firmado.
+s10|P|¿El contrato? Firmado. ¿El acta? Firmada. ¿La autorización? ¡Firmada!|¿El contrato? Firmado. ¿El acta? Firmada. ¿La autorización? ¡Firmada!
+s11|J|¿Ya quedó? ¡Y yo que iba para la casa a prender el computador!|¿Ya quedó? ¡Y yo que iba para la casa a prender el computador!
+c|P|Tu firma, siempre en tu celular. Pascal Sáin, de PascalIA. Entra a pascalia punto lat, o escanea el código.|Tu firma, siempre en tu celular. Pascal Sign, de PascaliA. Entra a pascalia.lat, o escanea el código.
