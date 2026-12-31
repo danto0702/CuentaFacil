@@ -250,6 +250,12 @@ const MORE = /\b(otr[oa]s|mas|adicional(es)?)\b(?! o menos)/;
 const TOTAL = /\b(en total|total|va(mos|n)? en|qued(o|a|an|amos) en|el saldo|nada)\b/;
 const THEIRS = /\b(me|nos) (deben?|debia|adeudan?|qued(o|a|aron|an) debiendo)\b/;
 const OWN = /\b(debo|debemos|adeudo|adeudamos|qued(e|amos) debiendo)\b/;
+/** «Pagué 20 millones a la deuda con Gte», «aboné 100 mil al crédito»: only Wallet's (ADR-105). */
+export const paysDebt = (text: string): boolean =>
+  /^(hoy |ayer |ya |le |les )*(pague|abone|pagamos|abonamos)\b.*\b(deudas?|prestamos?|credito|cuota)\b/.test(
+    normalize(text),
+  ) && (parseCopAmount(text) ?? 0) >= 1000;
+
 const TITLE = /^((el|la|don|dona|senora?|sr|sra|doctora?|dra?|ingeniero|ingeniera|ing)\b\.? *)+/;
 /** «Carlos debe 25.000 a Carolina»: who owes and to whom, when neither is the person (ADR-102). */
 export function debtOfOthers(text: string): { from: string; to: string; amount: number } | null {

@@ -892,3 +892,13 @@
   - **«Daily: llamar a Ana»** lo dice de una vez.
 - **Límites:** no se mueven topes, metas, pagos fijos, fotos, facturas ni actividades con fotos. Mientras se trabajan las cuentas de otra persona, solo funciona CuentaFacil (ADR-087).
 - **Datos:** sin cambios; lo último que se dijo va en el contexto de la conversación.
+
+## ADR-105 — Una pregunta sin contestar no se queda con el mensaje siguiente (2026-12-31)
+
+- **Contexto:** «Pagué 20.000.000 a la deuda con Gte» llegó a CuentaFacil. Dos días antes había quedado abierta la pregunta «¿es una actividad?», y todo texto que siguiera iba directo a CuentaFacil, sin pasar por Wallet ni Daily.
+- **Decisión:**
+  - Si a esa pregunta le sigue otro texto, es un mensaje nuevo y pasa por todo el reparto.
+  - «Cuéntame qué hiciste» espera la actividad 2 horas; después, o si es el pago de una deuda, también es un mensaje nuevo.
+  - **Pagar o abonar a una deuda, un préstamo, un crédito o una cuota** va siempre a Wallet, sin consultar a la IA.
+  - Lo que CuentaFacil tampoco entiende se pregunta con los botones Wallet, Daily y CuentaFacil.
+- **Datos:** sin cambios.

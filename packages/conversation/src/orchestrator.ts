@@ -50,7 +50,7 @@ import type { DueReport } from './report.js';
 import { isWordMime, POLICY_VERSION, SETUP_FLOW, SetupFlow, TERMS_VERSION } from './setup.js';
 import { DISCARDED, learnWritingStyle, PREVIOUS_REPORT, STYLE_UPLOAD_TEXT } from './style.js';
 import { type ActivityWhen, clip, MONTHS, normalize, parseActivityDate, parseActivityWhen } from './text.js';
-import { walletMemory } from './wallet.js';
+import { paysDebt, walletMemory } from './wallet.js';
 
 const MAX_BUTTONS = 3;
 const MAX_ROWS = 10;
@@ -1645,6 +1645,7 @@ export class Orchestrator {
         return this.dispatch(turn, msg);
       case 'note_write': {
         const pendingEvidence = turn.state.context.pendingEvidence;
+        const asked = this.deps.clock.now().getTime() - Date.parse(turn.state.updatedAt);
         this.reset(turn);
         if (pendingEvidence) turn.state.context = { ...turn.state.context, pendingEvidence };
         if (msg.replyId?.startsWith('short:do:')) {
@@ -1652,6 +1653,8 @@ export class Orchestrator {
           return this.runIntent(turn, '', intent as MessageIntentKind, month ? Number(month) : null);
         }
         if (msg.kind !== 'text' || !msg.text) return this.dispatch(turn, msg);
+        // Hours later, or money of theirs, it is not the answer (ADR-105).
+        if (asked > MOVE_HOURS * 3_600_000 || paysDebt(msg.text)) return this.dispatch(turn, msg);
         // Asked for an activity: a sentence is saved as one; something short is asked again.
         if (wordCount(msg.text) < MIN_ACTIVITY_WORDS) return this.freeText(turn, msg.text);
         return this.startNote(turn, msg.text);
@@ -1667,7 +1670,8 @@ export class Orchestrator {
           const [intent, month] = msg.replyId.slice(9).split(':');
           return this.runIntent(turn, t, intent as MessageIntentKind, month ? Number(month) : null);
         }
-        if (msg.kind === 'text' && msg.text) return this.freeText(turn, msg.text);
+        // Something else, perhaps days later: a message like any other, also for Wallet and Daily (ADR-105).
+        if (msg.kind === 'text' && msg.text) return this.dispatch(turn, msg);
         return this.menu(turn, false);
       }
       case 'reset_pick_contract':
@@ -2448,6 +2452,20 @@ ${lines.join('\n')}${due.length ? '' : '\n\nNo tienes nada pendiente. 👍'}`,
       return this.startNote(turn, text, when ?? undefined);
     }
     if (r.intent !== 'unclear') return this.runIntent(turn, text, r.intent, r.month);
+    // Neither the router nor CuentaFacil knows what it is: they say where it goes (ADR-105).
+    const where =
+      turn.skipHey || this.forOther(turn) || (r.guess && r.guess !== 'payments' && r.guess !== 'unclear')
+        ? null
+        : await this.hey.askPlace(turn.user.id, text);
+    if (where) {
+      turn.out.push(where);
+      const said = turn.state.context.said as Said | undefined;
+      turn.state.context = {
+        ...turn.state.context,
+        heyAsk: { text, fromVoice: said?.fromVoice === true },
+      };
+      return;
+    }
     this.setFlow(turn, 'short_unclear', 'ask', { noteText: text });
     const guess = r.guess && r.guess !== 'activity' && r.guess !== 'unclear' ? r.guess : null;
     // The button saves this very text, so the message says which text it is.

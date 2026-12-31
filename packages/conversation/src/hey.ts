@@ -5,7 +5,7 @@ import type { Made, Place } from './move.js';
 import type { Deps, Outgoing, Store, WalletMemory } from './ports.js';
 import type { DueReport } from './report.js';
 import { clip, normalize } from './text.js';
-import { answersWallet, debtOfOthers, WalletSkill, walletMemory } from './wallet.js';
+import { answersWallet, debtOfOthers, paysDebt, WalletSkill, walletMemory } from './wallet.js';
 
 /**
  * Hey Pascal paid (ADR-075): CuentaFacil configurations of the person are free (owner, 2026-11-28).
@@ -110,6 +110,16 @@ const heyButtons = (t: string, items: { id: string; title: string }[]): Outgoing
   text: t,
   buttons: items.slice(0, 3),
 });
+
+const placeQuestion = (text: string, hasContracts: boolean): Outgoing =>
+  heyButtons(
+    `🤔 ¿Dónde va «${clip(text, 80)}»? Todavía no lo anoté.\n\n💰 *Wallet*: tu plata\n📅 *Daily*: tu agenda y tus tareas${hasContracts ? '\n📄 *CuentaFacil*: lo que hiciste en tu contrato' : ''}`,
+    [
+      { id: 'hey:to:wallet', title: '💰 Wallet' },
+      { id: 'hey:to:daily', title: '📅 Daily' },
+      ...(hasContracts ? [{ id: 'hey:to:cf', title: '📄 CuentaFacil' }] : []),
+    ],
+  );
 
 export class HeyPascal {
   private readonly wallet: WalletSkill;
@@ -388,7 +398,7 @@ export class HeyPascal {
 
     // Words only Wallet uses: «¿cómo voy con mis topes?» would otherwise be CuentaFacil's «cómo voy».
     if (
-      (ONLY_WALLET.test(t) || answersWallet(input.memory, input.text ?? '')) &&
+      (ONLY_WALLET.test(t) || paysDebt(input.text ?? '') || answersWallet(input.memory, input.text ?? '')) &&
       (await this.hasAccess(input.userId))
     )
       return {
@@ -423,16 +433,7 @@ export class HeyPascal {
       return {
         handled: true,
         ask: input.text ?? '',
-        out: [
-          heyButtons(
-            `🤔 ¿Dónde va «${clip(input.text ?? '', 80)}»? Todavía no lo anoté.\n\n💰 *Wallet*: tu plata\n📅 *Daily*: tu agenda y tus tareas${hasContracts ? '\n📄 *CuentaFacil*: lo que hiciste en tu contrato' : ''}`,
-            [
-              { id: 'hey:to:wallet', title: '💰 Wallet' },
-              { id: 'hey:to:daily', title: '📅 Daily' },
-              ...(hasContracts ? [{ id: 'hey:to:cf', title: '📄 CuentaFacil' }] : []),
-            ],
-          ),
-        ],
+        out: [placeQuestion(input.text ?? '', hasContracts)],
       };
     // A contractor's message that is also about their contract stays in CuentaFacil.
     if (skills.includes('cuentafacil') && hasContracts) return NOT_MINE;
@@ -492,6 +493,12 @@ export class HeyPascal {
         ),
       ],
     };
+  }
+
+  /** Where the message goes, for the person to say; null when only CuentaFacil works for them. */
+  async askPlace(userId: string, text: string): Promise<Outgoing | null> {
+    if (!(await this.enabled(userId)) || !(await this.hasAccess(userId))) return null;
+    return placeQuestion(text, (await this.deps.store.listContracts(userId)).length > 0);
   }
 
   report(r: DueReport): Promise<Outgoing[]> {

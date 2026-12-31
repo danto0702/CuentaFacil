@@ -127,6 +127,62 @@ describe('the person says where it goes (ADR-104)', () => {
     expect(await tasks()).toEqual(['Visita', 'Comité']);
   });
 
+  it('a question left open days ago does not swallow the next message (ADR-105)', async () => {
+    const { h, user, spent, notes } = await start();
+    const had = await notes();
+    for (const flow of ['short_unclear', 'note_write']) {
+      const before = await spent();
+      await h.store.saveConversation({
+        userId: user.id,
+        flow,
+        step: 'ask',
+        context: { noteText: 'El Dr Carlos Bonilla debe 25.000' },
+        updatedAt: '2020-01-01T00:00:00Z',
+      });
+      await h.say('gasté 10 mil en gasolina con Nequi');
+      expect(await spent(), flow).toBe(before - 10_000);
+    }
+    expect(await notes()).toEqual(had);
+  });
+
+  it('paying a debt is always for Wallet, without asking the router', async () => {
+    class Wrong extends FakeAI {
+      override async routeMessage() {
+        return { skills: ['cuentafacil' as const], confidence: 0.9 };
+      }
+    }
+    const { h } = await start(new Wrong());
+    const out = show(await h.say('Pagué 20.000.000 a La deuda con Gte')).join();
+    expect(out).toContain('20.000.000');
+    expect(out).not.toMatch(/actividad|CuentaFacil/);
+  });
+
+  it('what CuentaFacil does not understand either is asked with the three places', async () => {
+    class Lost extends FakeAI {
+      override async routeMessage() {
+        return { skills: ['cuentafacil' as const], confidence: 0.9 };
+      }
+      override async interpretMessage() {
+        return {
+          intent: 'unclear' as const,
+          month: null,
+          guess: null,
+          question: '¿Qué quieres?',
+          date: null,
+        };
+      }
+    }
+    const { h, ai, tasks } = await start(new Lost());
+    const say = 'El Dr Carlos Bonilla y Carolina de Pascal Sign';
+    expect(show(await h.say(say))[0]).toContain('[💰 Wallet] [📅 Daily] [📄 CuentaFacil]');
+    ai.agenda = [{ items: [item('Carlos y Carolina')] }];
+    await h.press('hey:to:daily');
+    expect(await tasks()).toEqual(['Carlos y Carolina']);
+    // CuentaFacil, once chosen, asks in its own words instead of asking the place again.
+    await h.say(say);
+    expect(show(await h.press('hey:to:cf'))[0]).toContain('[Es una actividad]');
+  });
+
   it('asks which one when there is nothing recent', async () => {
     const { h } = await start();
     expect(show(await h.say('esto va en Wallet'))[0]).toMatch(/^¿Qué va en Wallet\?/);

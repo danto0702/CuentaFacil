@@ -711,6 +711,19 @@ export class ClaudeAI implements AI {
         },
       ],
       [
+        'extract_money',
+        async () => {
+          const r = await this.extractMoney('Pagué 20.000.000 a La deuda con Gte', {
+            today,
+            accounts: ['Efectivo', 'Bancolombia'],
+            categories: [{ kind: 'expense', name: 'Comida' }],
+            debts: ['Gte', 'Carlos Ruiz'],
+          });
+          const [i] = r.items;
+          return i?.kind === 'repayment_out' && i.amount === 20_000_000 && i.counterparty === 'Gte';
+        },
+      ],
+      [
         'extract_agenda',
         async () => {
           const r = await this.extractAgenda('Tengo comité cada lunes a las 3 de la tarde', {
