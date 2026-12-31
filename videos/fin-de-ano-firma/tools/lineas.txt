@@ -1,0 +1,10 @@
+f1|P|¡Faltan cinco para las doce! Y falta… una firma.|
+f3|P|Julián… ¡eso ya sería el otro año!|
+f4|P|Mejor así: firmas una vez en un papel, y le tomas una foto.|
+f5|P|Pascal Sáin le quita el papel, y tu firma queda como imagen, en tu celular.|
+f6|P|La pones en el documento… ¡y listo! Firmado, antes de las doce.|
+f7|P|¡Cinco! ¡Cuatro! ¡Tres! ¡Dos! ¡Uno!|
+f8|P|¡Feliz dos mil veintisiete!|
+f9|J|¿Y el computador?|
+f10|P|¡Déjalo descansar!|
+c|P|Este año, tu firma siempre en tu celular. Pascal Sáin, de PascalIA. Entra a pascalia punto lat, o escanea el código.|
