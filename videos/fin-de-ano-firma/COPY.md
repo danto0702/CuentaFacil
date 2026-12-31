@@ -1,5 +1,7 @@
 # Faltan 5 para las 12… y falta una firma (Pascal Sign, fin de año)
 
+> **Descartado por Danilo el 31 de diciembre de 2026. No publicar.** Lo reemplaza `saludo-2027`.
+
 Vertical: `renders/fin-de-ano-firma-vertical.mp4` · Horizontal: `renders/fin-de-ano-firma-horizontal.mp4` · Miniatura: `portada/miniatura.png`
 Tema: firmar un PDF desde el celular con tu firma como imagen · Para el 31 de diciembre · Idea de Danilo
 Palabras clave usadas en el texto: firmar PDF desde el celular, firma como imagen, firma electrónica, fin de año, Año Nuevo 2027
