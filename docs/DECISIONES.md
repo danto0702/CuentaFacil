@@ -902,3 +902,9 @@
   - **Pagar o abonar a una deuda, un préstamo, un crédito o una cuota** va siempre a Wallet, sin consultar a la IA.
   - Lo que CuentaFacil tampoco entiende se pregunta con los botones Wallet, Daily y CuentaFacil.
 - **Datos:** sin cambios.
+
+## ADR-106 — Un pago va a una sola persona, la que se nombró (2026-12-31)
+
+- **Contexto:** «Pagué 20.000.000 a la deuda con Gte» quedó a nombre de «Carlos Bonilla, Gte» y no bajó la deuda. La IA recibía los nombres separados por coma y los devolvió juntos.
+- **Decisión:** los nombres van uno por línea. Si la IA junta varios conocidos, el código deja el que está en el mensaje; si no se sabe cuál es, Pascal pregunta.
+- **Datos:** sin cambios.

@@ -256,6 +256,33 @@ export const paysDebt = (text: string): boolean =>
     normalize(text),
   ) && (parseCopAmount(text) ?? 0) >= 1000;
 
+/**
+ * The AI once answered «Carlos Bonilla, Gte» for a payment to Gte: two known names as one person (ADR-106).
+ * Only the one the message mentions counts; null when it does not say which, so Pascal asks.
+ */
+export function oneOf(name: string | null, text: string, known: string[]): string | null {
+  if (!name?.trim()) return null;
+  const words = (s: string) =>
+    ` ${normalize(s)
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .trim()} `;
+  let rest = words(name);
+  if (known.some((k) => words(k) === rest)) return name;
+  const inside = [...known]
+    .sort((a, b) => b.length - a.length)
+    .filter((k) => {
+      if (!words(k).trim() || !rest.includes(words(k))) return false;
+      rest = rest.replace(words(k), '  ');
+      return true;
+    });
+  // With other words it is somebody else: «Carlos Bonilla Ruiz».
+  if (!inside.length || /\S/.test(rest.replace(/ (?=(y|e|la|el|a|con|deuda|prestamo) ) *\S+/g, ' ')))
+    return name;
+  if (inside.length === 1) return inside[0]!;
+  const said = inside.filter((k) => words(text).includes(words(k)));
+  return said.length === 1 ? said[0]! : null;
+}
+
 const TITLE = /^((el|la|don|dona|senora?|sr|sra|doctora?|dra?|ingeniero|ingeniera|ing)\b\.? *)+/;
 /** «Carlos debe 25.000 a Carolina»: who owes and to whom, when neither is the person (ADR-102). */
 export function debtOfOthers(text: string): { from: string; to: string; amount: number } | null {
@@ -400,6 +427,10 @@ export class WalletSkill {
         ),
       ];
     }
+    const known = loans.map((l) => l.name);
+    for (const i of read.items) i.counterparty = oneOf(i.counterparty, text, known);
+    if (read.update) read.update.counterparty = oneOf(read.update.counterparty, text, known);
+    for (const d of read.debts ?? []) d.name = oneOf(d.name, text, known) ?? '';
     const debts: Outgoing[] = [];
     const told = read.debts ?? [];
     for (const d of told)

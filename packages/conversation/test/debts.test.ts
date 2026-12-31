@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FakeAI } from '../src/fakes.js';
 import type { DebtItem, Outgoing } from '../src/ports.js';
-import { debtOfOthers } from '../src/wallet.js';
+import { debtOfOthers, oneOf } from '../src/wallet.js';
 import { harness, show } from './harness.js';
 
 const PHONE = '+573009998877';
@@ -82,6 +82,43 @@ describe('debts that already existed (ADR-093)', () => {
     expect((await loan('Carlos Bonilla'))!.owedToMe).toBe(600_000);
     await h.press('wal:dyes:25000:Carlos Bonilla');
     expect((await loan('Carlos Bonilla'))!.owedToMe).toBe(625_000);
+  });
+
+  it('a payment goes to the one named, also if the AI joins two names (ADR-106)', async () => {
+    const { h, ai, loan } = await start();
+    ai.debts = [
+      [debt({ name: 'Carlos Bonilla', mine: false, amount: 600_000 })],
+      [debt({ name: 'Gte', amount: 35_800_000 })],
+    ];
+    await h.say('Carlos Bonilla me debe 600 mil');
+    await h.say('le debo 35.800.000 a Gte');
+    ai.extractMoney = async () => ({
+      items: [
+        {
+          kind: 'repayment_out',
+          amount: 20_000_000,
+          account: 'Efectivo',
+          toAccount: null,
+          category: null,
+          counterparty: 'Carlos Bonilla, Gte',
+          description: 'pago a deuda con Gte',
+          date: null,
+        },
+      ],
+      question: null,
+    });
+    await h.say('Pagué 20.000.000 a La deuda con Gte');
+    expect((await loan('Gte'))!.iOwe).toBe(15_800_000);
+    expect((await loan('Carlos Bonilla'))!.owedToMe).toBe(600_000);
+    expect(await loan('Carlos Bonilla, Gte')).toBeUndefined();
+  });
+
+  it('keeps every other name as it was said', () => {
+    const known = ['Carlos Bonilla', 'Gte', 'Crediservir - Préstamo Casa'];
+    expect(oneOf('Gte y Carlos Bonilla', 'les pagué 10 mil', known)).toBeNull();
+    expect(oneOf('la deuda con Gte', 'pagué la deuda con Gte', known)).toBe('Gte');
+    for (const n of ['Juan', 'gte', 'Carlos', 'Carlos Bonilla Ruiz', 'Crediservir - Préstamo Casa'])
+      expect(oneOf(n, 'le pagué a Gte', known)).toBe(n);
   });
 
   it('knows a debt between others from everything else', () => {

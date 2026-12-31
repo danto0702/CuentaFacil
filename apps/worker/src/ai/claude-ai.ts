@@ -88,7 +88,12 @@ const moneySchema = z.object({
           .describe('Account or wallet named (Nequi, Bancolombia, tarjeta…), else null'),
         toAccount: z.string().nullable().describe('Only for transfer: the destination account'),
         category: z.string().nullable().describe('One of the listed categories for its kind, else null'),
-        counterparty: z.string().nullable().describe('Only for loans and repayments: the other person name'),
+        counterparty: z
+          .string()
+          .nullable()
+          .describe(
+            'Only for loans and repayments: the other person name, only the one the message mentions',
+          ),
         description: z
           .string()
           .max(80)
@@ -717,7 +722,7 @@ export class ClaudeAI implements AI {
             today,
             accounts: ['Efectivo', 'Bancolombia'],
             categories: [{ kind: 'expense', name: 'Comida' }],
-            debts: ['Gte', 'Carlos Ruiz'],
+            debts: ['Crediservir - Préstamo Casa', 'Carlos Bonilla', 'Gte'],
           });
           const [i] = r.items;
           return i?.kind === 'repayment_out' && i.amount === 20_000_000 && i.counterparty === 'Gte';
@@ -1017,7 +1022,7 @@ export class ClaudeAI implements AI {
             .map((c) => c.name)
             .join(
               ', ',
-            )}\nGoals: ${ctx.goals?.join(', ') || 'none'}\nDebts: ${ctx.debts?.join(', ') || 'none'}\nRecent:\n${recentLines(ctx.recent)}\nMessage:\n${text}`,
+            )}\nGoals: ${ctx.goals?.join(', ') || 'none'}\nDebts:${ctx.debts?.length ? `\n${ctx.debts.map((d) => `- ${d}`).join('\n')}` : ' none'}\nRecent:\n${recentLines(ctx.recent)}\nMessage:\n${text}`,
         },
       ],
       schema: moneySchema,
