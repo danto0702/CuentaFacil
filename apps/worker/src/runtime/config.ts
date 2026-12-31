@@ -30,6 +30,13 @@ const schema = z.object({
   // Invoices forwarded by e-mail (ADR-086): needs a Resend key that can read received mail.
   RESEND_RECEIVING_KEY: z.string().trim().min(10).optional(),
   INVOICE_MAIL_DOMAIN: z.string().trim().toLowerCase().default('facturas.pascalia.lat'),
+  /**
+   * Test conversations with the real AI and made-up data (ADR-107): run once at startup, only until this
+   * instant, so a later restart does not repeat them. Unset: never.
+   */
+  EVAL_UNTIL: z.iso.datetime().optional(),
+  EVAL_ONLY: z.enum(['wallet', 'daily', 'cuentafacil']).optional(),
+  EVAL_MAX_USD: z.coerce.number().positive().max(5).default(1),
   WORKER_POLL_MS: z.coerce.number().int().positive().default(1000),
   WORKER_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
 });

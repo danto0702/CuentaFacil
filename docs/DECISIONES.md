@@ -908,3 +908,9 @@
 - **Contexto:** «Pagué 20.000.000 a la deuda con Gte» quedó a nombre de «Carlos Bonilla, Gte» y no bajó la deuda. La IA recibía los nombres separados por coma y los devolvió juntos.
 - **Decisión:** los nombres van uno por línea. Si la IA junta varios conocidos, el código deja el que está en el mensaje; si no se sabe cuál es, Pascal pregunta.
 - **Datos:** sin cambios.
+
+## ADR-107 — Banco de conversaciones de prueba con la IA real (2026-12-31)
+
+- **Contexto:** antes de abrir el servicio a la comunidad hay que saber cuánto entiende Pascal. Las pruebas automáticas usan una IA simulada y no miden eso.
+- **Decisión:** más de 100 conversaciones por servicio en `apps/worker/src/eval`, cada una con lo que debe quedar registrado (y nada más). Corren en memoria con datos ficticios: no tocan clientes, base de datos ni WhatsApp.
+- **Ejecución:** la clave de la IA solo está en el worker, así que corren allí al iniciar mientras no pase `EVAL_UNTIL`. `EVAL_ONLY` escoge un servicio y `EVAL_MAX_USD` (1 por defecto) limita el gasto. El resultado queda en los registros: `eval.result` y `eval.done`.

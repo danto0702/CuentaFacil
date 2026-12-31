@@ -31,6 +31,7 @@ import { ClaudeAI } from './ai/claude-ai.js';
 import { Llm } from './ai/llm.js';
 import { OpenAISTT } from './ai/openai-stt.js';
 import { FieldCipher } from './crypto.js';
+import { runAll } from './eval/run-all.js';
 import { AccountGenerator } from './generator.js';
 import { checkoutUrl, diagnoseKeys, verifyEvent } from './payments/wompi.js';
 import { SupabaseAlertDb, sendDailyAlert } from './runtime/alerts.js';
@@ -647,6 +648,31 @@ async function processQueued(m: InboundItem): Promise<void> {
   }
 }
 
+/** The test conversations (ADR-107), with its own AI client: its cost is not counted as a customer's. */
+async function evaluate(): Promise<void> {
+  try {
+    let micros = 0;
+    const evalAi = new ClaudeAI(
+      new Llm(new Anthropic({ apiKey: cfg.ANTHROPIC_API_KEY }), async (u) => {
+        micros += u.costUsdMicros;
+      }),
+      { fast: cfg.AI_MODEL_FAST, smart: cfg.AI_MODEL_SMART, setup: cfg.AI_MODEL_SETUP },
+    );
+    const score = await runAll({
+      ai: evalAi,
+      spentUsd: () => micros / 1e6,
+      maxUsd: cfg.EVAL_MAX_USD,
+      confidenceThreshold: cfg.AI_CONFIDENCE_THRESHOLD,
+      only: cfg.EVAL_ONLY,
+      onResult: ({ ai: answers, ...r }) =>
+        log.info('eval.result', { ...r, ...(r.ok ? {} : { ai: JSON.stringify(answers).slice(0, 3000) }) }),
+    });
+    log.info('eval.done', { score, usd: micros / 1e6 });
+  } catch (e) {
+    log.error('eval.failed', { error: String(e) });
+  }
+}
+
 async function loop(): Promise<void> {
   log.info('worker.started', { queue: inbound.name });
   // Not awaited: messages are attended meanwhile.
@@ -654,6 +680,7 @@ async function loop(): Promise<void> {
     if (failed.length) log.error('ai.self_check_failed', { failed });
     else log.info('ai.self_check', { ok: true });
   });
+  if (cfg.EVAL_UNTIL && new Date() < new Date(cfg.EVAL_UNTIL)) void evaluate();
   if (cfg.WOMPI_PUBLIC_KEY || cfg.WOMPI_INTEGRITY_SECRET || cfg.WOMPI_EVENTS_SECRET) {
     const d = diagnoseKeys({
       publicKey: cfg.WOMPI_PUBLIC_KEY,
