@@ -21,6 +21,7 @@ for (let i = 0; i < 432; i++) { const n = i % 6, p = sv.getPointAtLength(L * (Ma
 const T0 = S.g4.w[5], ST = [...Array(230)].map(() => [rnd() * W, rnd() * H * .8, rnd(), rnd() * 6]);
 const far = [[250, 90, '#1C3A50', '#C98E8B', .42, 3], [170, 74, '#193446', '#8E7F93', .55, 8], [96, 50, '#152D3C', '#5D7C86', .72, 5]];
 const FX = W / 2, FY = WIDE ? 215 : 400, FR = WIDE ? 1.5 : 2.3, SX = WIDE ? .2 : .8;
+const fc = document.createElement('canvas'); fc.width = fc.height = 640; const VENA = new Path2D('M0,0 C17,-16 15,-44 0,-62 C-15,-44 -17,-16 0,0');
 window.DUR = T.total;
 window.seek = t => {
   d = ss((t - S.g5.w[2]) / (S.g6.start + .6 - S.g5.w[2]));
@@ -56,8 +57,11 @@ window.seek = t => {
     if (k < 4) { x.globalAlpha = .16 + .16 * d; x.drawImage(NC, W * (.2 + .25 * k) - W * .8 + Math.sin(t * .15 + k) * 40, y0 - 10 * Z, W * 1.6, 90 * Z * r.s + 30); x.globalAlpha = 1; } });
   // lights -> flower
   const fill = ss((t - S.g6.start + .5) / 1.1), FA = FR * (1 + .012 * Math.sin(t * 1.3)); x.globalCompositeOperation = d < .3 ? 'lighter' : 'source-over';
-  luces.forEach((l, i) => { const u = (t - T0 - l.t0) / l.dur; if (u <= 0) return; const r = rows[l.c.k], [sx, sy] = P(l.c.u, r.f(l.c.u) - 30 * l.c.s), e = io(u), tx = FX + l.fx * FA, ty = FY + l.fy * FA, wob = Math.sin(e * Math.PI) * (90 * l.sw + 34 * Math.sin(t * 1.6 + i)), px = lp(sx, tx, e) + wob, py = lp(sy, ty, Math.pow(e, .85)), tw = .75 + .25 * Math.sin(t * 5 + i * 2.4); glow(NC, px, py, lp(9, 15, e) * (WIDE ? .85 : 1.1), cl(u * 6) * tw * (1 - fill * .75)); x.fillStyle = `rgba(255,205,90,${cl(u * 6) * (1 - fill)})`; x.beginPath(); x.arc(px, py, WIDE ? 2.2 : 2.9, 0, TAU); x.fill(); }); x.globalCompositeOperation = 'source-over';
-  if (fill > 0) { x.save(); x.translate(FX, FY); glow(GL, 0, 0, 230 * FA, fill * .35); x.scale(FA, FA); PET.forEach((p, n) => { const q = ss((t - S.g6.start + .5 - n * .1) / .7); x.globalAlpha = q; x.fillStyle = '#FFC107'; x.fill(p); }); x.globalAlpha = fill; x.strokeStyle = x.fillStyle = '#1F1F1F'; x.lineWidth = 5.5; x.lineCap = 'round'; const V = new Path2D('M0,0 C17,-16 15,-44 0,-62 C-15,-44 -17,-16 0,0'); [0, -62, 62, -132, 132].forEach(an => { x.save(); x.rotate(an * Math.PI / 180); x.stroke(V); x.beginPath(); x.arc(0, -62, 8, 0, TAU); x.fill(); x.restore(); }); x.beginPath(); x.moveTo(0, 0); x.lineTo(0, 62); x.stroke(); x.beginPath(); x.arc(0, 0, 9, 0, TAU); x.fill(); x.restore(); }
+  luces.forEach((l, i) => { const u = (t - T0 - l.t0) / l.dur; if (u <= 0) return; const r = rows[l.c.k], [sx, sy] = P(l.c.u, r.f(l.c.u) - 30 * l.c.s), e = io(u), tx = FX + l.fx * FA, ty = FY + l.fy * FA, wob = Math.sin(e * Math.PI) * (90 * l.sw + 34 * Math.sin(t * 1.6 + i)), px = lp(sx, tx, e) + wob, py = lp(sy, ty, Math.pow(e, .85)), tw = .75 + .25 * Math.sin(t * 5 + i * 2.4); glow(NC, px, py, lp(9, 15, e) * (WIDE ? .85 : 1.1), cl(u * 6) * tw * (1 - fill)); x.fillStyle = `rgba(255,205,90,${cl(u * 6) * (1 - fill)})`; x.beginPath(); x.arc(px, py, WIDE ? 2.2 : 2.9, 0, TAU); x.fill(); }); x.globalCompositeOperation = 'source-over';
+  if (fill > 0) { // the inner drawing is cut out of the petals, so the sky shows through
+    const k = fc.getContext('2d'); k.setTransform(1, 0, 0, 1, 0, 0); k.globalCompositeOperation = 'source-over'; k.clearRect(0, 0, fc.width, fc.height); k.translate(fc.width / 2, fc.height / 2); k.scale(FA, FA);
+    PET.forEach((p, n) => { k.globalAlpha = ss((t - S.g6.start + .5 - n * .1) / .7); k.fillStyle = '#FFC107'; k.fill(p); }); k.globalAlpha = 1; k.globalCompositeOperation = 'destination-out'; k.lineWidth = 5.5; k.lineCap = 'round';
+    [0, -62, 62, -132, 132].forEach(an => { k.save(); k.rotate(an * Math.PI / 180); k.stroke(VENA); k.beginPath(); k.arc(0, -62, 8, 0, TAU); k.fill(); k.restore(); }); k.beginPath(); k.moveTo(0, 0); k.lineTo(0, 62); k.stroke(); k.beginPath(); k.arc(0, 0, 9, 0, TAU); k.fill(); x.drawImage(fc, FX - fc.width / 2, FY - fc.height / 2); }
   x.fillStyle = grano[Math.floor(t * 8) % 3]; x.fillRect(0, 0, W, H);
   const vg = 1 - b; if (vg > 0) { const G = x.createLinearGradient(0, 0, 0, H * .42); G.addColorStop(0, `rgba(9,27,41,${.72 * vg})`); G.addColorStop(.6, `rgba(9,27,41,${.5 * vg})`); G.addColorStop(1, 'rgba(9,27,41,0)'); x.fillStyle = G; x.fillRect(0, 0, W, H * .42); }
   // type
