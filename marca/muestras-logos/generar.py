@@ -1,0 +1,51 @@
+# Catalogue of every PascaliA logo sample. python3 marca/muestras-logos/generar.py ; NODE_PATH=$(npm root -g) node marca/muestras-logos/pdf.cjs
+import ast, os, re, subprocess
+D = os.path.dirname(os.path.abspath(__file__)); M = os.path.dirname(D); P = f'{M}/propuestas-logo'; X = f'{D}/extra'; F3 = ('flor', 'logo-horizontal', 'logo-horizontal-blanco', 'logo-horizontal-una-tinta')
+# original logo (as it was in the kit before the 5.5 line) and the five line widths tried on it
+for f in F3:
+    s = subprocess.run(['git', 'show', f'36b2bbf^:marca/kit-marca-pascalia/logos/{f}.svg'], capture_output=True, text=True, cwd=M, check=True).stdout; assert s.count('stroke-width="3.5"') == 1
+    for k, w, n, c in (('original', 3.5, 8, 9), ('gA', 4.5, 8, 9), ('gB', 5.5, 8, 9), ('gC', 6.5, 8, 9), ('gD', 7.5, 8, 9), ('gE', 7.5, 10.5, 11)): open(f'{X}/{k}-{f}.svg', 'w').write(s.replace('stroke-width="3.5"', f'stroke-width="{w}"').replace('r="8"', f'r="{n}"').replace('r="9"', f'r="{c}"'))
+# flower with the inner drawing cut out (used in the 2027 greeting)
+six = ''.join(f'<use href="#petal" transform="rotate({a})"/>' for a in range(0, 360, 60)); A5 = (0, -62, 62, -132, 132)
+ink = '<g fill="none" stroke="#000" stroke-width="5.5" stroke-linecap="round">' + ''.join(f'<use href="#vein" transform="rotate({a})"/>' for a in A5) + '<path d="M0,0V62"/></g><circle r="9"/>' + ''.join(f'<circle cy="-62" r="8" transform="rotate({a})"/>' for a in A5)
+open(f'{X}/calada.svg', 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-112 -112 224 224"><defs><path id="petal" d="M0,-8 C40,-34 44,-78 0,-108 C-44,-78 -40,-34 0,-8Z"/><path id="vein" d="M0,0 C17,-16 15,-44 0,-62 C-15,-44 -17,-16 0,0"/><mask id="m" maskUnits="userSpaceOnUse" x="-112" y="-112" width="224" height="224"><rect x="-112" y="-112" width="224" height="224" fill="#fff"/>{ink}</mask></defs><g fill="#FFC107" mask="url(#m)">{six}</g></svg>')
+def dic(file, name):
+    t = open(f'{P}/fuente/{file}.py').read(); i = re.search(rf'(?:^|[\s;]){re.escape(name)} = \{{', t, re.M).end() - 1; j = t.index('}', i) + 1; return ast.literal_eval(t[i:j])
+TXT = {}
+for f, n in (('actual', 'N'), ('simple', 'NS'), ('pro', 'NP'), ('pro2', 'N2'), ('pro3', 'pro2.N2'), ('pro4', 'pro2.N2'), ('pro5', 'pro2.N2'), ('pro6', 'pro2.N2')): TXT |= {k: v[:2] for k, v in dic(f, n).items()}
+a, b = dic('build', 'NAME'), dic('build', 'WHY'); TXT |= {v[0]: (v[1], b[k]) for k, v in a.items()}
+pre = lambda k: k if k.isalpha() else ('actual-' if int(k) < 7 else 'simple-' if int(k) < 13 else 'pro-') + k
+def files(k):
+    if k in ('original', 'gA', 'gB', 'gC', 'gD', 'gE'): return [f'extra/{k}-{f}.svg' for f in F3]
+    return [f'../propuestas-logo/{pre(k)}/{f}.svg' for f in ('simbolo', 'logo-horizontal', 'logo-horizontal-blanco', 'logo-una-tinta')]
+TXT |= {'original': ('El logo original', 'El punto de partida, para comparar: la flor de seis pétalos con la red de nodos adentro. Línea interior de 3,5.'), 'gA': ('Un poco más ancha', 'Línea interior de 4,5.'), 'gB': ('Ancha', 'Línea interior de 5,5. Es la que elegiste para el kit de marca.'), 'gC': ('Muy ancha', 'Línea interior de 6,5.'), 'gD': ('Más ancha', 'Línea interior de 7,5, con los nodos del mismo tamaño.'), 'gE': ('Más ancha, con nodos en proporción', 'Línea interior de 7,5 y nodos más grandes para que sigan resaltando.')}
+G = [('Propuestas nuevas', 'Seis ideas distintas para el símbolo', 'ABCDEF'), ('El logo original, mejor estilizado', 'Seis versiones que conservan la flor y sus nodos', '1 2 3 4 5 6'.split()), ('Versiones simples', 'Fáciles de copiar, bordar o cortar', '7 8 9 10 11 12'.split()), ('Más cerca del original', 'Nueve versiones con acabado más profesional', '13 14 15 16 17 18 19 20 21'.split()),
+     ('La misma forma, cinco acabados', 'Cambia el color, no la silueta', 'original 22 23 24 25 26'.split()), ('La misma flor, seis interiores', 'Cambia solo el dibujo de adentro', '27 28 29 30 31 32'.split()), ('El grosor de la línea interior', 'El logo original con la línea cada vez más ancha', ['original', 'gA', 'gB', 'gC', 'gD', 'gE'])]
+lab = lambda k: 'Original' if k == 'original' else 'Grosor ' + k[1:] if k[0] == 'g' else k; SEL = {'gB'}
+def row(k):
+    s, h, w, u = files(k); t = TXT[k]; return f'<div class="row"><div class="tx"><b class="n{" on" if k in SEL else ""}">{lab(k)}</b><h3>{t[0]}</h3><p>{t[1]}</p>{"<i>Elegida</i>" if k in SEL else ""}</div><div class="t k"><img src="{s}"></div><div class="t l"><img src="{h}"></div><div class="t d"><img src="{w}"></div><div class="t l u"><img src="{u}"></div></div>'
+pages, n = [], 3
+for title, sub, ks in G:
+    ks = list(ks); ch = [ks[i:i + 3] for i in range(0, len(ks), 3)]
+    for i, c in enumerate(ch): pages.append(f'<section><header><h2>{title}</h2><span>{sub}{f" · {i + 1} de {len(ch)}" if len(ch) > 1 else ""}</span></header><div class="rows">{"".join(map(row, c))}</div><footer><span>Muestras de logotipos de PascaliA</span><span>{n}</span></footer></section>'); n += 1
+mini = lambda k, t, src: f'<div class="m{" on" if k in SEL or t == "PascaliA" else ""}"><img src="{src}"><small>{t}</small></div>'
+allk = [k for g in G for k in g[2] if k != 'original']; IM = '../propuestas-logo/i-minuscula'; KI = '../kit-marca-pascalia/logos'
+idx = mini('original', 'Original', files('original')[1]) + ''.join(mini(k, lab(k), files(k)[1]) for k in allk) + mini('i', 'PascaliA', f'{IM}/logo-horizontal.svg') + mini('c', 'Flor recortada', 'extra/calada.svg')
+total = len(allk) + 2; print('muestras', total, 'paginas', n)
+foot = lambda n: f'<footer><span>Muestras de logotipos de PascaliA</span><span>{n}</span></footer>'
+css = '''@page{size:297mm 210mm;margin:0}@font-face{font-family:M;font-weight:800;src:url(../kit-marca-pascalia/fuentes/montserrat-latin-800-normal.woff2)}@font-face{font-family:I;font-weight:400;src:url(../kit-marca-pascalia/fuentes/inter-latin-400-normal.woff2)}@font-face{font-family:I;font-weight:600;src:url(../kit-marca-pascalia/fuentes/inter-latin-600-normal.woff2)}
+*{margin:0;box-sizing:border-box;-webkit-print-color-adjust:exact}body{font:400 9.5pt/1.42 I;color:#1F1F1F}section{width:297mm;height:210mm;padding:13mm 15mm 0;position:relative;break-after:page;overflow:hidden}section:last-child{break-after:auto}h1,h2,h3{font-family:M;font-weight:800;letter-spacing:-.015em;text-wrap:balance}h2{font-size:20pt;line-height:1.1}header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7mm}header span,footer{color:#5C5C5C}footer{position:absolute;left:15mm;right:15mm;bottom:7mm;display:flex;justify-content:space-between;font-size:8pt}img{display:block;object-fit:contain}
+.rows{display:grid;grid-template-rows:repeat(3,51mm);gap:5mm}.row{display:grid;grid-template-columns:64mm 41mm 1fr 1fr 38mm;gap:4mm}.tx{padding-right:3mm}.tx h3{font-size:12.5pt;line-height:1.15;margin:2.5mm 0 1.5mm}.tx p{font-size:9pt;color:#444}.n{display:inline-grid;place-items:center;min-width:9mm;height:9mm;padding:0 2mm;border-radius:5mm;background:#F1F1F1;font:800 12pt/1 M}.on.n{background:#FFC107}.tx i{display:inline-block;font:600 8.5pt I;background:#FFC107;border-radius:3mm;padding:.8mm 2.5mm;margin-top:2mm}
+.t{border-radius:4mm;display:grid;place-items:center;overflow:hidden}.t img{width:84%;max-height:80%}.k{background:#FFF8E1}.k img{width:33mm;height:36mm}.l{box-shadow:inset 0 0 0 .3mm #E2E2E2}.d{background:#1F1F1F}.u img{width:80%}
+.grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3mm;margin-top:-1mm}.m{height:24.6mm;border-radius:3mm;box-shadow:inset 0 0 0 .3mm #E2E2E2;display:grid;grid-template-rows:1fr auto;place-items:center;padding:2mm 2mm 1.4mm}.m img{width:27mm;height:15mm}.m small{font:600 8pt/1 I;color:#444}.m.on{box-shadow:inset 0 0 0 .7mm #FFC107}
+.cov{background:#FFC107;display:flex;flex-direction:column;justify-content:space-between;padding:20mm}.cov h1{font-size:46pt;line-height:1.02;max-width:200mm}.cov p{font-size:13pt;max-width:150mm;margin-top:6mm}.cov .big{position:absolute;right:-32mm;bottom:-42mm;width:190mm}
+.fin{display:grid;grid-template-columns:1.35fr 1fr 1fr;grid-template-rows:62mm 62mm;gap:5mm}.fin .t img{width:80%}.fin .v img{width:44mm;height:50mm}.sky{background:linear-gradient(#2B5B90,#A97F9C 70%,#F2A78E)}.sky img{width:46mm!important}.cap{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm;margin-top:6mm}.cap h3{font-size:11pt;margin-bottom:1mm}.cap p{font-size:9pt;color:#444}'''
+html = f'''<!doctype html><html lang="es-CO"><meta charset="utf-8"><title>Muestras de logotipos de PascaliA</title><style>{css}</style>
+<section class="cov"><div><h1>Todas las muestras del logotipo de PascaliA</h1><p>El logo original y las {total} versiones que se diseñaron en diciembre de 2026, incluidas las que se descartaron.</p></div><img src="{IM}/logo-horizontal-una-tinta.svg" style="width:74mm"><img class="big" src="extra/cov.svg"></section>
+<section><header><h2>Todas en una página</h2><span>Con borde amarillo, las que elegiste</span></header><div class="grid">{idx}</div>{foot(2)}</section>
+{"".join(pages)}
+<section><header><h2>El logo elegido para 2027</h2><span>Ya está en el kit de marca y en el manual de identidad</span></header><div class="fin"><div class="t l"><img src="{IM}/logo-horizontal.svg"></div><div class="t k v"><img src="{IM}/logo-vertical.svg"></div><div class="t d v"><img src="{IM}/logo-vertical-blanco.svg"></div><div class="t d"><img src="{IM}/logo-horizontal-blanco.svg"></div><div class="t l"><img src="{IM}/logo-horizontal-una-tinta.svg"></div><div class="t sky"><img src="extra/calada.svg"></div></div>
+<div class="cap"><div><h3>PascaliA, con «i» minúscula</h3><p>Se cambió para que la «I» no se confunda con una «l».</p></div><div><h3>Línea interior de 5,5</h3><p>La misma flor del logo original, con el dibujo de adentro más visible.</p></div><div><h3>Flor recortada</h3><p>El dibujo interior deja ver el fondo. Se usó en el saludo de Año Nuevo; todavía no está en el kit.</p></div></div>{foot(n)}</section></html>'''
+# masked SVGs leave stray hairlines when Chromium prints them, so pdf.cjs turns those into 1600 px PNGs
+open(f'{X}/cov.svg', 'w').write(open(f'{X}/calada.svg').read().replace('fill="#FFC107"', 'fill="#FFD54F"')); open(f'{D}/muestras.html', 'w').write(html)
+miss = [q for q in re.findall(r'src="([^"]+)"', html) if not os.path.exists(f'{D}/{q}')]; assert not miss, miss
