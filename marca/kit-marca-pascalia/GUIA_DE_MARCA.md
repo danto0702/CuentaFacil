@@ -1,4 +1,4 @@
-# Guía de marca PascaliA · v1.1
+# Guía de marca PascaliA · v3
 
 Identidad visual y de movimiento para **todas** las páginas, paneles y herramientas que crea PascaliA. La implementación de referencia es la página de MesaViva en pascalia.lat; este kit la convierte en un sistema que se puede copiar.
 
@@ -299,6 +299,7 @@ Las soluciones conservan su propia identidad y PascaliA las **enmarca**, no las 
 | **CuentaFácil** | Logo del calendario con check sobre amarillo (`sub-marcas/cuentafacil/`). Asistente: Pascal. | "CuentaFácil de PascaliA" |
 | **NANA DNT** | Azul `#0C2858` y dorado `#E1A823`, logo propio (`sub-marcas/nana-dnt/`). | "NANA DNT · una solución de PascaliA" |
 | **Misión Médica** | Logo oficial del módulo (`sub-marcas/mision-medica/`), sin alterar. | "Desarrollado por PascaliA" |
+| **Kuadra** | Círculo de cuotas (seis amarillas y dos grises) con la palabra encima, logo propio (`sub-marcas/kuadra/`). Colores y letras de PascaliA. | "Kuadra de PascaliA" |
 | **MesaViva** | Usa el sistema PascaliA completo (es la referencia). | "MesaViva de PascaliA" |
 
 En una página de sub-marca: el logo de la sub-marca va en el nav con `.logo-by` ("de **PascaliA**"); botones, tipografía, movimiento y pie siguen este sistema.

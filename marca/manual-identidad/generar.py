@@ -27,7 +27,7 @@ box = lambda h, inner, bg=W, cap='', st='': f'<figure><div class="box" style="he
 PN = 'Pascal<b class="ia">iA</b>'
 
 # ---------- Cover ----------
-page(f'{im("flor", "position:absolute;width:1080px;right:-330px;top:-60px;opacity:.5")}{im("logo-horizontal", "height:86px")}<h1>Manual de identidad corporativa</h1><p class="lead">Cómo se ve, cómo habla y cómo se usa la marca PascaliA.</p><p class="ver">Versión 2027</p>', 'cover', False)
+page(f'{im("flor", "position:absolute;width:1080px;right:-330px;top:-60px;opacity:.5")}{im("logo-horizontal", "height:86px")}<h1>Manual de identidad corporativa</h1><p class="lead">Cómo se ve, cómo habla y cómo se usa la marca PascaliA.</p><p class="ver">Versión 3 · 2027</p>', 'cover', False)
 page('@@TOC@@', 'toc')
 std('Para qué sirve este manual', 'Una marca se reconoce cuando se ve y se oye igual en todas partes. Aquí están las reglas para lograrlo.',
     grid('1fr 1fr 1fr', *(f'<div class="cd">{ic(i, "width:44px;height:44px;color:#8A6100")}<h3>{t}</h3><p>{d}</p></div>' for i, t, d in (
@@ -197,11 +197,12 @@ std('Uniformes y objetos', 'Menos es más: un solo logo por cara y buenos materi
 
 # ---------- 8 Productos ----------
 chapter(8, 'Productos y aliados', 'Cómo se nombran nuestras soluciones y cómo convive la marca con otras.')
-lg = lambda p: f'<img src="{K}/sub-marcas/{p}" style="height:50px;border-radius:11px;display:block" alt="">'
-fl = im('flor', 'height:48px')
+lg = lambda p: f'<img src="{K}/sub-marcas/{p}" style="height:48px;border-radius:11px;display:block" alt="">'
+fl = im('flor', 'height:48px;display:block')
 std('Familia de productos', 'PascaliA respalda a cada producto. Algunos tienen logo propio; los demás usan el nuestro.',
     '<table class="tb sm pr"><tr><th></th><th>Nombre correcto</th><th>Qué es</th><th>Identidad</th></tr>' + ''.join(f'<tr><td style="width:84px">{i}</td><td><b>{a}</b></td><td>{c}</td><td>{d}</td></tr>' for i, a, c, d in (
         (lg('cuentafacil/logo.webp'), 'CuentaFácil de PascaliA', 'Documentos del contratista, por WhatsApp', 'Logo propio'), (lg('nana-dnt/logo.png'), 'NANA DNT de PascaliA', 'Seguimiento de la desnutrición aguda infantil', 'Logo propio'),
+        (lg('kuadra/kuadra-icono.png'), 'Kuadra de PascaliA', 'Créditos y cobranza en ruta', 'Logo propio'),
         (fl, 'MesaViva de PascaliA', 'Pedidos y cuenta desde la mesa', 'PascaliA'), (fl, 'Pascal Web de PascaliA', 'Páginas web para negocios, con mantenimiento', 'PascaliA'), (fl, 'PascalPDF Studio · Pascal Sign', 'Editar y firmar PDF en línea o en el celular', 'PascaliA'), (fl, 'Fanátikos de PascaliA', 'Campeonatos de fútbol aficionado', 'PascaliA'), (fl, 'SI-APS · Flota Vehicular', 'Salud en terreno y control de vehículos', 'PascaliA'), (fl, 'Integral SGSST de PascaliA', 'Gestión de seguridad y salud en el trabajo', 'PascaliA'))) + '</table><p class="fine" style="margin-top:16px">La primera vez que se menciona un producto en una pieza se escribe completo, con «de PascaliA». Después basta el nombre corto.</p>')
 ally = '<div style="border:2.5px dashed #BDBDBD;border-radius:14px;width:240px;height:78px;display:grid;place-items:center;font:600 19px Montserrat;color:#5c5c5c">Logo del aliado</div>'
 std('Con otras marcas', 'En convenios, eventos y proyectos conjuntos, los dos logos pesan lo mismo a la vista.',
