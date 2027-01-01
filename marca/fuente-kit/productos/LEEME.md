@@ -8,3 +8,5 @@
 4. `node png.cjs` exporta esos SVG a PNG transparente.
 
 Los fondos de pantalla se generan en `../piezas`.
+
+`actualiza_pascal.py` pone el logo actual en la hoja de personaje y el avatar de `graficos/pascal/`, y recorta de la hoja el panel, el rostro y el guiño.
