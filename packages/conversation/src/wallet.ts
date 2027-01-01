@@ -88,11 +88,8 @@ const progress = (saved: number, target: number) => {
   const pct = Math.min(100, Math.floor((saved / target) * 100));
   return `${'▓'.repeat(Math.floor(pct / 10))}${'░'.repeat(10 - Math.floor(pct / 10))} ${pct} %`;
 };
-const btns = (t: string, items: { id: string; title: string }[]): Outgoing => ({
-  type: 'buttons',
-  text: t,
-  buttons: items.slice(0, 3),
-});
+const btns = (t: string, items: { id: string; title: string }[]): Outgoing =>
+  items.length ? { type: 'buttons', text: t, buttons: items.slice(0, 3) } : txt(t);
 
 /** Guess the kind of a new account from the name the person used. */
 function accountKind(name: string): WalletAccount['kind'] {
@@ -168,6 +165,7 @@ function range(
   startDay: number,
 ): [IsoDate, IsoDate, string] {
   if (period === 'today') return [today, today, 'hoy'];
+  if (period === 'yesterday') return [addDays(today, -1), addDays(today, -1), 'ayer'];
   if (period === 'week') return [monday(today), today, 'esta semana'];
   if (period === 'year') return [`${today.slice(0, 4)}-01-01`, today, 'este año'];
   if (period === 'last_week')
@@ -283,6 +281,26 @@ export function oneOf(name: string | null, text: string, known: string[]): strin
   return said.length === 1 ? said[0]! : null;
 }
 
+/**
+ * «Crediservir - préstamo díez» is not «Crediservir - Préstamo Casa»: another loan of the same bank (ADR-108).
+ */
+export function ownLoan(name: string, text: string, known: string[]): string {
+  const k = known.find((x) => normalize(x) === normalize(name));
+  const base = k && /^(.+?) - ./.exec(k)?.[1];
+  if (!base) return name;
+  const at = normalize(text).indexOf(`${normalize(base)} - `);
+  if (at < 0) return name;
+  const rest = text
+    .slice(text.toLowerCase().indexOf(base.toLowerCase()) + base.length)
+    .replace(/^\s*-\s*/, '')
+    .split(/[.,;:\n]|\s(?:desde|con|por|de|en|y)\s/i)[0]!
+    .trim();
+  const said = `${base} - ${rest}`;
+  return !rest || normalize(said) === normalize(k)
+    ? name
+    : (known.find((x) => normalize(x) === normalize(said)) ?? said);
+}
+
 const TITLE = /^((el|la|don|dona|senora?|sr|sra|doctora?|dra?|ingeniero|ingeniera|ing)\b\.? *)+/;
 /** «Carlos debe 25.000 a Carolina»: who owes and to whom, when neither is the person (ADR-102). */
 export function debtOfOthers(text: string): { from: string; to: string; amount: number } | null {
@@ -319,10 +337,13 @@ const bareName = (name: string) => {
   return name.slice(cut).trim() || name;
 };
 
+const EVERY_MONTH = /\bcuotas?\b|\bmes(es)?\b|\bmensual|\btodos los\b|\blos \d{1,2}\b/;
 /** The words of the person decide over the AI, which sometimes turns a debt around (ADR-102). */
 export function saidDebt(d: DebtItem, text: string, only: boolean): DebtItem {
   const t = normalize(text);
   const more = MORE.test(t);
+  // «Tengo que pagarle el 10 de octubre» is one day, not an installment of every month (ADR-108).
+  if (!d.payment && d.day && !EVERY_MONTH.test(t)) d = { ...d, day: null };
   // In a message with several debts, each phrase is of a different one.
   if (!only) return { ...d, more: more && d.adds };
   const theirs = THEIRS.test(t);
@@ -428,9 +449,12 @@ export class WalletSkill {
       ];
     }
     const known = loans.map((l) => l.name);
-    for (const i of read.items) i.counterparty = oneOf(i.counterparty, text, known);
+    for (const i of read.items) {
+      i.counterparty = oneOf(i.counterparty, text, known);
+      if (i.counterparty) i.counterparty = ownLoan(i.counterparty, text, known);
+    }
     if (read.update) read.update.counterparty = oneOf(read.update.counterparty, text, known);
-    for (const d of read.debts ?? []) d.name = oneOf(d.name, text, known) ?? '';
+    for (const d of read.debts ?? []) d.name = ownLoan(oneOf(d.name, text, known) ?? '', text, known);
     const debts: Outgoing[] = [];
     const told = read.debts ?? [];
     for (const d of told)
@@ -1400,6 +1424,31 @@ export class WalletSkill {
     });
   }
 
+  /** «Muéstrame los últimos movimientos» (ADR-108). */
+  private async latest(userId: string): Promise<Outgoing> {
+    const { store } = this.deps;
+    const [txs, names] = await Promise.all([
+      Promise.all([store.latestWalletTxs(userId, 10, false), store.latestWalletTxs(userId, 10, true)]),
+      store.walletNames(userId),
+    ]);
+    const last = txs
+      .flat()
+      .sort((a, b) => b.occurredOn.localeCompare(a.occurredOn))
+      .slice(0, 10);
+    if (!last.length)
+      return txt('🧾 Aún no tienes movimientos. Cuéntame uno: «gasté 20 mil en almuerzo con Nequi».');
+    const enters = ['income', 'loan_received', 'repayment_in'];
+    return txt(
+      `🧾 Tus últimos movimientos:\n${last
+        .map((t) => {
+          const sign = t.kind === 'transfer' ? '↔️' : enters.includes(t.kind) ? '🟢 +' : '🔴 −';
+          const to = t.toAccountId ? ` → ${names.get(t.toAccountId) ?? ''}` : '';
+          return `${sign} ${formatCOP(t.amount)} · ${t.description} · ${names.get(t.accountId) ?? ''}${to} · ${shortDate(t.occurredOn)}`;
+        })
+        .join('\n')}\n\nPara verlos todos: «mándame mis movimientos en Excel».`,
+    );
+  }
+
   /** «Ponme un tope…» and «el arriendo lo pago los 5 de cada mes» (ADR-081). */
   private async plan(
     userId: string,
@@ -1888,12 +1937,13 @@ export class WalletSkill {
         `📌 Lo que viene:\n${soon.map((r) => `• ${r.name}${r.amount ? `: ${formatCOP(r.amount)}` : ''} · ${shortDate(r.nextDue)} (${dueIn(r.nextDue, today)})`).join('\n')}${known ? `\n\n*Total: ${formatCOP(known)}*` : ''}`,
       );
     }
+    if (q.kind === 'movements') return this.latest(userId);
     const [from, to, label] = range(q.period, clock.today(), await store.walletStartDay(userId));
     if (q.kind === 'export') return this.exportFile(userId, from, to, q.format ?? null, label);
     if (q.kind === 'report') {
       const week = q.period === 'week' || q.period === 'last_week';
       // A day is too short to compare and a year is not over: only their expenses.
-      if (q.period !== 'today' && q.period !== 'year')
+      if (q.period !== 'today' && q.period !== 'yesterday' && q.period !== 'year')
         return txt(
           await this.reportFor(
             userId,

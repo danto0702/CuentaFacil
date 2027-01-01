@@ -44,6 +44,16 @@ const MAILBOX =
   /^(hey pascal )?((cual es|dame|quiero|ver|muestrame) )?((mi|el|un) )?(correo|direccion)( de| para)( reenviar)?( mis| las)? facturas$/;
 const ONLY_WALLET = /\btopes?\b|\bpagos? fijos?\b|\bmis metas\b|\bmetas? de ahorro\b|\bmis deudas\b/;
 
+const WALLET_HELP =
+  /^(como|que|para que)\b.*\b(hacer|hace|funciona|sirve|usa|uso)\b.*\bwallet$|^(ayuda|que es) (de |con )?wallet$/;
+/** Nothing to do but be kind: never «con eso no te puedo ayudar» (ADR-108). */
+const THANKS =
+  /^((ok|listo|bueno|vale|perfecto|dale|excelente|super|muy bien) )*((muchas|mil|muchisimas) )?gracias( (pascal|muy amable|por todo|por (la|tu) ayuda|de verdad))*$|^(que )?(chevere|genial|excelente|buenisimo|bacano|super)( pascal)?$/;
+const LAUGH = /^(j[aeiou]){2,}j?$/;
+const EMOJI = /^(\p{Extended_Pictographic}|\p{Emoji_Modifier}|\uFE0F|\u200D|\s)+$/u;
+/** A skill that found nothing for it in the message. */
+const nothing = (o: Outgoing): boolean => o.type === 'text' && o.text.startsWith('🤔 No alcancé a entender');
+
 /** Below this the router asks, only between personal money and the contract. */
 const ROUTE_SURE = 0.6;
 
@@ -332,7 +342,12 @@ export class HeyPascal {
     if (HELLO.test(t)) return { handled: true, out: [this.menu()] };
     if (SUBSCRIPTION.test(t)) return this.status(input.userId);
     if (TRIAL.test(t)) return this.startTrial(input.userId);
-    if (WALLET.test(t)) return this.skill(input.userId, 'wallet');
+    if (THANKS.test(t) || LAUGH.test(t) || EMOJI.test(t))
+      return {
+        handled: true,
+        out: [heyText(THANKS.test(t) ? '😊 ¡Con gusto! Aquí estoy para lo que necesites.' : '😊')],
+      };
+    if (WALLET.test(t) || WALLET_HELP.test(t)) return this.skill(input.userId, 'wallet');
 
     // «mi correo de facturas» (ADR-086): the whole message, so notes about work that mention mail do not match.
     if (MAILBOX.test(t.replace(/[¿?¡!.]/g, '').trim()) && (await this.hasAccess(input.userId)))
@@ -444,11 +459,13 @@ export class HeyPascal {
     if ((skills.includes('wallet') || skills.includes('daily')) && (await this.hasAccess(input.userId))) {
       // One message can mix both: each skill takes its part.
       const text = input.text ?? '';
-      const out: Outgoing[] = [];
+      const all: Outgoing[] = [];
       if (skills.includes('wallet'))
-        out.push(...(await this.wallet.handle(input.userId, text, input.fromVoice === true, input.memory)));
-      if (skills.includes('daily')) out.push(...(await this.daily.handle(input.userId, text, input.memory)));
-      return { handled: true, out };
+        all.push(...(await this.wallet.handle(input.userId, text, input.fromVoice === true, input.memory)));
+      if (skills.includes('daily')) all.push(...(await this.daily.handle(input.userId, text, input.memory)));
+      // When one of them took the message, the other has nothing to say; when none did, once is enough.
+      const out = all.filter((o) => !nothing(o));
+      return { handled: true, out: out.length ? out : all.slice(0, 1) };
     }
     return this.skill(input.userId, other as 'wallet' | 'daily' | 'documents');
   }

@@ -243,6 +243,22 @@ const CONTINUE =
   '(iniciemos|iniciar|inicia|empecemos|empezar|empieza|comencemos|comenzar|realizar|realicemos|hagamos|sigamos|seguimos|seguir|sigue|continuemos|continuar|continua|trabajemos|trabajar|trabajando|volvamos|vamos|ver|veamos|muestrame|abre|abrir|retomemos|retomar)';
 const PATTERNS: [Command, RegExp][] = [
   [
+    'support',
+    /^((por favor|necesito|quiero|quisiera|puedo|deseo|me gustaria|hola) )*(hablar|comunicarme|contactar(me)?)\b.* (persona|alguien|asesora?|humano|soporte)( real| del equipo| por favor)*$/,
+  ],
+  [
+    'help',
+    /^((esto|pascal|la app|el sistema) )?no (me )?(funciona|sirve)( (ayudenme|ayudame|ayuda|por favor))*$|^(ayudenme|ayudame)( por favor)?$/,
+  ],
+  [
+    'signature',
+    /^(quiero|necesito|como|deseo|quisiera)\b.*\b(pon\w*|carg\w*|sub\w*|cambi\w*|agreg\w*|actualiz\w*) (mi|la) firma$/,
+  ],
+  [
+    'guide',
+    /^(como|donde|de donde|en donde|ayudame|quiero|necesito)\b.*\b(descarg\w*|sac(o|ar)|baj(o|ar)|consig(o|ue)|conseguir)\b.*\b(antecedentes|procuraduria|contraloria|policia|medidas correctivas|afiliacion\w*|certificados?)\b/,
+  ],
+  [
     'undo_note',
     /\b(borra|borrar|borrala|elimina|eliminar|eliminala|quita|quitar|quitala)\b.*\b(nota|actividad|registro|eso|esa|ultima)\b/,
   ],

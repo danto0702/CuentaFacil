@@ -914,3 +914,10 @@
 - **Contexto:** antes de abrir el servicio a la comunidad hay que saber cuánto entiende Pascal. Las pruebas automáticas usan una IA simulada y no miden eso.
 - **Decisión:** más de 100 conversaciones por servicio en `apps/worker/src/eval`, cada una con lo que debe quedar registrado (y nada más). Corren en memoria con datos ficticios: no tocan clientes, base de datos ni WhatsApp.
 - **Ejecución:** la clave de la IA solo está en el worker, así que corren allí al iniciar mientras no pase `EVAL_UNTIL`. `EVAL_ONLY` escoge un servicio y `EVAL_MAX_USD` (1 por defecto) limita el gasto. El resultado queda en los registros: `eval.result` y `eval.done`.
+
+## ADR-108 — Lo que mostró la primera corrida del banco de pruebas (2027-01-01)
+
+- **Resultado:** 295 de 328 (Wallet 99/107, Daily 96/108, CuentaFacil 100/113), US$0,06.
+- **Expectativas corregidas:** 8 casos pedían algo que no era mejor que lo que Pascal hizo (por ejemplo, preguntar de cuál contrato es el informe de agosto). Otros se volvieron más exigentes, porque pasaban con malas respuestas («gracias» → «con eso no te puedo ayudar»).
+- **Cambios:** lo que está por hacer va siempre en Daily; el contrato se puede decir con palabras; «hablar con una persona», «mi firma» y los certificados no dependen de la IA; dos préstamos del mismo banco no se mezclan; un pago de un solo día no crea una cuota mensual; gastos de ayer, últimos movimientos y tope general; una pregunta nunca se ofrece como actividad.
+- **Control:** se agregaron mensajes nuevos, escritos después de los arreglos, para ver que no sirven solo para los de la primera corrida.

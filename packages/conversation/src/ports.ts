@@ -228,9 +228,19 @@ export interface MoneyExtraction {
   items: MoneyItem[];
   update?: MoneyUpdate | null;
   question: {
-    kind: 'balance' | 'loans' | 'spending' | 'income' | 'budgets' | 'bills' | 'goals' | 'report' | 'export';
+    kind:
+      | 'balance'
+      | 'loans'
+      | 'spending'
+      | 'income'
+      | 'budgets'
+      | 'bills'
+      | 'goals'
+      | 'report'
+      | 'export'
+      | 'movements';
     category: string | null;
-    period: 'today' | 'week' | 'last_week' | 'month' | 'last_month' | 'year';
+    period: 'today' | 'yesterday' | 'week' | 'last_week' | 'month' | 'last_month' | 'year';
     /** Only for `export`; null when they do not say which. */
     format?: ExportFormat | null;
   } | null;

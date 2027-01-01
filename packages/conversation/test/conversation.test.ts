@@ -573,9 +573,7 @@ describe('other flows', () => {
     expect(out.join(' ')).toMatch(/septiembre/);
     // Unsure: Pascal asks, offering the likely meaning, and does nothing until the answer.
     out = show(await h.say('¿podemos revisar el informe?'));
-    expect(out[0]).toBe(
-      '¿Quieres que trabajemos en ese informe?\n\nSi «¿podemos revisar el informe?» es algo que hiciste, toca *Es una actividad* y lo anoto así. [Trabajar el informe] [Es una actividad] [Ver menú]',
-    );
+    expect(out[0]).toBe('¿Quieres que trabajemos en ese informe? [Trabajar el informe] [Ver menú]');
     expect(h.store.data.notes.length).toBe(notes);
     out = show(await h.press('short:do:open_report'));
     expect(out.join(' ')).not.toMatch(/Anotado/);

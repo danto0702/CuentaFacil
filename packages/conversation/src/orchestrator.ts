@@ -1997,7 +1997,20 @@ export class Orchestrator {
   private matchContractByText(cs: Contract[], t?: string): Contract | undefined {
     if (!t) return undefined;
     const n = t.replace(/\D/g, '');
-    return n ? cs.find((c) => c.number.endsWith(n) || c.fullNumber.includes(n)) : undefined;
+    if (n) return cs.find((c) => c.number.endsWith(n) || c.fullNumber.includes(n));
+    // «El segundo», «el de EBS», «Salud Pública»: only when that is the whole answer (ADR-108).
+    const words = normalize(t)
+      .split(' ')
+      .filter((w) => !/^(el|la|los|en|al|de|del|para|es|por|favor|contrato)$/.test(w));
+    if (!words.length || words.length > 4) return undefined;
+    const nth = ['primero', 'segundo', 'tercero', 'cuarto', 'quinto'].indexOf(words[0]!);
+    if (words.length === 1 && nth >= 0) return cs[nth];
+    if (words.length === 1 && words[0] === 'ultimo') return cs.at(-1);
+    const found = cs.filter((c) => {
+      const label = normalize(c.shortLabel).split(' ');
+      return words.every((w) => label.includes(w));
+    });
+    return found.length === 1 ? found[0] : undefined;
   }
 
   /**
@@ -2469,15 +2482,17 @@ ${lines.join('\n')}${due.length ? '' : '\n\nNo tienes nada pendiente. 👍'}`,
     this.setFlow(turn, 'short_unclear', 'ask', { noteText: text });
     const guess = r.guess && r.guess !== 'activity' && r.guess !== 'unclear' ? r.guess : null;
     // The button saves this very text, so the message says which text it is.
-    const question = `${
-      r.question?.trim() || 'No estoy seguro de qué quieres hacer.'
-    }\n\nSi «${clip(text, 80)}» es algo que hiciste, toca *Es una actividad* y lo anoto así.`;
+    // A question or something still to be done is not one (ADR-108).
+    const done = !/[¿?]/.test(text) && !/^(te |les |le |yo )?(voy|vamos) a\b/.test(normalize(text));
+    const question = `${r.question?.trim() || 'No estoy seguro de qué quieres hacer.'}${
+      done ? `\n\nSi «${clip(text, 80)}» es algo que hiciste, toca *Es una actividad* y lo anoto así.` : ''
+    }`;
     turn.out.push(
       buttons(clip(question, 900), [
         ...(guess
           ? [{ id: `short:do:${guess}${r.month ? `:${r.month}` : ''}`, title: INTENT_TITLES[guess] }]
           : []),
-        { id: 'short:note', title: 'Es una actividad' },
+        ...(done ? [{ id: 'short:note', title: 'Es una actividad' }] : []),
         { id: 'menu:menu', title: 'Ver menú' },
       ]),
     );
@@ -2765,7 +2780,8 @@ ${lines.join('\n')}${due.length ? '' : '\n\nNo tienes nada pendiente. 👍'}`,
     const offered = ctx.contractIds ? all.filter((c) => ctx.contractIds!.includes(c.id)) : [];
     const cs = offered.length ? offered : await this.activeContracts(turn, ctx.date);
     let chosen: Contract[] = [];
-    if (msg.replyId === 'c:*') chosen = cs;
+    const both = /^(ambos|ambas|(los|las|para los|en los) (dos|2)|todos|a? ?ambos contratos)$/;
+    if (msg.replyId === 'c:*' || (cs.length === 2 && both.test(normalize(msg.text ?? '')))) chosen = cs;
     else if (msg.replyId?.startsWith('c:')) chosen = cs.filter((c) => c.id === msg.replyId!.slice(2));
     else {
       const byText = this.matchContractByText(cs, msg.text);

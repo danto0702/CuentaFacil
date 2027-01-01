@@ -143,10 +143,17 @@ const AGENDA =
 const HAVE = /^que tengo (para )?(hoy|manana|esta semana|pendiente)$/;
 const TASKS = /^((ver|muestrame) )?(mis|las) (tareas|pendientes)( pendientes)?$/;
 const DAILY = /^(hey pascal )?daily$/;
+/** «¿Qué puedes hacer en Daily?» */
+const HELP =
+  /^(como|que|para que)\b.*\b(hacer|hace|funciona|sirve|usa|uso)\b.*\bdaily$|^(ayuda|que es) (de |con )?daily$/;
+const NO_SUMMARY =
+  /^(por favor )?(ya )?(no (me |quiero )|deja de |quita(me)? |desactiva |para de |apaga ).*\bresumen (de la manana|del dia|diario|de daily|de cada manana)$/;
+const SUMMARY =
+  /^(activa|vuelve a (enviar|mandar)(me)?|enciende) .*\bresumen (de la manana|del dia|diario|de daily|de cada manana)$/;
 /** Whole messages only Daily uses: no need to ask the AI. */
 export const onlyDaily = (text: string): boolean => {
   const t = plain(text);
-  return [AGENDA, HAVE, TASKS, DAILY].some((r) => r.test(t));
+  return [AGENDA, HAVE, TASKS, DAILY, HELP, NO_SUMMARY, SUMMARY].some((r) => r.test(t));
 };
 const plain = (t: string) =>
   normalize(t)
@@ -376,7 +383,9 @@ export class DailySkill {
     const { ai, clock } = this.deps;
     const today = clock.today();
     const t = plain(text);
-    if (DAILY.test(t)) return [this.intro()];
+    if (DAILY.test(t) || HELP.test(t)) return [this.intro()];
+    if (NO_SUMMARY.test(t)) return this.onReply(userId, 'dai:sumoff', mem);
+    if (SUMMARY.test(t)) return this.onReply(userId, 'dai:sumon', mem);
     if (TASKS.test(t) || t === 'que tengo pendiente') return this.tasks(userId, null);
     if (AGENDA.test(t) || HAVE.test(t)) {
       if (/manana/.test(t)) return this.agenda(userId, addDays(today, 1), addDays(today, 1));
@@ -506,9 +515,11 @@ export class DailySkill {
       this.remember(mem, [m.id], true);
       return [btns(`${this.describe(m, true)}\n\n¿A qué hora es?`, [undo])];
     }
-    if (!m.onDate && items[0]!.wantsReminder) {
+    // «Agéndame una cita»: an appointment is worth nothing without its day.
+    if (!m.onDate && (items[0]!.wantsReminder || items[0]!.kind === 'event')) {
       this.remember(mem, [m.id], true);
-      return [btns(`${this.describe(m, true)}\n\n¿Para qué día y a qué hora te lo recuerdo?`, [undo])];
+      const ask = items[0]!.wantsReminder ? ' te lo recuerdo' : ' es';
+      return [btns(`${this.describe(m, true)}\n\n¿Para qué día y a qué hora${ask}?`, [undo])];
     }
     return [btns(this.describe(m, true) + this.notice(m), [undo])];
   }

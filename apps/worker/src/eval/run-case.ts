@@ -386,15 +386,21 @@ export async function runCase(ai: AI, c: Case, id: string, confidenceThreshold =
     bot.handle({ id: `wamid-${++seq}`, from: DEMO_PHONES.maria, at: clock.now(), ...m });
   const started = Date.now();
   const replies: string[] = [];
+  const cut: string[] = [];
   let problems: string[];
   try {
     const before = await stateOf(store);
     let last: string[] = [];
     for (const text of c.say) {
-      last = (await send({ kind: 'text', text })).map(show);
+      const sent = await send({ kind: 'text', text });
+      // WhatsApp cuts the text of a message with buttons.
+      for (const o of sent)
+        if (o.type !== 'document' && o.text.length > (o.type === 'text' ? 4096 : 1024))
+          cut.push(`respuesta cortada: ${o.text.length} letras`);
+      last = sent.map(show);
       replies.push(last.join('\n———\n'));
     }
-    problems = await check(store, before, c.want, last);
+    problems = [...(await check(store, before, c.want, last)), ...cut];
   } catch (e) {
     problems = [`se cayó: ${String(e)}`];
   }
