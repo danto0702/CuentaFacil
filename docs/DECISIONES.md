@@ -957,3 +957,14 @@
 - **Pases falsos:** una nota que nadie oyó podía pasar si después Pascal preguntaba algo. Ya no pasa. En la primera corrida hubo 2 pases que no lo eran: la voz fue 85/111, no 87.
 - **Decisión:** sin cupo en un modelo de Groq, Pascal oye la nota con el otro (`whisper-large-v3-turbo`), que tiene su propio límite. Las pruebas no usan ese segundo modelo y se detienen en el primer rechazo.
 - **Pendiente:** un plan de pago en Groq antes de abrir el servicio y antes de repetir las pruebas de voz.
+
+## ADR-113 — Segundo banco de conversaciones (2027-01-01)
+
+- **Qué es:** 137 mensajes nuevos (47 de Wallet, 44 de Daily y 46 de CuentaFacil), sin voz. Primera corrida, con fotos y documentos: 577 de 593; de los nuevos, 123 de 137. Costó US$0,41.
+- **Borrar varias cosas pide confirmación.** Wallet borraba todos los movimientos sin preguntar. Ahora, con tres o más (o «todos»), muestra la lista y espera un sí, que solo vale como respuesta inmediata. Daily hace lo mismo desde tres.
+- **Una compra nueva no cambia una vieja.** «El mercado me costó 215» modificó el mercado del mes y dejó $215. Ahora queda como gasto nuevo de $215.000. Ese caso había pasado por una revisión floja de la prueba, ya corregida.
+- **Una meta nueva no reemplaza otra** si la persona no dijo ese nombre.
+- **El contrato solo se escoge por número cuando la respuesta es el número.** «Gasté 20 mil» escogía el contrato «…-2026» y el gasto se perdía. Ahora se anota el gasto y la actividad sigue esperando su contrato.
+- **Lo que solo se entiende con el mensaje anterior:** «¿y en qué?», «no, déjala», «en la alcaldía», «recuérdame mañana» y luego qué, «eso fue ayer». Dura un solo mensaje.
+- **Preguntas del contrato y del servicio:** supervisor, obligaciones, honorarios, fechas, seguridad social, cambio de número, factura y cierre de cuenta se responden con texto fijo y los datos guardados, sin IA. La seguridad social es una guía: 40 % de los honorarios, 12,5 % de salud y 16 % de pensión; la ARL y el fondo de solidaridad se mencionan sin calcular.
+- **Pagos de más:** si alguien paga más de lo que debía, se dice cuánto sobró en vez de «a paz y salvo».

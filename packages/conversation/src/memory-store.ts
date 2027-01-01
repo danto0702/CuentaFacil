@@ -658,6 +658,12 @@ export class MemoryStore implements Store {
       { userId, categoryId, amount },
     ];
   }
+  async deleteWalletBudget(userId: string, categoryId: string | null): Promise<boolean> {
+    const w = this.w();
+    const before = w.budgets ?? [];
+    w.budgets = before.filter((b) => !(b.userId === userId && b.categoryId === categoryId));
+    return w.budgets.length < before.length;
+  }
   async walletUpcoming(userId: string): Promise<WalletRecurring[]> {
     const w = this.w();
     const loans = await this.walletLoans(userId);

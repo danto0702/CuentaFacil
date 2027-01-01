@@ -883,6 +883,14 @@ export class SupabaseStore implements Store {
       'saveWalletBudget',
     );
   }
+  async deleteWalletBudget(userId: string, categoryId: string | null): Promise<boolean> {
+    const q = this.sb.from('wallet_budgets').delete().eq('user_id', userId);
+    const rows = must(
+      await (categoryId ? q.eq('category_id', categoryId) : q.is('category_id', null)).select('id'),
+      'deleteWalletBudget',
+    ) as { id: string }[];
+    return rows.length > 0;
+  }
   async walletUpcoming(userId: string): Promise<WalletRecurring[]> {
     const [up, own] = await Promise.all([
       this.sb.rpc('wallet_upcoming', { p_user: userId }),

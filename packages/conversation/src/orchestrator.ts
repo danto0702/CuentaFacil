@@ -1,20 +1,24 @@
 import {
   addDays,
   compareIso,
+  DEFAULT_IBC_RULES,
   formatCOP,
   formatDdMmYyyy,
   formatRangeLong,
   formatReportNumber,
+  HEALTH_RATE,
   type IsoDate,
   monthNameEs,
+  PENSION_RATE,
   type PeriodMode,
   planPeriodAmounts,
   recutPeriods,
+  roundContribution,
 } from '@cuentasbot/shared';
 import { allyStatusText, findAllyCode, levelUpText, NOT_ALLY_TEXT, referralText } from './ally.js';
 import { applyBank, type BankCandidate, bankAskText, bankQuestion, readBankMessage } from './bank.js';
 import { BRAND, SIGNATURE } from './brand.js';
-import { asksReading } from './daily.js';
+import { asksReading, onlyWhen } from './daily.js';
 import type {
   Charge,
   Contract,
@@ -60,6 +64,17 @@ const PHOTO_RECENT_NOTES = 8;
 /** An earlier report not delivered yet counts as "being worked on" for this many days after it closes. */
 const OPEN_REPORT_DAYS = 62;
 /** Conversation context kept when the flow changes. */
+/** WhatsApp cuts a message at 4096 characters: long lists go in several, by lines. */
+const inParts = (t: string, max = 3500): string[] =>
+  t.split('\n').reduce<string[]>((parts, l) => {
+    const now = parts.at(-1);
+    if (now !== undefined && now.length + l.length < max) parts[parts.length - 1] = `${now}\n${l}`;
+    else parts.push(l);
+    return parts;
+  }, []);
+const REDATE =
+  /^(no )?(perdon )?((eso|esa|esto|la actividad|la visita|lo ultimo) )?(fue|era|la hice|lo hice|paso)( para| de)? (ayer|anteayer|antier|ante ayer|hoy|el .{1,25})$/;
+
 const STICKY_KEYS = [
   'working',
   'checkedNotes',
@@ -1279,7 +1294,16 @@ export class Orchestrator {
           : null);
       if (place && (await this.hey.enabled(turn.user.id)))
         return this.moveSaid(turn, msg, place.place, place.text);
+      // «Reunión con Pablo» → ¿dónde va? → «el jueves»: with a day to come it is the agenda's (ADR-113).
+      if (
+        waiting &&
+        waiting.text === last?.text &&
+        onlyWhen(msg.text) &&
+        (await this.hey.enabled(turn.user.id))
+      )
+        return this.moveSaid(turn, msg, 'daily', `${waiting.text} ${msg.text}`);
     }
+    if (msg.kind === 'text' && msg.text && (await this.redateSaid(turn, msg.text))) return;
     if (msg.kind === 'text' && msg.text && !this.forOther(turn) && !isAcknowledgement(msg.text)) {
       const said: Said = {
         text: msg.text,
@@ -1379,6 +1403,17 @@ export class Orchestrator {
       if (hey.audio) {
         const { replyId: _pressed, ...rest } = msg;
         return this.dispatch(turn, { ...rest, kind: 'audio', media: hey.audio, voiceNote: true });
+      }
+      if (hey.rest) {
+        turn.out.push(...hey.out);
+        turn.state.context = { ...turn.state.context, wallet: memory };
+        turn.skipHey = true;
+        return this.dispatch(turn, { ...msg, text: hey.rest });
+      }
+      if (!hey.handled && (turn.state.context.wallet as WalletMemory | undefined)?.last) {
+        // What the last message left is only for the next one.
+        const { last: _last, ...kept } = turn.state.context.wallet as WalletMemory;
+        turn.state.context = { ...turn.state.context, wallet: kept };
       }
       if (hey.handled) {
         turn.out.push(...hey.out);
@@ -1742,6 +1777,33 @@ export class Orchestrator {
           if (!p) turn.out.push(text(`No tienes cuentas pendientes en ${cs[0]!.shortLabel}.`));
           else await this.askReset(turn, cs[0]!, p);
         });
+      case 'supervisor':
+      case 'obligations':
+      case 'fees':
+      case 'contract_dates':
+      case 'social_security':
+        return this.contractFacts(turn, cmd);
+      case 'new_phone':
+        turn.out.push(
+          text(
+            '📱 Tu cuenta va con el número de WhatsApp desde el que escribes. Si cambiaste de número, escribe *soporte* y una persona del equipo te ayuda a pasarla al nuevo.',
+          ),
+        );
+        return;
+      case 'close_account':
+        turn.out.push(
+          text(
+            'No tienes que cancelar nada para dejar de pagar: ningún plan se renueva solo.\n\nSi quieres que borremos tu información, escribe *borrar mis datos*. Si prefieres hablar con una persona, escribe *soporte*.',
+          ),
+        );
+        return;
+      case 'invoice':
+        turn.out.push(
+          text(
+            '🧾 Para la factura de lo que nos pagaste, escribe *soporte* y una persona del equipo te atiende.',
+          ),
+        );
+        return;
       case 'support':
         await this.deps.store.openSupportTicket(turn.user.id, 'Hablar con una persona');
         turn.out.push(
@@ -1999,8 +2061,14 @@ export class Orchestrator {
 
   private matchContractByText(cs: Contract[], t?: string): Contract | undefined {
     if (!t) return undefined;
+    // Digits only when the number is the whole answer: «gasté 20 mil» is not the contract of «…-2026» (ADR-113).
     const n = t.replace(/\D/g, '');
-    if (n) return cs.find((c) => c.number.endsWith(n) || c.fullNumber.includes(n));
+    if (n)
+      return /^(el|la|los|en|al|de|del|para|es|por|favor|contrato|numero|nro|no|n|°|º|#|\s|[\d\-/.])+$/.test(
+        normalize(t),
+      )
+        ? cs.find((c) => c.number.endsWith(n) || c.fullNumber.includes(n))
+        : undefined;
     // «El segundo», «el de EBS», «Salud Pública»: only when that is the whole answer (ADR-108).
     const words = normalize(t)
       .split(' ')
@@ -2177,6 +2245,48 @@ ${lines.join('\n')}${due.length ? '' : '\n\nNo tienes nada pendiente. 👍'}`,
         ? ((await this.deps.store.listPeriods(c.id)).find((x) => x.number === charge.periodNumber) ?? null)
         : null;
     await this.askPayment(turn, c, p, charge);
+  }
+
+  /** Questions about the contracts in force, answered only with what is recorded (ADR-113). */
+  private async contractFacts(
+    turn: Turn,
+    what: 'supervisor' | 'obligations' | 'fees' | 'contract_dates' | 'social_security',
+  ): Promise<void> {
+    const cs = await this.activeContracts(turn);
+    if (!cs.length) {
+      turn.out.push(
+        text('Aún no tienes contratos configurados. Escribe *agregar contrato* para configurar uno.'),
+      );
+      return;
+    }
+    if (what === 'social_security') {
+      const fees = cs.reduce((n, c) => n + c.monthlyValue, 0);
+      const base = Math.ceil(fees * DEFAULT_IBC_RULES.pct);
+      const { pensioner } = await this.deps.store.getProfileFlags(turn.user.id);
+      const health = roundContribution((base * HEALTH_RATE) / 100);
+      const pension = pensioner ? 0 : roundContribution((base * PENSION_RATE) / 100);
+      turn.out.push(
+        text(
+          `🏥 Un cálculo aproximado con tus honorarios al mes (${formatCOP(fees)}${cs.length > 1 ? `, sumando tus ${cs.length} contratos` : ''}):\n\n• Base (40 %): ${formatCOP(base)}\n• Salud (12,5 %): ${formatCOP(health)}${pensioner ? '' : `\n• Pensión (16 %): ${formatCOP(pension)}`}\n*Total: ${formatCOP(health + pension)}* más la ARL, que depende de tu nivel de riesgo.\n\nLa base nunca es menor a un salario mínimo, y desde cuatro salarios mínimos se suma el fondo de solidaridad. El valor exacto te lo da tu operador de la planilla.`,
+        ),
+      );
+      return;
+    }
+    const line = (c: Contract): string => {
+      if (what === 'supervisor')
+        return c.supervisor.name
+          ? `👤 ${c.supervisor.name}${c.supervisor.title ? `, ${c.supervisor.title}` : ''}`
+          : 'No tengo anotado quién supervisa este contrato.';
+      if (what === 'fees')
+        return `💵 ${formatCOP(c.monthlyValue)} al mes · ${c.paymentsCount} pagos · ${formatCOP(c.totalValue)} en total`;
+      if (what === 'contract_dates')
+        return `📅 Del ${formatDdMmYyyy(c.startDate)} al ${formatDdMmYyyy(c.endDate)}`;
+      return c.obligations.map((o) => `${o.number}. ${clip(o.text, 220)}`).join('\n');
+    };
+    // The obligations of one contract can fill a message: one message for each.
+    const blocks = cs.map((c) => `📄 *${c.fullNumber}* · ${c.shortLabel}\n${line(c)}`);
+    for (const b of what === 'obligations' ? blocks : [blocks.join('\n\n')])
+      for (const part of inParts(b)) turn.out.push(text(part));
   }
 
   private async showContracts(turn: Turn): Promise<void> {
@@ -2792,7 +2902,20 @@ ${lines.join('\n')}${due.length ? '' : '\n\nNo tienes nada pendiente. 👍'}`,
       else if (msg.kind === 'text' && msg.text) {
         // A new note while we were asking: drop the question and start over with the new text.
         this.setFlow(turn, 'idle', 'start', { pendingEvidence: ctx.evidenceIds });
-        return this.freeText(turn, msg.text);
+        if (turn.skipHey || matchCommand(msg.text)) return this.freeText(turn, msg.text);
+        turn.personal = false;
+        await this.dispatch(turn, msg);
+        // It was for Wallet or Daily: the activity is still waiting for its contract (ADR-113).
+        if (turn.personal && turn.state.flow === 'idle' && cs.length) {
+          this.setFlow(turn, 'note_contract', 'ask', { ...ctx });
+          turn.out.push(
+            choose(
+              `Y la actividad «${clip(ctx.noteText, 80)}», ¿de cuál contrato es?`,
+              cs.map((c) => ({ id: `c:${c.id}`, title: c.shortLabel })),
+            ),
+          );
+        }
+        return;
       }
     }
     if (!chosen.length && cs.length) {
@@ -2959,6 +3082,28 @@ ${lines.join('\n')}${due.length ? '' : '\n\nNo tienes nada pendiente. 👍'}`,
     ];
     const body = `📅 ¿A qué informe paso esta actividad?\n«${clip(note.text, 120)}»\n\nTambién puedes escribirme la fecha (por ejemplo *15/09/2026*).`;
     turn.out.push(rows.length <= MAX_BUTTONS ? buttons(body, rows) : choose(body, rows));
+  }
+
+  /** «Eso fue ayer», right after an activity was recorded: its date changes (ADR-113). */
+  private async redateSaid(turn: Turn, said: string): Promise<boolean> {
+    const last = turn.state.context.said as Said | undefined;
+    const ids = (last?.notes ?? []).map((m) => m.undo.slice(4));
+    if (!ids.length || !REDATE.test(normalize(said))) return false;
+    const when = parseActivityWhen(said, this.deps.clock.today());
+    if (when?.kind !== 'day') return false;
+    const lines: string[] = [];
+    for (const id of ids) {
+      const note = await this.deps.store.getNote(id).catch(() => null);
+      if (!note) continue;
+      const c = await this.deps.store.getContract(note.contractId);
+      // Outside the contract there is no report for it.
+      if (compareIso(when.date, c.startDate) < 0 || compareIso(c.endDate, when.date) < 0) continue;
+      await this.deps.store.updateNote({ ...note, date: when.date });
+      lines.push(await this.periodLine(c, when.date));
+    }
+    if (!lines.length) return false;
+    turn.out.push(text(`✅ Listo, le cambié la fecha al ${formatDdMmYyyy(when.date)}.\n${lines.join('\n')}`));
+    return true;
   }
 
   private async moveNote(turn: Turn, noteId: string, periodNumber: number, date?: IsoDate): Promise<void> {

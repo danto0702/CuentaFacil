@@ -381,6 +381,25 @@ export const justThat = (text: string): boolean =>
     normalize(text),
   );
 
+/** «El mercado me costó 215 mil»: another purchase, not the correction of an old one (ADR-113). */
+const BOUGHT = /\b(me )?(costo|costaron|cobraron|salio (en|por)|salieron (en|por)|gaste|pague|compre)\b/;
+const CORRECTS =
+  /\b(no|eran?|corrig\w*|correg\w*|cambi\w*|en realidad|equivoc\w*|mentira|perdon|ayer|antier|anteayer|mejor)\b/;
+export const buysAgain = (text: string): boolean => {
+  const t = normalize(text);
+  return BOUGHT.test(t) && !CORRECTS.test(t);
+};
+/** «Me costó 215»: nothing costs 215 pesos, they are thousands. */
+export function inThousands(amount: number | null, text: string): number | null {
+  if (!amount || amount >= 1000 || !Number.isInteger(amount)) return amount;
+  return new RegExp(`(^|[^\\d.,])${amount}(?![\\d.,]*\\d)(?! *(pesos|mil|k\\b|luca))`, 'i').test(text)
+    ? amount * 1000
+    : amount;
+}
+const ALL = /\b(todos?|todas?|todo lo)\b/;
+const NO_LIMIT =
+  /\b(quit\w*|elimin\w*|borr\w*|sin|cancel\w*|ya no (quiero|necesito))\b.*\b(topes?|limites?|presupuestos?)\b/;
+
 /** The words of the person decide over the AI, which sometimes turns a debt around (ADR-102). */
 export function saidDebt(d: DebtItem, text: string, only: boolean): DebtItem {
   const t = normalize(text);
@@ -497,6 +516,8 @@ export class WalletSkill {
         ),
       ];
     }
+    for (const i of read.items) i.amount = inThousands(i.amount, text);
+    if (read.update) read.update.amount = inThousands(read.update.amount, text);
     const known = loans.map((l) => l.name);
     for (const i of read.items) {
       i.counterparty = oneOf(i.counterparty, text, known);
@@ -511,6 +532,7 @@ export class WalletSkill {
     if (debts.length && !read.items.length) return debts;
     if (read.plan && !debts.length) return [await this.plan(userId, read.plan, categories, accounts, mem)];
     if (read.question && !debts.length) {
+      mem.last = { question: { place: 'wallet', text } };
       // «El reporte de mis gastos en PDF» is a file, also when the AI takes it for a report in the chat.
       const file = /\b(pdf|excel)\b/i.exec(text)?.[1]?.toLowerCase();
       const q = read.question;
@@ -527,7 +549,28 @@ export class WalletSkill {
       const said = [...new Set(target)].flatMap((n) => recent[n - 1] ?? []);
       // Never touch another one: without a clear movement, ask which.
       if (!said.length && (target.length || !current.length)) return [this.which(recent, remove)];
-      for (const x of said.length ? said : current.slice(0, 1))
+      const old =
+        said.length === 1 && !current.includes(said[0]!) && 'id' in said[0]!.ref ? said[0]!.ref : null;
+      if (old && read.update.amount && !remove && buysAgain(text)) {
+        const category = categories.find((c) => c.id === old.categoryId)?.name ?? null;
+        read.items.push({
+          kind: old.kind,
+          amount: read.update.amount,
+          account: read.update.account,
+          toAccount: read.update.toAccount,
+          category: read.update.category ?? category,
+          counterparty: read.update.counterparty,
+          description: read.update.description ?? category ?? old.description,
+          date: read.update.date,
+        });
+        said.length = 0;
+        read.update.target = [];
+      }
+      const txs = said.flatMap(({ ref }) => ('id' in ref ? [ref] : []));
+      // Many at once cannot be taken back with one tap: they say yes first (ADR-113).
+      if (remove && txs.length > 1 && (txs.length > 2 || ALL.test(normalize(text))))
+        return [this.askBulk(txs, mem)];
+      for (const x of said.length ? said : read.items.length ? [] : current.slice(0, 1))
         out.push(...(await this.amend(userId, x.ref, read.update, text, accounts, categories, mem)));
     } else if (read.items.length) mem.drafts = [];
     if (!out.length && !read.items.length)
@@ -580,6 +623,19 @@ export class WalletSkill {
     return `${t.kind} ${t.amount} «${t.description}», category ${categories.find((c) => c.id === t.categoryId)?.name ?? 'none'}, account ${
       mem.unknown.includes(t.id) ? 'NOT SAID YET, Pascal asked' : name(t.accountId)
     }${t.toAccountId ? ` to ${name(t.toAccountId)}` : ''}, ${t.occurredOn}`;
+  }
+
+  private askBulk(txs: WalletTx[], mem: WalletMemory): Outgoing {
+    mem.at = this.deps.clock.now().toISOString();
+    mem.bulk = txs.map((t) => t.id);
+    mem.last = { confirm: 'bulk' };
+    return btns(
+      `🗑️ ¿Borro estos *${txs.length} movimientos*? Todavía no he borrado nada.\n${txs.map((t) => `• ${this.oneLine(t)}`).join('\n')}`,
+      [
+        { id: 'wal:bulk', title: 'Sí, borrarlos' },
+        { id: 'wal:bulkno', title: 'No' },
+      ],
+    );
   }
 
   /** «¿Cuál?», when the message does not say it or names one that is not there. */
@@ -1412,7 +1468,11 @@ export class WalletSkill {
           ? `\n${name} te debe ${formatCOP(debt.owedToMe)}.`
           : debt.iOwe > 0
             ? `\nLe debes ${formatCOP(debt.iOwe)} a ${name}.`
-            : `\n${name} y tú quedaron a paz y salvo. 🙌`
+            : debt.owedToMe < 0
+              ? `\nTe pagó ${formatCOP(-debt.owedToMe)} de más: quedaron a favor de ${name}.`
+              : debt.iOwe < 0
+                ? `\nLe pagaste ${formatCOP(-debt.iOwe)} de más: quedaron a tu favor.`
+                : `\n${name} y tú quedaron a paz y salvo. 🙌`
         : `\n${name} y tú quedaron a paz y salvo. 🙌`;
       const verb =
         tx.kind === 'loan_given' || tx.kind === 'repayment_out'
@@ -1522,6 +1582,15 @@ export class WalletSkill {
     const category =
       categories.find((c) => c.kind === 'expense' && normalize(c.name) === normalize(wanted)) ?? null;
     if (plan.kind === 'budget') {
+      if (!plan.amount && NO_LIMIT.test(normalize(mem.saying ?? ''))) {
+        if (plan.category && !category) return txt(`No tienes un tope en «${plan.category}».`);
+        const where = category ? `en ${category.icon} ${category.name}` : 'para todos tus gastos';
+        return txt(
+          (await store.deleteWalletBudget(userId, category?.id ?? null))
+            ? `👌 Quité el tope ${where}. Ya no te aviso de eso.`
+            : `No tenías un tope ${where}.`,
+        );
+      }
       if (!plan.amount)
         return txt('¿De cuánto es el tope? Dímelo así: «ponme un tope de 400 mil en comida».');
       if (plan.category && !category)
@@ -1536,7 +1605,7 @@ export class WalletSkill {
         `✅ Tope de *${formatCOP(plan.amount)}* al mes ${category ? `en ${category.icon} ${category.name}` : 'para todos tus gastos'}. Llevas ${formatCOP(spent)}. Te aviso cuando vayas en el 80 %.`,
       );
     }
-    if (plan.kind === 'goal') return this.newGoal(userId, plan);
+    if (plan.kind === 'goal') return this.newGoal(userId, plan, mem.saying ?? '');
     if (plan.kind === 'remind') return this.remind(userId, plan);
     if (plan.kind === 'save') return this.save(userId, plan);
     if (!plan.name || !plan.day)
@@ -1658,7 +1727,9 @@ export class WalletSkill {
     if (total <= 0)
       return [
         btns(
-          d.mine ? `🙌 Listo, ya no le debes nada a *${who}*.` : `🙌 Listo, *${who}* ya no te debe nada.`,
+          d.mine
+            ? `🙌 Listo, ya no le debes nada a *${who}*.\n\nNo moví plata de tus cuentas. Si pagaste ahora, toca *Deshacer* y cuéntame cuánto y de dónde salió: «le pagué 100 mil a ${who} desde Nequi».`
+            : `🙌 Listo, *${who}* ya no te debe nada.\n\nNo moví plata de tus cuentas. Si te pagó ahora, toca *Deshacer* y cuéntame cuánto y a dónde entró: «${who} me pagó 100 mil a Nequi».`,
           undo,
         ),
       ];
@@ -1702,6 +1773,7 @@ export class WalletSkill {
   private async newGoal(
     userId: string,
     plan: { name: string; amount: number | null; date: IsoDate | null },
+    saying: string,
   ): Promise<Outgoing> {
     const { store, clock } = this.deps;
     if (!plan.name || !plan.amount)
@@ -1710,7 +1782,23 @@ export class WalletSkill {
       );
     const today = clock.today();
     const date = plan.date && plan.date > today ? plan.date : null;
-    const name = plan.name.slice(0, 60);
+    let name = plan.name.slice(0, 60);
+    // Another goal is never changed because the AI took one name for the other (ADR-113).
+    const words = normalize(saying);
+    if (
+      (await store.listWalletGoals(userId)).some((g) => normalize(g.name) === normalize(name)) &&
+      !words.includes(normalize(name))
+    ) {
+      const own =
+        /.*\bpara (?:comprar(?:me)? |ir a |pagar )?(?:el |la |los |las |un |una |unos |unas |mi |mis )?([a-zñ]+(?: [a-zñ]+)?)$/.exec(
+          words,
+        )?.[1];
+      if (!own)
+        return txt(
+          `Ya tienes la meta *${name}*. Si es otra, dime cómo se llama: «quiero ahorrar 3 millones para la moto».`,
+        );
+      name = own.charAt(0).toUpperCase() + own.slice(1);
+    }
     await store.saveWalletGoal(userId, { name, target: plan.amount, targetDate: date });
     const goal = (await store.listWalletGoals(userId)).find((g) => normalize(g.name) === normalize(name));
     const pace = monthlySaving(plan.amount - (goal?.saved ?? 0), today, date);
@@ -1979,7 +2067,7 @@ export class WalletSkill {
         `🎯 Tus metas:\n\n${goals
           .map((g) => {
             const pace = monthlySaving(g.target - g.saved, clock.today(), g.targetDate);
-            return `*${g.name}*\n${progress(g.saved, g.target)} · ${formatCOP(g.saved)} de ${formatCOP(g.target)}${g.saved >= g.target ? ' 🎉' : pace ? `\n${formatCOP(pace)} al mes hasta el ${longDate(g.targetDate!)}` : ''}`;
+            return `*${g.name}*\n${progress(g.saved, g.target)} · ${formatCOP(g.saved)} de ${formatCOP(g.target)}${g.saved >= g.target ? ' 🎉' : `\nTe faltan ${formatCOP(g.target - g.saved)}`}${g.saved < g.target && pace ? `\n${formatCOP(pace)} al mes hasta el ${longDate(g.targetDate!)}` : ''}`;
           })
           .join('\n\n')}`,
       );
@@ -2253,6 +2341,20 @@ export class WalletSkill {
           amount ? [{ id: `wal:dundo:${id}`, title: 'Deshacer' }] : [],
         ),
       ];
+    }
+    if (action === 'bulk' || action === 'bulkno') {
+      const ids = mem.bulk ?? [];
+      delete mem.bulk;
+      if (action === 'bulkno') return [txt('👌 Listo, no borré nada.')];
+      if (!ids.length) return [txt('Ya no tengo esa lista a la mano. Dime de nuevo qué movimientos borro.')];
+      let gone = 0;
+      for (const id of ids) {
+        const t = await store.getWalletTx(id);
+        if (!t || t.userId !== userId || t.deletedAt) continue;
+        await this.onReply(userId, `wal:undo:${id}`, mem);
+        gone++;
+      }
+      return [txt(`🗑️ Listo, borré ${gone === 1 ? '1 movimiento' : `${gone} movimientos`}.`)];
     }
     if (action === 'mail') return this.mailbox(userId);
     if (action === 'mailnew') return this.mailbox(userId, true);

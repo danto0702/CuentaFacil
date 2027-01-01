@@ -1,5 +1,5 @@
 import { formatCOP } from '@cuentasbot/shared';
-import { answersDaily, DailySkill, onlyDaily } from './daily.js';
+import { answersDaily, DailySkill, followsQuestion, keepsIt, onlyDaily, onlyWhere } from './daily.js';
 import { asksModel, isRecording } from './meetings.js';
 import type { Made, Place } from './move.js';
 import type { Deps, Outgoing, Store, WalletMemory } from './ports.js';
@@ -54,6 +54,17 @@ const EMOJI = /^(\p{Extended_Pictographic}|\p{Emoji_Modifier}|\uFE0F|\u200D|\s)+
 /** A skill that found nothing for it in the message. */
 const nothing = (o: Outgoing): boolean => o.type === 'text' && o.text.startsWith('🤔 No alcancé a entender');
 
+const HAPPY =
+  /^(muy )?(feliz|felices) (ano|navidad|dia|semana|fin de semana|fiestas|noche|tarde|cumpleanos)( (nuevo|pascal|para ti|y prospero ano))*$/;
+const ROBOT =
+  /^(pascal )?(tu )?(eres|es|sos|hablo con|estoy hablando con|me responde) (tu )?(un |una )?(robot|bot|maquina|persona|humano|ia|inteligencia artificial|persona real)( o (un |una )?(robot|bot|maquina|persona|humano|persona real))?$/;
+/** «Hoy hice visitas y mañana a las 8 tengo comité»: what was done, and what is still to come (ADR-113). */
+const DONE_AND_TO_COME =
+  /^(.*\b(?:hoy|ayer|hice|hicimos|fui|realic[eé]|asist[ií]|particip[eé]|apoy[eé]|visit[eé])\b.*?)[,;.]?\s+y\s+((?:(?:para|el|la|este|esta)\s+)?(?:pr[oó]xim[oa]\s+)?(?:mañana|pasado mañana|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)\b.*\b(?:tengo|hay|toca|tenemos|debo|voy)\b.*)$/iu;
+export const doneAndToCome = (text: string): { done: string; next: string } | null => {
+  const m = DONE_AND_TO_COME.exec(text.trim());
+  return m ? { done: m[1]!.trim(), next: m[2]!.trim() } : null;
+};
 const STILL_TO_COME =
   /^(?!.*\b(ayer|hoy hice|hice|fui|realice|asisti)\b).*(?<!\b(la|de|por|cada) )\b(manana|proxim[oa]|que viene)\b/;
 
@@ -95,6 +106,8 @@ export interface HeyResult {
   ask?: string;
   /** «Es de mi informe»: a photo Wallet took as a receipt goes on to CuentaFacil. */
   photo?: { data: Buffer; mime: string };
+  /** Daily took one part of the message; this is what is left for CuentaFacil (ADR-113). */
+  rest?: string;
   /** «Es una nota de voz»: a long audio that is not a meeting goes on as a voice note (ADR-099). */
   audio?: { data: Buffer; mime: string };
 }
@@ -341,7 +354,29 @@ export class HeyPascal {
     if (reply) return this.onReply(input.userId, reply);
     if (!input.idle) return NOT_MINE;
     const t = input.text ? normalize(input.text).trim() : '';
+    if (!t && /^[¿?¡!.\s]+$/.test(input.text ?? '') && /\?/.test(input.text ?? ''))
+      return {
+        handled: true,
+        out: [
+          heyButtons('🙂 ¿En qué te ayudo? Escríbeme lo que necesitas o mira las opciones.', [
+            { id: 'hey:menu', title: 'Ver opciones' },
+          ]),
+        ],
+      };
     if (!t) return NOT_MINE;
+    if (ROBOT.test(t))
+      return {
+        handled: true,
+        out: [
+          heyText(
+            '🤖 Soy Pascal, un asistente automático de PascalIA; no soy una persona. Si prefieres hablar con alguien del equipo, escribe *soporte*.',
+          ),
+        ],
+      };
+    if (HAPPY.test(t))
+      return { handled: true, out: [heyText('🎉 ¡Igualmente! Aquí estoy para lo que necesites.')] };
+    const follow = await this.afterLast(input, t);
+    if (follow) return { handled: true, out: follow };
     if (HELLO.test(t)) return { handled: true, out: [this.menu()] };
     if (SUBSCRIPTION.test(t)) return this.status(input.userId);
     if (TRIAL.test(t)) return this.startTrial(input.userId);
@@ -447,6 +482,13 @@ export class HeyPascal {
       skills = ['wallet', 'daily'];
       sure = false;
     }
+    const parts = hasContracts && skills.includes('cuentafacil') ? doneAndToCome(input.text ?? '') : null;
+    if (parts && (await this.hasAccess(input.userId)))
+      return {
+        handled: false,
+        out: await this.daily.handle(input.userId, parts.next, input.memory),
+        rest: parts.done,
+      };
     // Work still to come is the agenda's, however sure the AI is (ADR-109).
     if (skills.includes('daily') && skills.includes('cuentafacil') && STILL_TO_COME.test(t)) {
       skills = ['daily'];
@@ -476,6 +518,43 @@ export class HeyPascal {
       return { handled: true, out: out.length ? out : all.slice(0, 1) };
     }
     return this.skill(input.userId, other as 'wallet' | 'daily' | 'documents');
+  }
+
+  /** What only makes sense with the message just before it (ADR-113); null when it stands alone. */
+  private async afterLast(input: HeyInput, t: string): Promise<Outgoing[] | null> {
+    const { memory, userId } = input;
+    const text = input.text ?? '';
+    const last = memory.last;
+    delete memory.last;
+    if (!last || !(await this.hasAccess(userId))) return null;
+    const plain = t.replace(/\s+/g, ' ');
+    if (last.confirm) {
+      const yes =
+        /^(si|sip|dale|claro|ok|okay|listo|de una|hazlo|confirmo)?( ?(borr|quit|elimin)a?l[oa]s)?( todos| todas)?( por favor)?$/;
+      const no =
+        /^(no|nop|mejor no|dejal[oa]s|no gracias|cancela|cancelar|no (los|las) (borres|quites|elimines))$/;
+      const [go, stop] = last.confirm === 'bulk' ? ['wal:bulk', 'wal:bulkno'] : ['dai:clear', 'dai:keep'];
+      const reply = yes.test(plain) ? go : no.test(plain) ? stop : null;
+      const skill = last.confirm === 'bulk' ? this.wallet : this.daily;
+      if (reply) return skill.onReply(userId, reply, memory);
+    }
+    if (last.removed?.length && keepsIt(text))
+      return this.daily.onReply(userId, `dai:open:${last.removed.join(',')}`, memory);
+    if (input.command) return null;
+    if (
+      last.untitled &&
+      !/[¿?]/.test(text) &&
+      !/^(no|nada|olvidalo|ya no|gaste|pague|compre|hoy|ayer)\b/.test(plain)
+    )
+      return this.daily.handle(userId, `${last.untitled} ${text}`, memory);
+    if (last.agenda && onlyWhere(text)) return this.daily.handle(userId, text, memory, true);
+    if (last.question && followsQuestion(text)) {
+      const asked = `${text} (antes preguntó: «${clip(last.question.text, 200)}»)`;
+      return last.question.place === 'wallet'
+        ? this.wallet.handle(userId, asked, input.fromVoice === true, memory)
+        : this.daily.handle(userId, asked, memory);
+    }
+    return null;
   }
 
   /**

@@ -199,6 +199,20 @@ export interface WalletMemory {
   debt?: DebtItem;
   /** Agenda items just mentioned, newest first; `asked`: Pascal asked when the first one is (ADR-092). */
   daily?: { ids: string[]; asked: boolean };
+  /** What the last message left, only for the next one (ADR-113): a question asked, things just removed
+   * from the agenda, or a reminder that still has no title («recuérdame mañana»). */
+  last?: {
+    question?: { place: 'wallet' | 'daily'; text: string };
+    removed?: string[];
+    untitled?: string;
+    agenda?: boolean;
+    /** «¿Borro todo esto?» was the last thing said: a plain «sí» answers it. */
+    confirm?: 'bulk' | 'clear';
+  };
+  /** Movements waiting for «sí, borrarlos». */
+  bulk?: string[];
+  /** Agenda items waiting for «sí, quitarlas». */
+  clear?: string[];
   /** A document to read (ADR-095): what they asked before sending it, or what it asked for. */
   doc?: { ask?: string; at: string; items?: AgendaItem[] };
   /** They are about to send a recording, or (`fix`) the correction of its minutes (ADR-099). */
@@ -546,6 +560,8 @@ export interface Store {
   listWalletBudgets(userId: string): Promise<WalletBudget[]>;
   /** Sets the limit of a category (null: all expenses), replacing the one it had. */
   saveWalletBudget(userId: string, categoryId: string | null, amount: number): Promise<void>;
+  /** False when there was none. */
+  deleteWalletBudget(userId: string, categoryId: string | null): Promise<boolean>;
   /** Active recurring payments, the next to pay first. */
   walletUpcoming(userId: string): Promise<WalletRecurring[]>;
   /** Creates it, or updates the active one with the same name. */

@@ -31,7 +31,15 @@ export type Command =
   | 'people'
   | 'add_person'
   | 'revoke'
-  | 'cancel';
+  | 'cancel'
+  | 'supervisor'
+  | 'obligations'
+  | 'fees'
+  | 'contract_dates'
+  | 'social_security'
+  | 'new_phone'
+  | 'close_account'
+  | 'invoice';
 
 const COMMANDS: [Command, string[]][] = [
   ['menu', ['menu', 'inicio', 'opciones', 'hola', 'buenas', 'buenos dias', 'buenas tardes', 'buenas noches']],
@@ -243,6 +251,44 @@ const RESET =
 const CONTINUE =
   '(iniciemos|iniciar|inicia|empecemos|empezar|empieza|comencemos|comenzar|realizar|realicemos|hagamos|sigamos|seguimos|seguir|sigue|continuemos|continuar|continua|trabajemos|trabajar|trabajando|volvamos|vamos|ver|veamos|muestrame|abre|abrir|retomemos|retomar)';
 const PATTERNS: [Command, RegExp][] = [
+  // Questions about the contract itself, answered with what is recorded (ADR-113).
+  ['supervisor', /^((me )?(recuerdas|dices|dime) )?(quien|como se llama)\b.*\bsupervisora?\b/],
+  [
+    'obligations',
+    /^((cuales|dime|muestrame|ver|recuerdame)( son)? )?(todas )?(mis|las) obligaciones( (del|de mi|de ese) contrato| contractuales)?$/,
+  ],
+  [
+    'fees',
+    /^cuanto (me pagan|gano|me gano|recibo)\b.*\bcontrato\b|^(cual es )?(el )?valor (del|de mi|de mis) contratos?$/,
+  ],
+  [
+    'contract_dates',
+    /^(cuando|hasta cuando|en que fecha|hasta que fecha)\b.*\b(termina|vence|acaba|empieza|inicia|va|finaliza)\b.*\bcontratos?\b/,
+  ],
+  [
+    'social_security',
+    /^cuanto\b.*\b(pagar|pago|aportar|aporto|toca|cotizar|cotizo)\b.*\b(seguridad social|planilla|pila|salud y pension)\b/,
+  ],
+  [
+    'new_phone',
+    /^(ya )?(cambie|voy a cambiar|quiero cambiar|tengo|cambio) (de |mi |otro |nuevo )+(numero|celular|telefono|whatsapp)( de (celular|telefono|whatsapp|contacto)| nuevo)?$/,
+  ],
+  [
+    'close_account',
+    /^(quiero|quisiera|necesito|como|deseo|puedo)\b.{0,12}\b(cancelar|cancelo|cerrar|cierro|darme de baja)( (mi|la|de) (cuenta|suscripcion|servicio|plan))?$/,
+  ],
+  [
+    'invoice',
+    /^(quiero|necesito|dame|enviame|mandame|me (das|envian|mandan|pueden enviar))\b.*\bfactura (del servicio|de cuenta ?facil|de (hey )?pascal|de lo que (les )?pague|de (la|mi) suscripcion)$/,
+  ],
+  [
+    'payments',
+    /^(como|donde|por donde) (les )?(pago|puedo pagar|se paga|hago el pago)\b.*\b(el servicio|cuenta ?facil)$/,
+  ],
+  [
+    'help',
+    /^(no (te )?entiendo nada|no se (como|que) (usar(te|lo)?|hacer|funciona)( esto)?|estoy perdid[oa])$/,
+  ],
   [
     'reset',
     /^(borra|borremos|elimina) todo y (empecemos|empezar|empieza|volvamos a empezar)( (de nuevo|de cero|otra vez))?( (el|la|con el|con la) (informe|cuenta))?$/,

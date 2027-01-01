@@ -150,10 +150,24 @@ const NO_SUMMARY =
   /^(por favor )?(ya )?(no (me |quiero )|deja de |quita(me)? |desactiva |para de |apaga ).*\bresumen (de la manana|del dia|diario|de daily|de cada manana)$/;
 const SUMMARY =
   /^(activa|vuelve a (enviar|mandar)(me)?|enciende) .*\bresumen (de la manana|del dia|diario|de daily|de cada manana)$/;
+/** «¿Y en qué?», «¿y el jueves?»: only makes sense with the question before it. */
+const FOLLOWS =
+  /^y (en que|el|la|los|las|de|del|esta|este|hoy|ayer|manana|pasado|cuanto|cuando|que|quien|con|por|para)\b/;
+export const followsQuestion = (text: string): boolean => {
+  const t = plain(text);
+  return (
+    FOLLOWS.test(t) &&
+    t.split(' ').length <= 6 &&
+    !/\d{3}|\b(mil|millon|millones|gaste|pague|compre)\b/.test(t)
+  );
+};
+/** «Mañana toca sacar los antecedentes»: still to be done, also when it is for the contract (ADR-113). */
+const TO_DO =
+  /^(manana|pasado manana|(el|este|el proximo) (lunes|martes|miercoles|jueves|viernes|sabado|domingo)) (me |nos )?(toca|hay que|tengo que|tenemos que)\b(?!.*\b(hoy|ayer|gaste|pague|compre|hice)\b)/;
 /** Whole messages only Daily uses: no need to ask the AI. */
 export const onlyDaily = (text: string): boolean => {
   const t = plain(text);
-  return [AGENDA, HAVE, TASKS, DAILY, HELP, NO_SUMMARY, SUMMARY].some((r) => r.test(t));
+  return [AGENDA, HAVE, TASKS, DAILY, HELP, NO_SUMMARY, SUMMARY, TO_DO].some((r) => r.test(t));
 };
 const plain = (t: string) =>
   normalize(t)
@@ -163,6 +177,32 @@ const plain = (t: string) =>
 /** A bare answer to «¿a qué hora?» or «¿para qué día?». */
 const WHEN =
   /^((a|para|el|la|las|los|es|seria|mejor|de|en|por|y|todo|que|dia|proximo|media|cuarto|tarde|noche|punto|[ap] ?m|\d{1,2}(:?\d{2})?|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|hoy|manana|pasado|lunes|martes|miercoles|jueves|viernes|sabado|domingo|mediodia|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)( |$))+$/;
+/** «El jueves a las 4»: only when, nothing else. */
+export const onlyWhen = (text: string): boolean => WHEN.test(plain(text));
+/** «No, déjala», after taking something off the agenda. */
+const KEEP_IT =
+  /^(no |ay no |espera |mentira |perdon )*(dej(a|e)l[oa]s?( ahi| asi| quiet[oa])?|no (l[oa]s? )?(borres|quites|canceles|elimines)( nada)?|deshaz(lo)?|deshacer|me equivoque|devuelvel[oa]s?|siempre si( va| voy)?)$/;
+export const keepsIt = (text: string): boolean => KEEP_IT.test(plain(text));
+/** «Es en la alcaldía», right after an appointment. */
+const WHERE =
+  /^(y )?(es |sera |va a ser |queda )?(en|donde) (el |la |los |las |mi |su )?\p{L}[\p{L}\d ]{2,40}$/u;
+export const onlyWhere = (text: string): boolean => {
+  const t = plain(text);
+  return WHERE.test(t) && t.split(' ').length <= 7 && !/\b(pague|gaste|hice|estuve|fui)\b/.test(t);
+};
+/** «Recuérdame mañana»: when, but not what. */
+const UNTITLED = /^(por favor )?(recuerdame|acuerdame|avisame|agendame|recordarme) (.+)$/;
+const untitled = (text: string): string | null => {
+  const when = UNTITLED.exec(plain(text))?.[3];
+  if (!when || !WHEN.test(when)) return null;
+  // As they wrote it, with its accents.
+  return text
+    .trim()
+    .split(/\s+/)
+    .slice(-when.split(' ').length)
+    .join(' ')
+    .replace(/[.!]+$/, '');
+};
 export const answersDaily = (mem: WalletMemory, text: string): boolean =>
   !!mem.daily?.asked && WHEN.test(plain(text));
 
@@ -383,6 +423,7 @@ export class DailySkill {
 
   private remember(mem: WalletMemory, ids: string[], asked = false): void {
     mem.at = this.deps.clock.now().toISOString();
+    mem.last = { ...mem.last, agenda: true };
     mem.daily = { ids: [...new Set([...ids, ...(mem.daily?.ids ?? [])])].slice(0, 8), asked };
   }
 
@@ -396,8 +437,15 @@ export class DailySkill {
     if (SUMMARY.test(t)) return this.onReply(userId, 'dai:sumon', mem);
     if (TASKS.test(t) || t === 'que tengo pendiente') return this.tasks(userId, null);
     if (AGENDA.test(t) || HAVE.test(t)) {
-      if (/manana/.test(t)) return this.agenda(userId, addDays(today, 1), addDays(today, 1));
-      return this.agenda(userId, today, /hoy/.test(t) ? today : addDays(today, 6));
+      mem.last = { question: { place: 'daily', text } };
+      if (/manana/.test(t)) return this.agenda(userId, addDays(today, 1), addDays(today, 1), mem);
+      return this.agenda(userId, today, /hoy/.test(t) ? today : addDays(today, 6), mem);
+    }
+    const when = untitled(text);
+    if (when) {
+      mem.at = clock.now().toISOString();
+      mem.last = { untitled: text };
+      return [txt(`⏰ Claro. ¿Qué te recuerdo ${when}?`)];
     }
     if (!asked) mem.saying = text;
     const known = await this.known(userId, mem);
@@ -425,14 +473,17 @@ export class DailySkill {
           mem,
         )),
       );
-    if (x.question)
+    if (x.question) {
+      mem.last = { ...mem.last, question: { place: 'daily', text } };
       out.push(
         ...(await this.answer(
           userId,
           x.question,
           known.map((k) => k.item),
+          mem,
         )),
       );
+    }
     if (x.later === 'minutes') out.push(...this.meetings.how(mem));
     if (x.later === 'delegate')
       out.push(
@@ -584,6 +635,21 @@ export class DailySkill {
       targets.map((t) => t.id),
     );
     if (u.action === 'done' || u.action === 'remove') {
+      // Many at once: they say yes first (ADR-113).
+      if (u.action === 'remove' && targets.length > 2) {
+        mem.at = this.deps.clock.now().toISOString();
+        mem.clear = targets.map((t) => t.id);
+        mem.last = { confirm: 'clear' };
+        return [
+          btns(
+            `🗑️ ¿Quito estas *${targets.length} cosas*? Todavía no he quitado nada.\n${cut(targets.map((t) => `• ${t.title}`))}`,
+            [
+              { id: 'dai:clear', title: 'Sí, quitarlas' },
+              { id: 'dai:keep', title: 'No' },
+            ],
+          ),
+        ];
+      }
       const lines: string[] = [];
       for (const t of targets) {
         // Of something repeated, «ya lo hice» is one day; «ya no» is everything, unless they say only that day.
@@ -591,6 +657,7 @@ export class DailySkill {
         await this.close(t, u.action === 'done' ? 'done' : 'cancelled', day);
         lines.push(`${t.title}${day ? ` (${dayText(day, today)})` : ''}`);
       }
+      mem.last = { ...mem.last, removed: targets.map((t) => t.id) };
       const head = u.action === 'done' ? '✅ ¡Listo!' : '🗑️ Quité';
       const text =
         lines.length === 1 ? `${head} *${lines[0]}*` : `${head}\n${lines.map((l) => `• ${l}`).join('\n')}`;
@@ -665,12 +732,14 @@ export class DailySkill {
     userId: string,
     q: NonNullable<AgendaExtraction['question']>,
     known: DailyItem[],
+    mem: WalletMemory,
   ): Promise<Outgoing[]> {
     const today = this.deps.clock.today();
     if (q.kind === 'tasks') return this.tasks(userId, q.list);
     if (q.kind === 'find') {
       const found = q.target.flatMap((n) => known[n - 1] ?? []);
       if (!found.length) return [txt('🔎 No tengo nada anotado sobre eso.')];
+      if (found.length === 1) this.remember(mem, [found[0]!.id]);
       return [
         txt(
           `🔎 Esto encontré:\n${cut(
@@ -685,11 +754,15 @@ export class DailySkill {
     }
     const from = q.from ?? today;
     const to = q.to && q.to >= from ? q.to : from;
-    return this.agenda(userId, from, to > addDays(from, 61) ? addDays(from, 61) : to);
+    return this.agenda(userId, from, to > addDays(from, 61) ? addDays(from, 61) : to, mem);
   }
 
-  private async agenda(userId: string, from: IsoDate, to: IsoDate): Promise<Outgoing[]> {
+  private async agenda(userId: string, from: IsoDate, to: IsoDate, mem: WalletMemory): Promise<Outgoing[]> {
     const items = await this.open(userId);
+    // «¿Qué tengo mañana?» → «pásala para el viernes»: the only one there is.
+    const shown = new Set<string>();
+    for (let d = from; d <= to; d = addDays(d, 1)) for (const i of items) if (on(i, d)) shown.add(i.id);
+    if (shown.size === 1) this.remember(mem, [...shown]);
     const today = this.deps.clock.today();
     const days: string[] = [];
     for (let d = from; d <= to && days.length < 14; d = addDays(d, 1)) {
@@ -782,6 +855,18 @@ export class DailySkill {
               { id: 'dai:sumon', title: 'Volver a enviarlo' },
             ]),
       ];
+    }
+    if (action === 'clear' || action === 'keep') {
+      const ids = mem.clear ?? [];
+      delete mem.clear;
+      if (action === 'keep') return [txt('👌 Listo, no quité nada.')];
+      const items = (await Promise.all(ids.map((id) => store.getDailyItem(userId, id)))).filter(
+        (i): i is DailyItem => i?.status === 'open',
+      );
+      if (!items.length) return [txt('Ya no tengo esa lista a la mano. Dime de nuevo qué quito.')];
+      for (const x of items) await this.close(x, 'cancelled', null);
+      mem.last = { removed: items.map((x) => x.id) };
+      return [txt(`🗑️ Listo, quité ${items.length === 1 ? '1 cosa' : `${items.length} cosas`}.`)];
     }
     if (action === 'doc') return this.saveFromDocument(userId, mem);
     if (action?.startsWith('m')) return this.meetings.onReply(userId, action, ref, mem);
