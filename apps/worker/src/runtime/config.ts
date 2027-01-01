@@ -39,7 +39,7 @@ const schema = z.object({
   EVAL_ONLY: z
     .string()
     .transform((v) => v.split(',').map((x) => x.trim()))
-    .pipe(z.array(z.enum(['wallet', 'daily', 'cuentafacil', 'voz', 'fotos', 'documentos'])))
+    .pipe(z.array(z.enum(['wallet', 'daily', 'cuentafacil', 'nuevos', 'voz', 'fotos', 'documentos'])))
     .optional(),
   EVAL_MAX_USD: z.coerce.number().positive().max(5).default(1),
   WORKER_POLL_MS: z.coerce.number().int().positive().default(1000),

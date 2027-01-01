@@ -2,14 +2,15 @@ import type { AI, STT } from '@cuentasbot/conversation';
 import { CUENTAFACIL } from './cuentafacil-cases.js';
 import { DAILY } from './daily-cases.js';
 import { DOCUMENTS, PHOTOS, VOICE } from './media-cases.js';
+import { MORE } from './more-cases.js';
 import { type Case, type Result, runCase, type Service, type Tools } from './run-case.js';
 import { WALLET } from './wallet-cases.js';
 
 export const CASES: Record<Service, Case[]> = { wallet: WALLET, daily: DAILY, cuentafacil: CUENTAFACIL };
 /** Voice notes, photos and files (ADR-110): apart, because they cost more than all the texts together. */
 export const MEDIA = { voz: VOICE, fotos: PHOTOS, documentos: DOCUMENTS };
-export const SETS: Record<string, Case[]> = { ...CASES, ...MEDIA };
-export type SetName = Service | keyof typeof MEDIA;
+export const SETS: Record<string, Case[]> = { ...CASES, nuevos: MORE, ...MEDIA };
+export type SetName = Service | 'nuevos' | keyof typeof MEDIA;
 /** Groq's free plan takes 20 notes a minute, also counting the customers' ones. */
 const BETWEEN_NOTES_MS = 6_000;
 
