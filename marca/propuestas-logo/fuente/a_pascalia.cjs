@@ -1,0 +1,5 @@
+// Board plus transparent PNGs of A-pascalia
+const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), D = path.join(__dirname, '..'), O = path.join(D, 'A-pascalia');
+(async () => { const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 2 }); await p.goto('file://' + path.join(__dirname, 'A-pascalia.html')); await p.evaluate(() => document.fonts.ready); await p.screenshot({ path: path.join(D, 'A-pascalia.png'), fullPage: true });
+  const q = await b.newPage(); for (const f of fs.readdirSync(O).filter(f => f.endsWith('.svg'))) { const t = fs.readFileSync(path.join(O, f), 'utf8'), [, , w, h] = t.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number), W = f.startsWith('logo-h') ? 2400 : 1600, H = Math.round(W * h / w); await q.setViewportSize({ width: W, height: H }); await q.setContent(`<style>*{margin:0}svg{display:block;width:${W}px;height:${H}px}</style>${t}`); await q.screenshot({ path: path.join(O, f.replace('.svg', '.png')), omitBackground: true }); }
+  await b.close(); })();
