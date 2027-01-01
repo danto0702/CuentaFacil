@@ -1,8 +1,8 @@
-// Prints manual.html to PDF and checks that nothing overflows. node pdf.cjs [folder for page previews]
+// Prints manual-ligero.html to PDF and checks that nothing overflows. node pdf.cjs [folder for page previews]
 const { chromium } = require('playwright'), path = require('path');
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1400, height: 992 } });
-  await p.goto('file://' + path.join(__dirname, 'manual.html')); await p.evaluate(() => document.fonts.ready);
+  await p.goto('file://' + path.join(__dirname, 'manual-ligero.html')); await p.evaluate(() => document.fonts.ready);
   // Grow short pages (up to 16 %) so the content fills the sheet; the minimum-size page keeps its real scale
   await p.evaluate(() => document.querySelectorAll('.pg').forEach(s => { const d = s.querySelector('.body'), f = s.querySelector('.foot'); if (!d || !f || /Tamaño mínimo|Espacio libre alrededor/.test(s.textContent)) return;
     const ok = () => { const r = s.getBoundingClientRect(), q = d.getBoundingClientRect(); return q.bottom < f.getBoundingClientRect().top - 26 && [...d.querySelectorAll('*')].every(e => e.closest('.box,.bc,.sheet,svg') || e.getBoundingClientRect().right <= r.right - 80); };

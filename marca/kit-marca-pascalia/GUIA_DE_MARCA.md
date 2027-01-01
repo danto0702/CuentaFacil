@@ -296,10 +296,14 @@ Las soluciones conservan su propia identidad y PascaliA las **enmarca**, no las 
 
 | Sub-marca | Identidad | Cómo se firma |
 |---|---|---|
-| **CuentaFácil** | Logo del calendario con check sobre amarillo (`sub-marcas/cuentafacil/`). Asistente: Pascal. | "CuentaFácil de PascaliA" |
-| **NANA DNT** | Azul `#0C2858` y dorado `#E1A823`, logo propio (`sub-marcas/nana-dnt/`). | "NANA DNT · una solución de PascaliA" |
+| **CuentaFácil** | Pascal con el globo de CuentaFácil (`sub-marcas/cuentafacil/cuentafacil-perfil.png`). | "CuentaFácil de PascaliA" |
+| **NANA DNT** | Ícono amarillo con el niño y el corazón (`sub-marcas/nana-dnt/nana-dnt-icono.png`). | "NANA DNT de PascaliA" |
 | **Misión Médica** | Logo oficial del módulo (`sub-marcas/mision-medica/`), sin alterar. | "Desarrollado por PascaliA" |
-| **Kuadra** | Círculo de cuotas (seis amarillas y dos grises) con la palabra encima, logo propio (`sub-marcas/kuadra/`). Colores y letras de PascaliA. | "Kuadra de PascaliA" |
+| **Kuadra** | Palabra redonda con una curva debajo (`sub-marcas/kuadra/kuadra-palabra*.svg`). Principal: blanco y negro sobre amarillo, en grande. | "Kuadra de PascaliA" |
+| **PascalDent** | Palabra con curva, amarillo `#FFC107` y azul `#00285A` (`sub-marcas/pascaldent/`). | "PascalDent de PascaliA" |
+| **HeyPascal** | Pascal con el globo de HeyPascal (`sub-marcas/heypascal/`). | "HeyPascal de PascaliA" |
+| **Pascal Sign** | Ícono con la pluma y la S (`sub-marcas/pascal-sign/`). | "Pascal Sign de PascaliA" |
+| **Flota Vehicular** | Ícono con el bus, la ubicación y la vía (`sub-marcas/flota/`). | "Flota Vehicular de PascaliA" |
 | **MesaViva** | Usa el sistema PascaliA completo (es la referencia). | "MesaViva de PascaliA" |
 
 En una página de sub-marca: el logo de la sub-marca va en el nav con `.logo-by` ("de **PascaliA**"); botones, tipografía, movimiento y pie siguen este sistema.

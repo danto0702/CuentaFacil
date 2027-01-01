@@ -6,7 +6,7 @@
 | `portadas/` | Portadas de Facebook, LinkedIn, X, YouTube, WhatsApp Business y Google; modelos de miniatura y de portada de video; seis historias destacadas. |
 | `banners/` | Banner web, tres anuncios de tamaño estándar y uno cuadrado. |
 | `impresos/` | Pasacalle, valla, cuatro pendones, roll-up, fondo de prensa y aviso. Cada uno en PDF (escala 1:10, sin pérdida al ampliar) y en PNG para ver. |
-| `pantallas/` | Salvapantallas en video (1 minuto, sin cortes al repetirse) y en imagen, fondos de escritorio, de celular y de videollamada. |
+| `pantallas/` | Salvapantallas en video (1 minuto, sin cortes al repetirse) y en imagen, fondos de escritorio, de celular y de videollamada. En `pantallas/productos/` hay un fondo de escritorio y uno de celular por producto. |
 | `mockups/` | Las piezas puestas en la vida real. Son imágenes hechas en 3D, no fotos: no las presentes como un local, un evento o una campaña que existió. |
 
 ## Antes de imprimir

@@ -28,7 +28,7 @@ Todo lo necesario para que cualquier página, panel o herramienta de PascaliA te
 | `graficos/` | Pascal (hoja de personaje, guiño, cuerpo entero, rostro, avatar) y QR de CuentaFácil. |
 | `piezas/` | Listas para usar: fotos de perfil, portadas, banners, pasacalle, pendones, valla, aviso, fondos, salvapantallas y mockups. Ver `piezas/LEEME.md`. |
 | `plantillas/` | `plantilla-pagina.html` (página base completa) y `tarjeta-social.html` (imagen para compartir). |
-| `sub-marcas/` | Logos de CuentaFácil, NANA DNT, Misión Médica y Kuadra. |
+| `sub-marcas/` | Logos de CuentaFácil, HeyPascal, Pascal Sign, Flota, NANA DNT, Kuadra, PascalDent y Misión Médica, y el perfil de Pascal. Los archivos `logo.*`, `kuadra-icono` y `kuadra-logo*` son los anteriores. |
 | `docs/DESIGN-sitio-referencia.md` | Registro técnico del sistema del sitio pascalia.lat (en inglés). |
 
 ## Usar en un proyecto con Tailwind

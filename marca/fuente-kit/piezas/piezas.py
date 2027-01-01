@@ -69,6 +69,29 @@ piece('pantallas/fondo-escritorio-claro-2560x1440', 2560, 1440, C, fl(2080, 900,
 piece('pantallas/fondo-escritorio-oscuro-2560x1440', 2560, 1440, G, fl(2080, 900, 1700, .2, True) + logo(150, 1230, 330, True))
 piece('pantallas/fondo-celular-claro-1290x2796', 1290, 2796, C, fl(1010, 1880, 1750, .85) + logo(645, 2440, 420, ax='center').replace('left:645px', 'left:330px'))
 piece('pantallas/fondo-celular-oscuro-1290x2796', 1290, 2796, G, fl(645, 1640, 900, 1, True))
+# Product wallpapers, desktop (2560x1440) and phone (1290x2796). Phone art stays below the clock.
+SM = f'{U}/sub-marcas'; NV = '#00285A'
+def im2(f, cx, cy, w, st=''): return f'<img src="{SM}/{f}" style="position:absolute;width:{w}px;left:{cx}px;top:{cy}px;transform:translate(-50%,-50%);{st}">'
+RING = dict(pascal=(.4976, .4956, .472, .479), heypascal=(.4935, .4928, .4708, .4742), cuentafacil=(.4944, .4928, .4709, .4741))  # white ring: center and radii, as a share of the image
+def circ(n, cx, cy, d):
+    x, y, rx, ry = RING[n]; s = d / 2 / ry; w = 2 * rx * s
+    return f'<div style="position:absolute;left:{cx-w/2}px;top:{cy-d/2}px;width:{w}px;height:{d}px;border-radius:50%;overflow:hidden"><img src="{SM}/{n}/{n}-perfil.png" style="position:absolute;width:{s}px;left:{w/2-x*s}px;top:{d/2-y*s}px"></div>'
+def wflor(cx, cy, d, op): return fl(cx, cy, d, op).replace('style="', 'style="filter:brightness(0) invert(1);')
+def foot(x, y, w, dark=False): return logo(x, y, w, dark, ax='center')
+def wall(n, bg, desk, phone): piece(f'pantallas/productos/escritorio-{n}-2560x1440', 2560, 1440, bg, desk); piece(f'pantallas/productos/celular-{n}-1290x2796', 1290, 2796, bg, phone)
+wall('flor', '#FFC400', wflor(330, 900, 1500, .24), wflor(200, 1900, 1900, .24))
+for n in RING:
+    wall(n, '#FFC400' if n != 'heypascal' else '#FFB900', wflor(380, 980, 1500, .2) + circ(n, 1750, 720, 1120), wflor(1050, 2450, 1500, .2) + circ(n, 645, 1610, 1110))
+for n in ('flota', 'pascal-sign', 'nana-dnt'):
+    sh = 'filter:drop-shadow(0 30px 50px rgba(0,0,0,.45))'; f = f'{n}/{n}-icono.png'; by = n == 'nana-dnt'
+    wall(n, G, fl(2080, 980, 1900, .16, True) + im2(f, 1780, 720, 820, sh) + (foot(1780, 1225, 300, True) if by else ''), fl(1000, 2250, 1900, .16, True) + im2(f, 645, 1560, 860, sh) + (foot(645, 2130, 360, True) if by else ''))
+ARC = lambda c, st: f'<svg viewBox="0 0 1000 120" style="position:absolute;{st}"><path fill="{c}" d="M0 120C330 -30 760 -12 1000 76C760 32 330 20 0 120Z"/></svg>'
+for n, bg, f, a, dk in (('kuadra', Y, 'kuadra/kuadra-palabra-sobre-amarillo.svg', 'rgba(0,0,0,.07)', 0), ('kuadra-oscuro', G, 'kuadra/kuadra-palabra-blanco.svg', 'rgba(255,193,7,.12)', 1), ('pascaldent', Y, 'pascaldent/pascaldent-logo-sobre-amarillo-firma.svg', 'rgba(0,40,90,.09)', 2), ('pascaldent-azul', NV, 'pascaldent/pascaldent-logo-blanco-firma.svg', 'rgba(255,255,255,.07)', 2)):
+    wall(n, bg, ARC(a, 'width:3300px;left:-420px;top:930px') + im2(f, 1280, 660, 1080) + ('' if dk == 2 else foot(1280, 1270, 250, dk == 1) if dk else ''), ARC(a, 'width:3000px;left:-900px;top:2120px') + im2(f, 645, 1500, 900) + (foot(645, 2480, 320, True) if dk == 1 else ''))
+tile = lambda f, x, y, d, sv=None: f'<div style="position:absolute;left:{x}px;top:{y}px;width:{d}px;height:{d}px;border-radius:{d*.135}px;overflow:hidden;background:{sv or "none"};display:grid;place-items:center"><img src="{SM}/{f}" style="width:{"80%" if sv else "100%"}"></div>'
+FAM = [('cuentafacil/cuentafacil-perfil.png', None), ('pascal-sign/pascal-sign-icono.png', None), ('flota/flota-icono.png', None), ('nana-dnt/nana-dnt-icono.png', None), ('heypascal/heypascal-perfil.png', None), ('kuadra/kuadra-palabra-sobre-amarillo.svg', Y), ('pascaldent/pascaldent-logo-blanco-firma.svg', NV)]
+wall('familia', G, fl(300, 1180, 1500, .14, True) + ''.join(tile(f, 1060 + (i % 4) * 350 + (175 if i > 3 else 0), 390 + (i // 4) * 350, 310, b) for i, (f, b) in enumerate(FAM)) + logo(150, 1230, 330, True),
+     fl(300, 2450, 1500, .14, True) + ''.join(tile(f, 455 if i == 6 else 230 + (i % 2) * 450, 860 + (i // 2) * 420, 380, b) for i, (f, b) in enumerate(FAM)))
 piece('pantallas/fondo-videollamada-1920x1080', 1920, 1080, '#FBF6E8', f'<div style="position:absolute;left:0;right:0;bottom:0;height:250px;background:#F1E7C8"></div>' + fl(1690, 780, 780, .5) + logo(90, 80, 330))
 piece('pantallas/salvapantallas-1920x1080', 1920, 1080, G, f'<div id="rot" style="position:absolute;left:660px;top:150px;width:600px;height:600px"><img src="{U}/logos/flor-sobre-oscuro.svg" style="width:600px"></div>' + img('wordmark-blanco', 'width:420px;left:750px;top:850px'))
 
