@@ -11,6 +11,7 @@ describe('what the voice, photo and document tests found (ADR-111)', () => {
 
   it.each([
     'Revisé la cadena de frío del puesto de salud',
+    'Revise la cadena de frio del puesto de salud',
     'Leí el plan de trabajo con el equipo',
     'revisando las fichas con enfermería',
     'revision de la nevera de vacunas',
@@ -29,6 +30,8 @@ describe('what the voice, photo and document tests found (ADR-111)', () => {
 
   it('«revisé los oficios» is not a request either', () => {
     expect(asksReading('Revisé los oficios de la secretaría')).toBe(false);
+    expect(asksReading('Revisé las fichas de notificación del SIVIGILA semana 38.')).toBe(false);
+    expect(asksReading('Revise las fichas de notificación del SIVIGILA')).toBe(false);
     expect(asksReading('revisa este oficio')).toBe(true);
   });
 

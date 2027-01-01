@@ -509,7 +509,14 @@ export async function runCase(
       last = sent.map(show);
       replies.push(last.join('\n———\n'));
     }
-    problems = [...(await check(store, before, c.want, last)), ...cut];
+    // A note nobody heard is never right, even when Pascal then asks something.
+    const unheard =
+      replies[0]?.includes('No pude escuchar') && !c.want.reply?.some((r) => r.test(replies[0]!));
+    problems = [
+      ...(await check(store, before, c.want, last)),
+      ...cut,
+      ...(unheard ? ['no oyó la nota de voz'] : []),
+    ];
   } catch (e) {
     problems = [`se cayó: ${String(e)}`];
   }

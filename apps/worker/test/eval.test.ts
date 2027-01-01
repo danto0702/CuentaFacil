@@ -87,4 +87,19 @@ describe('test conversations (ADR-107)', () => {
     expect(all.length).toBeLessThanOrEqual(2);
     expect(score).toEqual({});
   });
+
+  it('a voice note nobody heard never passes', async () => {
+    const all: Result[] = [];
+    await runAll({
+      ai: ai(),
+      spentUsd: () => 0,
+      maxUsd: 1,
+      confidenceThreshold: 0.8,
+      only: ['voz'],
+      tools: { stt: { transcribe: async () => '' } },
+      betweenNotesMs: 0,
+      onResult: (r) => all.push(r),
+    });
+    expect(all.filter((r) => r.ok).map((r) => r.topic)).toEqual(['nadie habla', 'nadie habla']);
+  });
 });

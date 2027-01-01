@@ -171,7 +171,7 @@ const PAPER =
   /\b(documentos?|pdf|cartas?|oficios?|circular(es)?|archivos?|word|memorandos?|resolucion(es)?|comunicados?|citacion(es)?|notificacion(es)?|requerimientos?|derecho de peticion|tutela|escrito|(este|ese|un) informe)\b/;
 /** What they ask Pascal to do. «Revisé la cadena de frío» is what they did, not a request (ADR-111). */
 const READ =
-  /\b((revisa|analiza|explica)(r|s)?(me|nos)?(lo|la|los|las)?|(revis|analic|expliqu)es|lee(r|s)?(me|nos)?(lo|la|los|las)?|leas|resum\w*|que (dice|pide|piden))\b|^((hola|pascal|por favor) )*(revise|lea|analice|explique)(me|lo|la)? (este|esta|ese|esa|esto|el|la) /;
+  /\b((revisa|analiza|explica)(r|s)?(me|nos)?(lo|la|los|las)?|(revis|analic|expliqu)es|lee(r|s)?(me|nos)?(lo|la|los|las)?|leas|resum\w*|que (dice|pide|piden))\b|^((hola|pascal|por favor) )*(revise|lea|analice|explique)(me|lo|la)? (este|esta|ese|esa|esto)\b/;
 const DID = /(^|[^\p{L}])(revisé|analicé|expliqué|leí|resumí)(?!\p{L})/iu;
 const wantsIt = (text: string): boolean => READ.test(plain(text)) && !DID.test(text);
 /** «Ponlo en pendientes», «agéndalo»: without this, a summary is only a summary. */
