@@ -4,7 +4,7 @@ import { toFile } from 'openai';
 
 /** Vocabulary hints: what Wallet and Daily hear the most, and the acronyms and places of the contractors. */
 const PROMPT =
-  'Nota de voz en Colombia. Pagué 50 mil con Nequi, 20 mil con Daviplata y 35 lucas en efectivo; me abonaron en Bancolombia, Davivienda o la Visa. Recuérdame la reunión mañana. Informe de actividades de contratista: ESE, EBS, PIC, PAI, UPGD, SIVIGILA, SAMEN, IDS, COVE, CRUE, Ábrego, Convención, El Carmen, Teorama, San Pablo, Guamalito.';
+  'Nota de voz en Colombia. Pagué 50 mil con Nequi, 20 mil con Daviplata y 35 lucas en efectivo; me abonaron en Bancolombia, Davivienda o la Visa. Recuérdame la reunión mañana y el gimnasio el miércoles. Informe de actividades de contratista: ESE, EBS, PIC, PAI, UPGD, SIVIGILA, SAMEN, IDS, COVE, CRUE, Ábrego, Convención, El Carmen, Teorama, San Pablo, Guamalito.';
 
 const EXT: Record<string, string> = {
   'audio/ogg': 'ogg',

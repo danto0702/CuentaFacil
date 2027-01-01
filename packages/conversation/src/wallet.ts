@@ -26,6 +26,7 @@ import type {
   WalletStatement,
   WalletTx,
 } from './domain.js';
+import { distance } from './duplicates.js';
 import type {
   DebtItem,
   Deps,
@@ -282,6 +283,42 @@ export function oneOf(name: string | null, text: string, known: string[]): strin
 }
 
 /**
+ * The transcriber writes names as they sound: «GTF» for the debt with «Gte», «Carlos Onilla» for «Carlos
+ * Bonilla». Put back the name they already have; only initials, or a full name with one word well heard (ADR-111).
+ */
+export function heardNames(text: string, known: string[]): string {
+  const have = new Set(known.map(normalize));
+  const initials = text.replace(/(?<!\p{L})\p{Lu}{2,5}(?!\p{L})/gu, (said) => {
+    const s = normalize(said);
+    if (have.has(s)) return said;
+    const close = known.filter((k) => {
+      const n = normalize(k);
+      return /^\p{L}{2,5}$/u.test(n) && !/[aeiou].*[aeiou]/.test(n) && n[0] === s[0] && distance(n, s) === 1;
+    });
+    return close.length === 1 ? close[0]! : said;
+  });
+  return known.reduce((t, k) => {
+    const name = normalize(k).split(' ');
+    if (name.length < 2 || normalize(t).includes(name.join(' '))) return t;
+    for (const m of t.matchAll(/\p{L}+/gu)) {
+      const said = new RegExp(`^(\\p{L}+ ){${name.length - 1}}\\p{L}+`, 'u').exec(t.slice(m.index))?.[0];
+      if (!said) continue;
+      const words = normalize(said).split(' ');
+      const wrong = words.filter((w, i) => w !== name[i]);
+      const i = words.indexOf(wrong[0]!);
+      if (
+        wrong.length === 1 &&
+        name[i]!.length >= 5 &&
+        distance(wrong[0]!, name[i]!) === 1 &&
+        !have.has(words.join(' '))
+      )
+        return t.slice(0, m.index) + k + t.slice(m.index + said.length);
+    }
+    return t;
+  }, initials);
+}
+
+/**
  * «Crediservir - préstamo díez» is not «Crediservir - Préstamo Casa»: another loan of the same bank (ADR-108).
  */
 export function ownLoan(name: string, text: string, known: string[]): string {
@@ -405,9 +442,15 @@ export class WalletSkill {
     );
   }
 
-  async handle(userId: string, text: string, fromVoice: boolean, mem: WalletMemory): Promise<Outgoing[]> {
+  async handle(userId: string, said: string, fromVoice: boolean, mem: WalletMemory): Promise<Outgoing[]> {
     const { store, ai, clock } = this.deps;
     await store.walletBootstrap(userId);
+    const text = fromVoice
+      ? heardNames(
+          said,
+          (await store.walletLoans(userId)).map((l) => l.name),
+        )
+      : said;
     const [accounts, categories, goals] = await Promise.all([
       store.listWalletAccounts(userId),
       store.listWalletCategories(userId),

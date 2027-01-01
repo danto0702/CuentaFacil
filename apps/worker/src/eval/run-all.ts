@@ -11,7 +11,7 @@ export const MEDIA = { voz: VOICE, fotos: PHOTOS, documentos: DOCUMENTS };
 export const SETS: Record<string, Case[]> = { ...CASES, ...MEDIA };
 export type SetName = Service | keyof typeof MEDIA;
 /** Groq's free plan takes 20 notes a minute, also counting the customers' ones. */
-const BETWEEN_NOTES_MS = 4_000;
+const BETWEEN_NOTES_MS = 6_000;
 
 export interface EvalOptions {
   /** Real AI; its cost is read with `spentUsd` and the run stops at `maxUsd`. */

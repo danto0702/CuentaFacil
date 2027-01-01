@@ -939,3 +939,13 @@
   - Si nadie habla, Whisper inventa «Gracias por ver el video». Eso cuenta como no haber oído nada.
   - Un soporte con clave o dañado hacía fallar el mensaje en cada intento. Ahora Pascal explica qué pasó y qué hacer.
 - **Límite:** voces e imágenes sintéticas son más limpias que las reales. Un buen resultado permite un piloto; no reemplaza probar con personas.
+
+## ADR-111 — Primera corrida de voz, fotos y documentos (2027-01-01)
+
+- **Resultado:** 182 de 209, US$0,33. Fotos 47/49, documentos 48/49, voz 87/111.
+- **Voz:** 19 de los 24 fallos son notas que el transcriptor no devolvió, aunque el audio se entiende. Caen cada pocos segundos, como un límite de solicitudes de Groq; la corrida no guardó el error, y ahora sí lo guarda. Pascal espera su turno y reintenta hasta 6 veces, en lugar de perder la nota.
+- **Nombres oídos a medias:** «GTF» se corrige a la deuda «Gte» que ya existe, solo en notas de voz, solo con siglas o nombres completos, y solo si hay una sola opción. Se compara aquí: no se envían nombres de terceros al transcriptor.
+- **«Cuenta fácil, compré…»** vale lo mismo que con dos puntos.
+- **«Revisé la cadena de frío»** con una foto es una actividad, no una orden de leer el documento.
+- **Un resumen es solo un resumen:** sin «anótalo» o «ponlo en pendientes», Pascal ofrece el botón y no guarda.
+- **Por confirmar:** si el límite es del plan de Groq, hará falta uno de pago antes de abrir el servicio a la comunidad.

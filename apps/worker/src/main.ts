@@ -137,7 +137,8 @@ const wompi =
 
 // Voice notes: OpenAI or Groq, both through the OpenAI SDK (Groq's API is compatible).
 const stt = sttSettings(cfg);
-const sttClient = new OpenAI({ apiKey: stt.apiKey, baseURL: stt.baseURL });
+// Groq takes a limited number of notes a minute: wait for its turn instead of losing the note (ADR-111).
+const sttClient = new OpenAI({ apiKey: stt.apiKey, baseURL: stt.baseURL, maxRetries: 6 });
 log.info('stt.provider', { provider: cfg.STT_PROVIDER, model: stt.model });
 
 // Long recordings are cut into 10-minute pieces before transcription (ADR-074).

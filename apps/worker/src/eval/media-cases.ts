@@ -108,7 +108,10 @@ export const PHOTOS: Case[] = [
     [{ photo: 'tablero' }, 'Hoy participé en el COVE municipal con las IPS', '1'],
     { evidence: 1, activity: { date: '2026-09-28' } },
   ),
-  c('cuentafacil', 'dos fotos', [{ photo: 'tablero' }, { photo: 'asistencia' }], { evidence: 2 }),
+  c('cuentafacil', 'dos fotos', [{ photo: 'tablero' }, { photo: 'asistencia' }], {
+    evidence: 2,
+    quiet: true,
+  }),
   c('cuentafacil', 'era del informe', [{ photo: 'refrigerios' }, { press: /informe/ }], {
     evidence: 1,
     reply: [/foto/],

@@ -169,13 +169,20 @@ export const answersDaily = (mem: WalletMemory, text: string): boolean =>
 /** A sent document they want read (ADR-095). Money papers and supports belong to Wallet and CuentaFacil. */
 const PAPER =
   /\b(documentos?|pdf|cartas?|oficios?|circular(es)?|archivos?|word|memorandos?|resolucion(es)?|comunicados?|citacion(es)?|notificacion(es)?|requerimientos?|derecho de peticion|tutela|escrito|(este|ese|un) informe)\b/;
-const READ = /\b(revis|le[ae]|leer|leelo|resum|analiz|explic|que (dice|pide|piden))/;
+/** What they ask Pascal to do. «Revisé la cadena de frío» is what they did, not a request (ADR-111). */
+const READ =
+  /\b((revisa|analiza|explica)(r|s)?(me|nos)?(lo|la|los|las)?|(revis|analic|expliqu)es|lee(r|s)?(me|nos)?(lo|la|los|las)?|leas|resum\w*|que (dice|pide|piden))\b|^((hola|pascal|por favor) )*(revise|lea|analice|explique)(me|lo|la)? (este|esta|ese|esa|esto|el|la) /;
+const DID = /(^|[^\p{L}])(revisé|analicé|expliqué|leí|resumí)(?!\p{L})/iu;
+const wantsIt = (text: string): boolean => READ.test(plain(text)) && !DID.test(text);
+/** «Ponlo en pendientes», «agéndalo»: without this, a summary is only a summary. */
+const SAVE_TOO =
+  /\b(pendientes?|tareas?|agend\w*|calendario|anot\w*|apunt\w*|guard\w*|registr\w*|recuerd\w*|recorda\w*|program\w*|pon\w*|coloca\w*|agreg\w*)\b/;
 const NOT_PAPER = /\b(extractos?|facturas?|recibos?|planillas?|pila|cuentas? de cobro|mi contrato)\b/;
 export const asksReading = (text: string): boolean => {
   const t = plain(text);
   // «Revisa los documentos que faltan» is about their account.
   return (
-    READ.test(t) &&
+    wantsIt(text) &&
     PAPER.test(t) &&
     !NOT_PAPER.test(t) &&
     !/\b(falta\w*|soportes?|cuentas?|contratos?)\b/.test(t)
@@ -185,7 +192,7 @@ export const asksReading = (text: string): boolean => {
 const asksInCaption = (text: string): boolean => {
   const t = plain(text);
   return (
-    !NOT_PAPER.test(t) && (READ.test(t) || /\b(pendientes?|fecha limite|plazo|agenda(lo|la)?)\b/.test(t))
+    !NOT_PAPER.test(t) && (wantsIt(text) || /\b(pendientes?|fecha limite|plazo|agenda(lo|la)?)\b/.test(t))
   );
 };
 const SAVE_IT =
@@ -295,7 +302,8 @@ export class DailySkill {
     if (!items.length) return out;
     mem.at = clock.now().toISOString();
     mem.doc = { at: mem.at, items };
-    if (r.save) out.push(...(await this.saveFromDocument(userId, mem)));
+    if (r.save && SAVE_TOO.test(plain(request ?? '')))
+      out.push(...(await this.saveFromDocument(userId, mem)));
     else out.push(btns('¿Lo anoto en tus pendientes?', [{ id: 'dai:doc', title: 'Anotar pendientes' }]));
     return out;
   }

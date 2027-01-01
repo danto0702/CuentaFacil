@@ -70,6 +70,8 @@ export interface Want {
   imported?: { expense: [number, number]; income: [number, number] };
   /** Photos kept as evidence. */
   evidence?: number;
+  /** The last message may have no answer: the second photo of an album. */
+  quiet?: boolean;
   /** Pascal may ask instead of recording: right too when the message is ambiguous. */
   orAsk?: RegExp;
 }
@@ -117,6 +119,8 @@ export interface Result {
   replies: string[];
   ok: boolean;
   problems: string[];
+  /** What failed and Pascal worked around, as the transcriber. */
+  warnings?: string[];
   /** What the AI answered, to find the cause. */
   ai: { call: string; answer: unknown }[];
   ms: number;
@@ -431,7 +435,7 @@ async function check(store: MemoryStore, before: State, want: Want, replies: str
   if (want.flow && !want.flow.test(flow)) bad.push(`quedó en «${flow}», no ${want.flow.source}`);
   for (const r of want.reply ?? []) if (!r.test(all)) bad.push(`la respuesta no dice ${r.source}`);
   if (want.not?.test(all)) bad.push(`la respuesta dice ${want.not.source}`);
-  if (!all.trim()) bad.push('no respondió');
+  if (!all.trim() && !want.quiet) bad.push('no respondió');
   if (FAILED.test(all) || BROKEN.test(all)) bad.push('respondió con un error');
   if (!bad.length) return bad;
   // It asked, and recorded nothing: right for an ambiguous message.
@@ -472,6 +476,7 @@ export async function runCase(
   await seed(store);
   let seq = 0;
   const file = (filename: string) => ({ filename, mime: 'x', data: Buffer.from('x') });
+  const warnings: string[] = [];
   const bot = new Orchestrator({
     store,
     ai: traced,
@@ -482,6 +487,7 @@ export async function runCase(
     confidenceThreshold,
     walletFile: async (_x, format) => file(`Movimientos.${format}`),
     notify: async () => undefined,
+    warn: (event, data) => warnings.push(`${event}: ${data.error ?? ''}`.slice(0, 300)),
   });
   const send = (m: Omit<Inbound, 'id' | 'from' | 'at'>) =>
     bot.handle({ id: `wamid-${++seq}`, from: DEMO_PHONES.maria, at: clock.now(), ...m });
@@ -512,6 +518,7 @@ export async function runCase(
     service: c.service,
     topic: c.topic,
     say: c.say.map(sayText),
+    ...(warnings.length ? { warnings } : {}),
     replies,
     ok: !problems.length,
     problems,

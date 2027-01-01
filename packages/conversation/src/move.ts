@@ -29,6 +29,12 @@ const GOES =
  * for the message itself. Only the whole message, so work notes that mention a contract do not match.
  */
 export function placeSaid(message: string): { place: Place; text: string | null } | null {
+  // Spoken, the colon is a pause: «Cuenta fácil, compré materiales».
+  const pause = /^\s*([\p{L} ]{5,20})[,.]\s+(\S.*)$/su.exec(message);
+  if (pause) {
+    const at = NAMES.find(([, name]) => new RegExp(`^(?:${name})$`).test(normalize(pause[1]!)));
+    if (at) return { place: at[0], text: pause[2]!.trim() };
+  }
   const cut = message.indexOf(':');
   const rest = cut >= 0 ? message.slice(cut + 1).trim() : '';
   const t = normalize(cut >= 0 ? message.slice(0, cut) : message)

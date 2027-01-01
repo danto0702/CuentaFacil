@@ -6,7 +6,7 @@ import { normalize } from './text.js';
 const TYPOS = 0.05;
 
 /** Edit distance between two strings (insertions, deletions, substitutions). */
-function distance(a: string, b: string): number {
+export function distance(a: string, b: string): number {
   let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i++) {
     const cur = [i];
