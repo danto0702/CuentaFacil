@@ -467,7 +467,14 @@ export class WalletSkill {
       debts.push(...(await this.debt(userId, saidDebt(d, text, told.length === 1), accounts, mem)));
     if (debts.length && !read.items.length) return debts;
     if (read.plan && !debts.length) return [await this.plan(userId, read.plan, categories, accounts, mem)];
-    if (read.question && !debts.length) return [await this.answer(userId, read.question)];
+    if (read.question && !debts.length) {
+      // «El reporte de mis gastos en PDF» is a file, also when the AI takes it for a report in the chat.
+      const file = /\b(pdf|excel)\b/i.exec(text)?.[1]?.toLowerCase();
+      const q = read.question;
+      if (file && ['report', 'movements', 'spending', 'export'].includes(q.kind))
+        return [await this.answer(userId, { ...q, kind: 'export', format: file === 'pdf' ? 'pdf' : 'xlsx' })];
+      return [await this.answer(userId, q)];
+    }
     const out: Outgoing[] = debts;
     if (read.update && recent.length) {
       // «No, eran 25 mil» right after recording one is about that one, never an older one (ADR-109).

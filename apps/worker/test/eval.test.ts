@@ -1,8 +1,8 @@
 import { FakeAI } from '@cuentasbot/conversation';
 import { describe, expect, it } from 'vitest';
-import { CASES, runAll } from '../src/eval/run-all.js';
+import { CASES, MEDIA, runAll, type SetName } from '../src/eval/run-all.js';
 import type { Case, Result } from '../src/eval/run-case.js';
-import { runCase } from '../src/eval/run-case.js';
+import { runCase, sayText } from '../src/eval/run-case.js';
 
 const ai = () => new FakeAI() as never;
 const lunch = (want: Case['want']): Case => ({
@@ -16,7 +16,7 @@ describe('test conversations (ADR-107)', () => {
   it('has more than 100 different ones for each service, and none breaks', async () => {
     for (const cases of Object.values(CASES)) {
       expect(cases.length).toBeGreaterThan(100);
-      expect(new Set(cases.map((c) => c.say.join('|'))).size).toBe(cases.length);
+      expect(new Set(cases.map((c) => c.say.map(sayText).join('|'))).size).toBe(cases.length);
     }
     const all: Result[] = [];
     await runAll({
@@ -49,5 +49,24 @@ describe('test conversations (ADR-107)', () => {
       onResult: (r) => all.push(r),
     });
     expect(all).toHaveLength(3);
+  });
+
+  it('has voice notes, photos and files, and every one can be sent', async () => {
+    for (const cases of Object.values(MEDIA)) expect(cases.length).toBeGreaterThan(45);
+    const all: Result[] = [];
+    await runAll({
+      ai: ai(),
+      spentUsd: () => 0,
+      maxUsd: 1,
+      confidenceThreshold: 0.8,
+      only: Object.keys(MEDIA) as SetName[],
+      tools: { stt: { transcribe: async () => 'hola' } },
+      betweenNotesMs: 0,
+      onResult: (r) => all.push(r),
+    });
+    expect(all).toHaveLength(Object.values(MEDIA).flat().length);
+    // The fake AI does not read files, so some buttons never come; anything else is a broken case.
+    const broken = all.flatMap((r) => r.problems.filter((p) => p.startsWith('se cayó')));
+    expect(broken.filter((p) => !p.includes('no apareció el botón'))).toEqual([]);
   });
 });

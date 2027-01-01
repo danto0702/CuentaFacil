@@ -657,6 +657,7 @@ async function evaluate(): Promise<void> {
         micros += u.costUsdMicros;
       }),
       { fast: cfg.AI_MODEL_FAST, smart: cfg.AI_MODEL_SMART, setup: cfg.AI_MODEL_SETUP },
+      (doc) => docxToPdf(doc),
     );
     const score = await runAll({
       ai: evalAi,
@@ -664,6 +665,7 @@ async function evaluate(): Promise<void> {
       maxUsd: cfg.EVAL_MAX_USD,
       confidenceThreshold: cfg.AI_CONFIDENCE_THRESHOLD,
       only: cfg.EVAL_ONLY,
+      tools: { stt: listener, extractPages, recordingSeconds: (audio) => listener.seconds(audio) },
       onResult: ({ ai: answers, ...r }) =>
         log.info('eval.result', { ...r, ...(r.ok ? {} : { ai: JSON.stringify(answers).slice(0, 3000) }) }),
     });

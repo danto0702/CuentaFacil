@@ -1,9 +1,18 @@
-import type { AI, DailyItem, Inbound, Note, Outgoing, WalletKind, WalletTx } from '@cuentasbot/conversation';
+import { readFileSync } from 'node:fs';
+import type {
+  AI,
+  DailyItem,
+  Inbound,
+  Note,
+  Outgoing,
+  STT,
+  WalletKind,
+  WalletTx,
+} from '@cuentasbot/conversation';
 import {
   DEMO_IDS,
   DEMO_PHONES,
   demoData,
-  FakeSTT,
   FixedClock,
   MemoryStore,
   Orchestrator,
@@ -21,6 +30,7 @@ export interface TxWant {
   /** Any of these is right. */
   category?: string[];
   who?: RegExp;
+  /** «any»: it has several dates and all are right. */
   date?: string;
 }
 export interface ItemWant {
@@ -53,14 +63,50 @@ export interface Want {
   /** Every one must appear in the replies to the last message. */
   reply?: RegExp[];
   not?: RegExp;
+  /** Supports of the account that must be kept, by code; the payment sheet of a month with its total. */
+  supports?: string[];
+  pila?: { month: string; total: number };
+  /** Movements recorded from a bank statement: how many and how much. */
+  imported?: { expense: [number, number]; income: [number, number] };
+  /** Photos kept as evidence. */
+  evidence?: number;
   /** Pascal may ask instead of recording: right too when the message is ambiguous. */
   orAsk?: RegExp;
+}
+/** Something sent: a text, a file of eval-files with its caption, or the button that says this. */
+export type Step =
+  | string
+  | { voice: string }
+  | { photo: string; caption?: string }
+  | { doc: string; as?: string; caption?: string }
+  | { press: RegExp };
+export const sayText = (s: Step): string => {
+  if (typeof s === 'string') return s;
+  if ('voice' in s) return `🎙️ ${s.voice}`;
+  if ('press' in s) return `[${s.press.source}]`;
+  return `${'photo' in s ? `📷 ${s.photo}` : `📎 ${s.doc}`}${s.caption ? ` «${s.caption}»` : ''}`;
+};
+const MIME: Record<string, string> = {
+  pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  csv: 'text/csv',
+  xml: 'application/xml',
+  zip: 'application/zip',
+};
+const read = (path: string): Buffer => readFileSync(new URL(`../../eval-files/${path}`, import.meta.url));
+
+/** What the real worker uses for files; the tests pass their own. */
+export interface Tools {
+  stt: STT;
+  extractPages?: (data: Buffer, from: number, to: number) => Promise<Buffer>;
+  recordingSeconds?: (audio: Buffer) => Promise<number | null>;
 }
 export interface Case {
   service: Service;
   /** What it tests, for the report. */
   topic: string;
-  say: string[];
+  say: Step[];
   want: Want;
 }
 export interface Result {
@@ -192,13 +238,44 @@ interface State {
   items: DailyItem[];
   notes: Note[];
   debts: { name: string; me: number; yo: number }[];
+  supports: string[];
+  pila: { month: string; total: number }[];
+  evidence: number;
 }
 const stateOf = async (s: MemoryStore): Promise<State> => ({
   txs: structuredClone(s.data.wallet!.txs),
   items: structuredClone(s.data.daily?.items ?? []),
   notes: structuredClone(s.data.notes),
   debts: (await s.walletLoans(ME)).map((l) => ({ name: l.name, me: l.owedToMe, yo: l.iOwe })),
+  supports: s.data.supports.filter((x) => x.userId === ME).map((x) => x.code),
+  pila: s.data.socialSecurity
+    .filter((x) => x.userId === ME)
+    .map((x) => ({ month: x.contributionMonth, total: x.total })),
+  evidence: s.data.evidences.length,
 });
+/** The cases of text have no voice. */
+const NO_VOICE: Tools = { stt: { transcribe: async () => '' } };
+
+function message(step: Step, last: Outgoing[]): Omit<Inbound, 'id' | 'from' | 'at'> {
+  if (typeof step === 'string') return { kind: 'text', text: step };
+  if ('voice' in step)
+    return { kind: 'audio', media: { data: read(`voz/${step.voice}`), mime: 'audio/ogg; codecs=opus' } };
+  if ('press' in step) {
+    const options = last.flatMap((o) => (o.type === 'buttons' ? o.buttons : o.type === 'list' ? o.rows : []));
+    const found = options.find((b) => step.press.test(b.title));
+    if (!found) throw new Error(`no apareció el botón ${step.press.source}`);
+    return { kind: 'reply', replyId: found.id, text: found.title };
+  }
+  const text = step.caption ? { text: step.caption } : {};
+  if ('photo' in step)
+    return { kind: 'image', media: { data: read(`fotos/${step.photo}.jpg`), mime: 'image/jpeg' }, ...text };
+  const mime = MIME[step.doc.split('.').pop()!]!;
+  return {
+    kind: 'document',
+    media: { data: read(`documentos/${step.doc}`), mime, filename: step.as ?? step.doc },
+    ...text,
+  };
+}
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 const FAILED =
   /no pude (entender|leer|procesar)|ocurrió un (error|problema)|tuve un problema|algo salió mal|inténtalo de nuevo/i;
@@ -211,7 +288,24 @@ async function check(store: MemoryStore, before: State, want: Want, replies: str
   const names = await store.walletNames(ME);
   const name = (id?: string | null): string => (id ? (names.get(id) ?? '?') : '—');
 
-  const fresh = after.txs.filter((t) => !t.deletedAt && !before.txs.some((b) => b.id === t.id));
+  const added = after.txs.filter((t) => !t.deletedAt && !before.txs.some((b) => b.id === t.id));
+  const fresh = want.imported ? added.filter((t) => t.source !== 'statement') : added;
+  for (const kind of want.imported ? (['expense', 'income'] as const) : []) {
+    const list = added.filter((t) => t.source === 'statement' && t.kind === kind);
+    const got = [list.length, list.reduce((a, t) => a + t.amount, 0)];
+    if (!same(got, want.imported![kind]))
+      bad.push(`del extracto, ${kind}: ${got}, no ${want.imported![kind]}`);
+  }
+  const supports = after.supports.slice(before.supports.length).sort();
+  if (!same(supports, [...(want.supports ?? [])].sort()))
+    bad.push(`soportes: ${supports.join(', ') || 'ninguno'}, no ${want.supports?.join(', ') ?? 'ninguno'}`);
+  const sheets = after.pila.slice(before.pila.length);
+  const { month, total } = want.pila ?? { month: '', total: 0 };
+  const paid = sheets.reduce((a, x) => a + x.total, 0);
+  if (paid !== total || sheets.some((x) => x.month !== month))
+    bad.push(`planilla: ${JSON.stringify(sheets)}, no ${month} ${total}`);
+  if (want.evidence !== undefined && after.evidence - before.evidence !== want.evidence)
+    bad.push(`guardó ${after.evidence - before.evidence} fotos, no ${want.evidence}`);
   const line = (t: WalletTx) =>
     `${t.kind} ${t.amount} ${name(t.accountId)}${t.toAccountId ? `→${name(t.toAccountId)}` : ''} [${name(t.categoryId)}] ${name(t.counterpartyId)} ${t.occurredOn} «${t.description}»`;
   const left = [...fresh];
@@ -229,7 +323,8 @@ async function check(store: MemoryStore, before: State, want: Want, replies: str
     if (w.category && !w.category.includes(name(t!.categoryId)))
       bad.push(`categoría ${name(t!.categoryId)}, no ${w.category.join(' o ')}`);
     if (w.who && !w.who.test(name(t!.counterpartyId))) bad.push(`persona ${name(t!.counterpartyId)}`);
-    if ((w.date ?? TODAY) !== t!.occurredOn) bad.push(`fecha ${t!.occurredOn}, no ${w.date ?? TODAY}`);
+    if (w.date !== 'any' && (w.date ?? TODAY) !== t!.occurredOn)
+      bad.push(`fecha ${t!.occurredOn}, no ${w.date ?? TODAY}`);
   }
   for (const t of left) bad.push(`movimiento de más: ${line(t)}`);
 
@@ -344,7 +439,13 @@ async function check(store: MemoryStore, before: State, want: Want, replies: str
   return bad;
 }
 
-export async function runCase(ai: AI, c: Case, id: string, confidenceThreshold = 0.8): Promise<Result> {
+export async function runCase(
+  ai: AI,
+  c: Case,
+  id: string,
+  confidenceThreshold = 0.8,
+  tools: Tools = NO_VOICE,
+): Promise<Result> {
   const calls: Result['ai'] = [];
   const traced = new Proxy(ai, {
     get(target, key) {
@@ -374,7 +475,7 @@ export async function runCase(ai: AI, c: Case, id: string, confidenceThreshold =
   const bot = new Orchestrator({
     store,
     ai: traced,
-    stt: new FakeSTT(),
+    ...tools,
     clock,
     generator: { generate: async () => [{ ...file('INFORME.docx'), group: 'docx' as const }] },
     newId: () => `eval-${++seq}`,
@@ -391,12 +492,14 @@ export async function runCase(ai: AI, c: Case, id: string, confidenceThreshold =
   try {
     const before = await stateOf(store);
     let last: string[] = [];
-    for (const text of c.say) {
-      const sent = await send({ kind: 'text', text });
+    let sent: Outgoing[] = [];
+    for (const step of c.say) {
+      sent = await send(message(step, sent));
       // WhatsApp cuts the text of a message with buttons.
       for (const o of sent)
         if (o.type !== 'document' && o.text.length > (o.type === 'text' ? 4096 : 1024))
           cut.push(`respuesta cortada: ${o.text.length} letras`);
+        else if (o.type === 'document' && !o.data.length) cut.push('documento vacío');
       last = sent.map(show);
       replies.push(last.join('\n———\n'));
     }
@@ -408,7 +511,7 @@ export async function runCase(ai: AI, c: Case, id: string, confidenceThreshold =
     id,
     service: c.service,
     topic: c.topic,
-    say: c.say,
+    say: c.say.map(sayText),
     replies,
     ok: !problems.length,
     problems,

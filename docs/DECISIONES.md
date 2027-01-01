@@ -926,3 +926,16 @@
 
 - **Resultado:** 350 de 358 (Wallet 113/116, Daily 114/117, CuentaFacil 123/125), US$0,07. Pasaron los 30 mensajes nuevos.
 - **Los 8 fallos habían pasado en la primera corrida:** la IA no lee siempre igual. Por eso lo delicado queda en el código: «no, eran 25 mil» corrige lo recién anotado y nunca un movimiento viejo, y lo que dice «mañana» va en Daily cuando la IA duda.
+
+## ADR-110 — Banco de pruebas de voz, fotos y documentos (2027-01-01)
+
+- **Tercera corrida de texto:** 356 de 358 (Wallet 115/116, Daily 117/117, CuentaFacil 124/125), US$0,07. Los dos fallos quedan en el código: un reporte pedido «en PDF» o «en Excel» es un archivo, y «te voy a mandar la planilla» espera el archivo.
+- **Contexto:** la mitad de lo que llega por WhatsApp no es texto, y eso no se había medido.
+- **Decisión:** tres grupos nuevos, `voz`, `fotos` y `documentos`. Los archivos están en `apps/worker/eval-files` y son inventados: voces sintéticas (limpias, con ruido de calle y lejos del teléfono), recibos, cartas, extractos, facturas y soportes con la nota «sin validez». Se rehacen con los programas de `eval-files/tools`. Ningún archivo de un cliente se usa ni se sube.
+- **Voz:** cada nota dice un mensaje del banco de texto y debe quedar lo mismo que escrito. Van de a una cada 4 segundos, para no quitarles turno a los clientes en Groq.
+- **Ejecución:** `EVAL_ONLY` recibe varios grupos separados por comas; sin él corren solo los tres de texto, porque leer fotos y PDF cuesta más.
+- **Lo que se encontró al prepararlas:**
+  - El vocabulario que recibe el transcriptor solo tenía palabras de CuentaFacil: «Nequi» salía «Meki» o «Aneki». Ahora incluye bancos, billeteras y recordatorios.
+  - Si nadie habla, Whisper inventa «Gracias por ver el video». Eso cuenta como no haber oído nada.
+  - Un soporte con clave o dañado hacía fallar el mensaje en cada intento. Ahora Pascal explica qué pasó y qué hacer.
+- **Límite:** voces e imágenes sintéticas son más limpias que las reales. Un buen resultado permite un piloto; no reemplaza probar con personas.

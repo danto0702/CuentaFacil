@@ -27,6 +27,7 @@ export type Command =
   | 'delete_signature'
   | 'bank'
   | 'guide'
+  | 'send_support'
   | 'people'
   | 'add_person'
   | 'revoke'
@@ -261,6 +262,11 @@ const PATTERNS: [Command, RegExp][] = [
   [
     'guide',
     /^(como|donde|de donde|en donde|ayudame|quiero|necesito)\b.*\b(descarg\w*|sac(o|ar)|baj(o|ar)|consig(o|ue)|conseguir)\b.*\b(antecedentes|procuraduria|contraloria|policia|medidas correctivas|afiliacion\w*|certificados?)\b/,
+  ],
+  // «Te voy a mandar la planilla», «¿te puedo enviar los antecedentes?»: nothing to record yet.
+  [
+    'send_support',
+    /^(ya |ahora |ahorita )?(te|le) (voy a|puedo|quiero) (mandar|enviar|pasar) (la|el|los|las|mi|mis|un|una) (planilla|pila|seguridad social|certificad\w*|antecedentes|soportes?|afiliacion\w*)( de .{1,30})?$/,
   ],
   [
     'undo_note',

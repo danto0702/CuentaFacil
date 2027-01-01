@@ -2,9 +2,9 @@ import type { STT } from '@cuentasbot/conversation';
 import type OpenAI from 'openai';
 import { toFile } from 'openai';
 
-/** Vocabulary hints for Colombian public-health contractors (improves acronyms and place names). */
+/** Vocabulary hints: what Wallet and Daily hear the most, and the acronyms and places of the contractors. */
 const PROMPT =
-  'Informe de actividades de contratista. Términos: ESE, EBS, PIC, PAI, UPGD, SIVIGILA, SAMEN, IDS, COVE, CRUE, Ábrego, Convención, El Carmen, Teorama, San Pablo, Guamalito.';
+  'Nota de voz en Colombia. Pagué 50 mil con Nequi, 20 mil con Daviplata y 35 lucas en efectivo; me abonaron en Bancolombia, Davivienda o la Visa. Recuérdame la reunión mañana. Informe de actividades de contratista: ESE, EBS, PIC, PAI, UPGD, SIVIGILA, SAMEN, IDS, COVE, CRUE, Ábrego, Convención, El Carmen, Teorama, San Pablo, Guamalito.';
 
 const EXT: Record<string, string> = {
   'audio/ogg': 'ogg',
@@ -16,6 +16,11 @@ const EXT: Record<string, string> = {
 
 /** A meeting can be about anything: only the language and the punctuation. */
 const MEETING = 'Transcripción de una reunión en Colombia, con puntuación.';
+
+/** What Whisper makes up when nobody speaks: credits of the videos it learned from. */
+const MADE_UP =
+  /^[\s.¡!¿?[\](){}♪*-]*((subt[ií]tulos|subtitulado|transcripci[oó]n)\b.*|.*amara\.org.*|(muchas )?gracias por (ver|mirar|su atenci[oó]n|tu atenci[oó]n)\b.*|suscr[ií]bete\b.*|m[uú]sica|aplausos|silencio)?[\s.¡!¿?[\](){}♪*-]*$/i;
+export const heard = (text: string): string => (MADE_UP.test(text.trim()) ? '' : text.trim());
 
 /** Transcribes with OpenAI or any OpenAI-compatible API (Groq's Whisper), chosen by the client's baseURL. */
 export class OpenAISTT implements STT {
@@ -33,6 +38,6 @@ export class OpenAISTT implements STT {
       language: 'es',
       prompt: about === 'meeting' ? MEETING : PROMPT,
     });
-    return res.text.trim();
+    return heard(res.text);
   }
 }

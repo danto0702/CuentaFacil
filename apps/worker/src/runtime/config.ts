@@ -35,7 +35,12 @@ const schema = z.object({
    * instant, so a later restart does not repeat them. Unset: never.
    */
   EVAL_UNTIL: z.iso.datetime().optional(),
-  EVAL_ONLY: z.enum(['wallet', 'daily', 'cuentafacil']).optional(),
+  /** Sets separated by commas: «voz,fotos,documentos». Unset: the three of text. */
+  EVAL_ONLY: z
+    .string()
+    .transform((v) => v.split(',').map((x) => x.trim()))
+    .pipe(z.array(z.enum(['wallet', 'daily', 'cuentafacil', 'voz', 'fotos', 'documentos'])))
+    .optional(),
   EVAL_MAX_USD: z.coerce.number().positive().max(5).default(1),
   WORKER_POLL_MS: z.coerce.number().int().positive().default(1000),
   WORKER_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),

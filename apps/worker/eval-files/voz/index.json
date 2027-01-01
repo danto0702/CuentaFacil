@@ -1,0 +1,439 @@
+{
+  "001.ogg": {
+    "service": "wallet",
+    "text": "gasté 20 mil en almuerzo con Nequi"
+  },
+  "002.ogg": {
+    "service": "wallet",
+    "text": "taxi 12.500"
+  },
+  "003.ogg": {
+    "service": "wallet",
+    "text": "me gaste 35 lucas en cine"
+  },
+  "004.ogg": {
+    "service": "wallet",
+    "text": "se me fueron 150 mil pesos en el mercado, pagué con la visa"
+  },
+  "005.ogg": {
+    "service": "wallet",
+    "text": "medio millón en la matrícula del niño, salió de Bancolombia"
+  },
+  "006.ogg": {
+    "service": "wallet",
+    "text": "le compré concentrado al perro por 62 mil en efectivo"
+  },
+  "007.ogg": {
+    "service": "wallet",
+    "text": "pagué un palo por la nevera con bancolombia"
+  },
+  "008.ogg": {
+    "service": "wallet",
+    "text": "Gasté 90.000 en una radiografía, la plata salió de Bancolombia"
+  },
+  "009.ogg": {
+    "service": "wallet",
+    "text": "ayer gasté 15 mil en un almuerzo en efectivo"
+  },
+  "010.ogg": {
+    "service": "wallet",
+    "text": "el viernes pagué 60 mil de internet con Nequi"
+  },
+  "011.ogg": {
+    "service": "wallet",
+    "text": "me pagaron 4 millones del contrato en Bancolombia"
+  },
+  "012.ogg": {
+    "service": "wallet",
+    "text": "vendí la bicicleta en 350 mil, me pagaron en efectivo"
+  },
+  "013.ogg": {
+    "service": "wallet",
+    "text": "mi papá me regaló 100 mil por nequi"
+  },
+  "014.ogg": {
+    "service": "wallet",
+    "text": "gasté 8 mil en café y 25 mil en gasolina, todo en efectivo"
+  },
+  "015.ogg": {
+    "service": "wallet",
+    "text": "pasé 200 mil de Bancolombia a Nequi"
+  },
+  "016.ogg": {
+    "service": "wallet",
+    "text": "saqué 100 mil del cajero de Bancolombia"
+  },
+  "017.ogg": {
+    "service": "wallet",
+    "text": "pagué 300 mil a la visa desde bancolombia"
+  },
+  "018.ogg": {
+    "service": "wallet",
+    "text": "le presté 50 mil a Pedro"
+  },
+  "019.ogg": {
+    "service": "wallet",
+    "text": "Juan me prestó 200 mil en efectivo"
+  },
+  "020.ogg": {
+    "service": "wallet",
+    "text": "Pagué 20.000.000 a La deuda con Gte",
+    "speak": "Pagué veinte millones a la deuda con Ge Te E"
+  },
+  "021.ogg": {
+    "service": "wallet",
+    "text": "Carlos me abonó 200 mil"
+  },
+  "022.ogg": {
+    "service": "wallet",
+    "text": "El doctor Carlos Bonilla me debe 25 mil pesos más"
+  },
+  "023.ogg": {
+    "service": "wallet",
+    "text": "La deuda con Gte ya va en 30 millones",
+    "speak": "La deuda con Ge Te E ya va en 30 millones"
+  },
+  "024.ogg": {
+    "service": "wallet",
+    "text": "tengo un crédito de 8 millones con el Banco de Bogotá, la cuota es de 350 mil los 5"
+  },
+  "025.ogg": {
+    "service": "wallet",
+    "text": "¿cuánta plata tengo?"
+  },
+  "026.ogg": {
+    "service": "wallet",
+    "text": "¿cuánto le debo a Gte?",
+    "speak": "¿Cuánto le debo a Ge Te E?",
+    "clear": true
+  },
+  "027.ogg": {
+    "service": "wallet",
+    "text": "¿cuánto gasté ayer?"
+  },
+  "028.ogg": {
+    "service": "wallet",
+    "text": "muéstrame los últimos movimientos"
+  },
+  "029.ogg": {
+    "service": "wallet",
+    "text": "¿cómo voy con el tope de comida?"
+  },
+  "030.ogg": {
+    "service": "wallet",
+    "text": "ponme un tope de 300 mil en transporte"
+  },
+  "031.ogg": {
+    "service": "wallet",
+    "text": "pago el gimnasio los 20 de cada mes, son 85 mil"
+  },
+  "032.ogg": {
+    "service": "wallet",
+    "text": "quiero ahorrar 2 millones para un computador"
+  },
+  "033.ogg": {
+    "service": "wallet",
+    "text": "Elimina los 100.000 de gasolina"
+  },
+  "034.ogg": {
+    "service": "wallet",
+    "text": "Buenas Pascal, cómo estás? mira que ayer salimos con los niños y me gasté como 75 mil en helados y juegos, pagué con nequi"
+  },
+  "035.ogg": {
+    "service": "wallet",
+    "text": "vendí unas arepas y me dieron 60 mil en efectivo"
+  },
+  "036.ogg": {
+    "service": "wallet",
+    "text": "hola pascal, fuimos a comer con mi esposa y pagué 92 mil con la visa"
+  },
+  "037.ogg": {
+    "service": "daily",
+    "text": "Reunión con Pedro el lunes a las 3 en el café"
+  },
+  "038.ogg": {
+    "service": "daily",
+    "text": "mañana a las 8 am tengo comité"
+  },
+  "039.ogg": {
+    "service": "daily",
+    "text": "El 15 de octubre tengo examen a las 2 de la tarde"
+  },
+  "040.ogg": {
+    "service": "daily",
+    "text": "tengo vuelo a Bogotá el viernes a las 5:45 de la mañana"
+  },
+  "041.ogg": {
+    "service": "daily",
+    "text": "videollamada con la supervisora mañana al mediodía"
+  },
+  "042.ogg": {
+    "service": "daily",
+    "text": "grado de Sofía el 12 de diciembre a las diez de la mañana en el Coliseo"
+  },
+  "043.ogg": {
+    "service": "daily",
+    "text": "Recuérdame llamar al banco mañana a las 9"
+  },
+  "044.ogg": {
+    "service": "daily",
+    "text": "acuérdame de sacar la basura hoy a las 6 de la tarde"
+  },
+  "045.ogg": {
+    "service": "daily",
+    "text": "avísame en 2 horas que saque la ropa"
+  },
+  "046.ogg": {
+    "service": "daily",
+    "text": "recuérdame el miércoles enviarle el contrato a Luis"
+  },
+  "047.ogg": {
+    "service": "daily",
+    "text": "recuérdame la cita de la tía Rosa el jueves 8 de octubre a las 2:15 pm, una hora antes"
+  },
+  "048.ogg": {
+    "service": "daily",
+    "text": "Tengo comité cada lunes a las 3 de la tarde"
+  },
+  "049.ogg": {
+    "service": "daily",
+    "text": "Tomar la pastilla todos los días a las 8 de la noche"
+  },
+  "050.ogg": {
+    "service": "daily",
+    "text": "gimnasio lunes, miércoles y viernes a las 6 am"
+  },
+  "051.ogg": {
+    "service": "daily",
+    "text": "reunión de equipo el último viernes de cada mes a las 4"
+  },
+  "052.ogg": {
+    "service": "daily",
+    "text": "anota: llevar el carro al taller"
+  },
+  "053.ogg": {
+    "service": "daily",
+    "text": "pendiente enviar la hoja de vida antes del viernes"
+  },
+  "054.ogg": {
+    "service": "daily",
+    "text": "Agrega huevos y pan a la lista de mercado"
+  },
+  "055.ogg": {
+    "service": "daily",
+    "text": "pon arroz, panela y café en el mercado"
+  },
+  "056.ogg": {
+    "service": "daily",
+    "text": "mañana tengo dentista a las 8 y a las 11 reunión con Mario"
+  },
+  "057.ogg": {
+    "service": "daily",
+    "text": "¿qué tengo mañana?"
+  },
+  "058.ogg": {
+    "service": "daily",
+    "text": "que tengo el jueves",
+    "clear": true
+  },
+  "059.ogg": {
+    "service": "daily",
+    "text": "¿a qué hora es la reunión con Rosa?"
+  },
+  "060.ogg": {
+    "service": "daily",
+    "text": "ya compré la leche"
+  },
+  "061.ogg": {
+    "service": "daily",
+    "text": "cancela la cita con el odontólogo"
+  },
+  "062.ogg": {
+    "service": "daily",
+    "text": "la reunión con Rosa mejor a las 4"
+  },
+  "063.ogg": {
+    "service": "daily",
+    "text": "corre la reunión con Rosa para el miércoles a las 10"
+  },
+  "064.ogg": {
+    "service": "daily",
+    "text": "el jueves tengo que entregar la cuenta de cobro"
+  },
+  "065.ogg": {
+    "service": "daily",
+    "text": "Ya compré la leche, costó 5 mil en efectivo"
+  },
+  "066.ogg": {
+    "service": "daily",
+    "text": "eee bueno pascal este recuérdame ahí mañana por la mañana a las siete y media llevar los papeles a la notaría"
+  },
+  "067.ogg": {
+    "service": "daily",
+    "text": "Buenos días Pascal, por favor agéndame para el próximo miércoles 7 de octubre a las 9 de la mañana una visita al centro de salud de La Playa"
+  },
+  "068.ogg": {
+    "service": "daily",
+    "text": "tengo una reunión mañana"
+  },
+  "069.ogg": {
+    "service": "daily",
+    "text": "tengo junta con el concejo todos los jueves a las 5 de la tarde"
+  },
+  "070.ogg": {
+    "service": "daily",
+    "text": "mañana tengo que entregar el informe de actividades"
+  },
+  "071.ogg": {
+    "service": "daily",
+    "text": "partido de la selección el martes 6 de octubre a las 6:30 de la tarde"
+  },
+  "072.ogg": {
+    "service": "daily",
+    "text": "despiértame mañana a las 4 y media de la mañana"
+  },
+  "073.ogg": {
+    "service": "cuentafacil",
+    "text": "Hoy capacité al personal del hospital en la ruta de misión médica"
+  },
+  "074.ogg": {
+    "service": "cuentafacil",
+    "text": "hice seguimiento a la notificación de eventos epidemiológicos de las IPS"
+  },
+  "075.ogg": {
+    "service": "cuentafacil",
+    "text": "Asistí a la reunión del COVE municipal en Ábrego"
+  },
+  "076.ogg": {
+    "service": "cuentafacil",
+    "text": "reorganicé el programa de vacunación con la enfermera jefe"
+  },
+  "077.ogg": {
+    "service": "cuentafacil",
+    "text": "Se socializó la ruta de misión médica con 15 conductores y auxiliares"
+  },
+  "078.ogg": {
+    "service": "cuentafacil",
+    "text": "Revisé las fichas de notificación del Sivigila semana 38"
+  },
+  "079.ogg": {
+    "service": "cuentafacil",
+    "text": "realice visitas domiciliarias a 5 familias del barrio el Carmen"
+  },
+  "080.ogg": {
+    "service": "cuentafacil",
+    "text": "Apoyé la jornada de vacunación contra la fiebre amarilla en el parque principal"
+  },
+  "081.ogg": {
+    "service": "cuentafacil",
+    "text": "Atendí la visita de asistencia técnica del IDS"
+  },
+  "082.ogg": {
+    "service": "cuentafacil",
+    "text": "Consolidé la base de datos de gestantes del municipio"
+  },
+  "083.ogg": {
+    "service": "cuentafacil",
+    "text": "llamé a las gestantes que no asistieron al control prenatal"
+  },
+  "084.ogg": {
+    "service": "cuentafacil",
+    "text": "Buenas tardes Pascal, te cuento que hoy estuve toda la mañana en el centro de salud revisando con los médicos los casos de dengue y luego cargué los reportes"
+  },
+  "085.ogg": {
+    "service": "cuentafacil",
+    "text": "Mesa de trabajo con secretaría de salud sobre brote de varicela"
+  },
+  "086.ogg": {
+    "service": "cuentafacil",
+    "text": "hoy me tocó cubrir el turno de epidemiología y notificar dos casos de violencia"
+  },
+  "087.ogg": {
+    "service": "cuentafacil",
+    "text": "acompañe a la gerente a una visita en Cáchira para revisar el tema de los puestos de salud"
+  },
+  "088.ogg": {
+    "service": "cuentafacil",
+    "text": "nada, hoy solo hice informes y contesté correos de la secretaría"
+  },
+  "089.ogg": {
+    "service": "cuentafacil",
+    "text": "ayer hice una capacitación de misión médica"
+  },
+  "090.ogg": {
+    "service": "cuentafacil",
+    "text": "El 15 de septiembre realicé la visita a la IPS San José"
+  },
+  "091.ogg": {
+    "service": "cuentafacil",
+    "text": "la semana pasada el martes hicimos búsqueda activa institucional"
+  },
+  "092.ogg": {
+    "service": "cuentafacil",
+    "text": "En el contrato EBS hoy hice caracterización de 4 familias"
+  },
+  "093.ogg": {
+    "service": "cuentafacil",
+    "text": "genera el informe"
+  },
+  "094.ogg": {
+    "service": "cuentafacil",
+    "text": "Pascal ya terminé el mes, ármame los documentos"
+  },
+  "095.ogg": {
+    "service": "cuentafacil",
+    "text": "se me perdió el informe de agosto, me lo mandas otra vez?"
+  },
+  "096.ogg": {
+    "service": "cuentafacil",
+    "text": "qué me falta"
+  },
+  "097.ogg": {
+    "service": "cuentafacil",
+    "text": "¿ya subí la planilla?"
+  },
+  "098.ogg": {
+    "service": "cuentafacil",
+    "text": "dónde saco el certificado de la procuraduría"
+  },
+  "099.ogg": {
+    "service": "cuentafacil",
+    "text": "¿cuándo se me acaba el contrato?"
+  },
+  "100.ogg": {
+    "service": "cuentafacil",
+    "text": "quiero poner mi firma"
+  },
+  "101.ogg": {
+    "service": "cuentafacil",
+    "text": "tengo un contrato nuevo, cómo lo registro"
+  },
+  "102.ogg": {
+    "service": "cuentafacil",
+    "text": "necesito hablar con una persona"
+  },
+  "103.ogg": {
+    "service": "cuentafacil",
+    "text": "esto no me funciona, ayúdenme"
+  },
+  "104.ogg": {
+    "service": "cuentafacil",
+    "text": "CuentaFacil: compré materiales para el taller por 50 mil"
+  },
+  "105.ogg": {
+    "service": "cuentafacil",
+    "text": "hoy tuve reunión con la supervisora"
+  },
+  "106.ogg": {
+    "service": "cuentafacil",
+    "text": "hoy fui a la vereda y gasté 30 mil en transporte"
+  },
+  "107.ogg": {
+    "service": "cuentafacil",
+    "text": "Reunión de articulación con la comisaría de familia sobre casos de violencia"
+  },
+  "108.ogg": {
+    "service": "cuentafacil",
+    "text": "jornada de tamizaje visual en la escuela, atendimos 40 niños"
+  }
+}

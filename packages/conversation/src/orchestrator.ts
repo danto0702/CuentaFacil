@@ -1833,6 +1833,9 @@ export class Orchestrator {
         return;
       case 'guide':
         return this.withContract(turn, 'guide_pick_contract', (cs) => this.startGuide(turn, cs[0]!));
+      case 'send_support':
+        turn.out.push(text('👍 Envíamelo por aquí en *PDF* y lo guardo con tus soportes.'));
+        return;
       case 'my_data':
         turn.out.push(
           text(
@@ -3141,10 +3144,25 @@ ${lines.join('\n')}${due.length ? '' : '\n\nNo tienes nada pendiente. 👍'}`,
       await this.deps
         .progress?.(actorOf(turn).phone, text(`🔎 Estoy revisando *${filename}*…`))
         .catch(() => undefined);
-      segments = await this.deps.ai.classifySupports(
-        { label: filename, data: media.data, mime: media.mime },
-        [...types.values()].map((t) => ({ code: t.code, label: t.label })),
-      );
+      try {
+        segments = await this.deps.ai.classifySupports(
+          { label: filename, data: media.data, mime: media.mime },
+          [...types.values()].map((t) => ({ code: t.code, label: t.label })),
+        );
+      } catch (e) {
+        // The AI refuses a PDF it cannot open: sending the same one again changes nothing (ADR-110). No
+        // credits is a 400 too, and that is not the file's fault.
+        if ((e as { status?: number }).status !== 400 || !/\bpdf\b/i.test(String(e))) throw e;
+        this.deps.warn?.('support.unreadable', { userId: turn.user.id, error: String(e) });
+        turn.out.push(
+          text(
+            media.data.includes('/Encrypt')
+              ? '🔒 Ese PDF tiene clave y no lo pude abrir. Guárdalo sin clave (*Imprimir → Guardar como PDF*) y envíamelo de nuevo. No me escribas la clave por aquí.'
+              : '📄 No pude abrir ese PDF: parece dañado. Descárgalo otra vez y envíamelo de nuevo.',
+          ),
+        );
+        return;
+      }
     }
     const known = segments.filter((g) => g.code && types.has(g.code));
     if (!known.length) return this.askSupportType(turn, msg, types, guide);
