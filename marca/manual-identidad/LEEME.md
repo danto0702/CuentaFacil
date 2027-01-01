@@ -1,6 +1,6 @@
-# Manual de identidad corporativa de PascaliA (versión 2027)
+# Manual de identidad corporativa de PascaliA (versión 4, 2027)
 
-- `Manual-de-identidad-PascaliA.pdf`: el manual, 48 páginas horizontales con proporción A4.
+- `Manual-de-identidad-PascaliA.pdf`: el manual, 64 páginas horizontales con proporción A4.
 - `generar.py` crea `manual.html` a partir de los archivos de `../kit-marca-pascalia`; `pdf.cjs` lo convierte en PDF y revisa que nada se desborde.
 
 Para actualizarlo: `pip install segno && python3 generar.py && NODE_PATH=$(npm root -g) node pdf.cjs`

@@ -1,4 +1,4 @@
-# Guía de marca PascaliA · v3
+# Guía de marca PascaliA · v4
 
 Identidad visual y de movimiento para **todas** las páginas, paneles y herramientas que crea PascaliA. La implementación de referencia es la página de MesaViva en pascalia.lat; este kit la convierte en un sistema que se puede copiar.
 

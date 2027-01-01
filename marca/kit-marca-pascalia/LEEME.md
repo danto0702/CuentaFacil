@@ -1,4 +1,4 @@
-# Kit de marca PascaliA · v3
+# Kit de marca PascaliA · v4
 
 Todo lo necesario para que cualquier página, panel o herramienta de PascaliA tenga la misma identidad.
 
@@ -26,6 +26,7 @@ Todo lo necesario para que cualquier página, panel o herramienta de PascaliA te
 | `logos/` | SVG (horizontal, vertical, palabra, blanco, una tinta, flor, flor sobre oscuro, flor contorno, favicon) y `png/` (logos, flor a 512/1024, favicon 32/192, apple-touch 180, tarjeta social 1200 × 630). |
 | `iconos/` | `iconos.svg` (sprite de 67 íconos) y `svg/` (cada ícono suelto). |
 | `graficos/` | Pascal (hoja de personaje, guiño, cuerpo entero, rostro, avatar) y QR de CuentaFácil. |
+| `piezas/` | Listas para usar: fotos de perfil, portadas, banners, pasacalle, pendones, valla, aviso, fondos, salvapantallas y mockups. Ver `piezas/LEEME.md`. |
 | `plantillas/` | `plantilla-pagina.html` (página base completa) y `tarjeta-social.html` (imagen para compartir). |
 | `sub-marcas/` | Logos de CuentaFácil, NANA DNT, Misión Médica y Kuadra. |
 | `docs/DESIGN-sitio-referencia.md` | Registro técnico del sistema del sitio pascalia.lat (en inglés). |
