@@ -84,7 +84,7 @@ export const WALLET: Case[] = [
   c(
     'ingreso',
     'vendí la bicicleta en 350 mil, me pagaron en efectivo',
-    into(350_000, { account: 'Efectivo', category: ['Ventas'] }),
+    into(350_000, { account: 'Efectivo', category: ['Ventas', 'Otros ingresos'] }),
   ),
   c('ingreso', 'me llegó la prima 900 mil', into(900_000)),
   c(

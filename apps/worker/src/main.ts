@@ -142,7 +142,7 @@ const sttClient = new OpenAI({ apiKey: stt.apiKey, baseURL: stt.baseURL, maxRetr
 log.info('stt.provider', { provider: cfg.STT_PROVIDER, model: stt.model });
 
 // Long recordings are cut into 10-minute pieces before transcription (ADR-074).
-const listener = new ChunkedSTT(new OpenAISTT(sttClient, stt.model));
+const listener = new ChunkedSTT(new OpenAISTT(sttClient, stt.model, stt.spare));
 
 const orchestrator = new Orchestrator({
   store,
@@ -666,7 +666,12 @@ async function evaluate(): Promise<void> {
       maxUsd: cfg.EVAL_MAX_USD,
       confidenceThreshold: cfg.AI_CONFIDENCE_THRESHOLD,
       only: cfg.EVAL_ONLY,
-      tools: { stt: listener, extractPages, recordingSeconds: (audio) => listener.seconds(audio) },
+      // Without the spare model: that one is for the customers.
+      tools: {
+        stt: new ChunkedSTT(new OpenAISTT(sttClient, stt.model)),
+        extractPages,
+        recordingSeconds: (audio) => listener.seconds(audio),
+      },
       onResult: ({ ai: answers, ...r }) =>
         log.info('eval.result', { ...r, ...(r.ok ? {} : { ai: JSON.stringify(answers).slice(0, 3000) }) }),
     });

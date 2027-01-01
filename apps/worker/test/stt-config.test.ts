@@ -27,6 +27,7 @@ describe('speech-to-text provider', () => {
       apiKey: 'g'.repeat(30),
       baseURL: 'https://api.groq.com/openai/v1',
       model: 'whisper-large-v3',
+      spare: 'whisper-large-v3-turbo',
     });
   });
 

@@ -35,12 +35,19 @@ export async function runAll(o: EvalOptions): Promise<Record<string, { ok: numbe
     .flatMap(([set, cases]) => cases.map((c, i) => ({ c, set, id: `${set}-${i + 1}` })));
   const todo = all.filter((x) => x.set !== 'voz');
   const notes = all.filter((x) => x.set === 'voz');
-  const stt = o.tools && spaced(o.tools.stt, o.betweenNotesMs ?? BETWEEN_NOTES_MS);
+  // No room left at the provider (ADR-112): the other notes would take the places of the customers.
+  let full = false;
+  const stt = o.tools && spaced(o.tools.stt, o.betweenNotesMs ?? BETWEEN_NOTES_MS, () => (full = true));
   const tools = o.tools && stt ? { ...o.tools, stt } : undefined;
   const score: Record<string, { ok: number; total: number }> = {};
   const lane = async (queue: typeof all) => {
     for (let next = queue.shift(); next && o.spentUsd() < o.maxUsd; next = queue.shift()) {
       const r = await runCase(o.ai, next.c, next.id, o.confidenceThreshold, tools);
+      if (next.set === 'voz' && full) {
+        queue.length = 0;
+        o.onResult({ ...r, ok: false, problems: ['el transcriptor no tiene más cupo: no se cuenta'] });
+        break;
+      }
       const key = next.set in CASES ? next.set : `${next.set}/${r.service}`;
       score[key] ??= { ok: 0, total: 0 };
       const s = score[key]!;
@@ -57,14 +64,17 @@ export async function runAll(o: EvalOptions): Promise<Record<string, { ok: numbe
 }
 
 /** One note at a time and with a pause, so the customers keep their place. */
-function spaced(stt: STT, ms: number): STT {
+function spaced(stt: STT, ms: number, onFull: () => void): STT {
   let free = Promise.resolve();
   return {
     transcribe: async (...args) => {
       const turn = free;
       free = turn.then(() => new Promise((done) => setTimeout(done, ms)));
       await turn;
-      return stt.transcribe(...args);
+      return stt.transcribe(...args).catch((e) => {
+        if ((e as { status?: number }).status === 429) onFull();
+        throw e;
+      });
     },
   };
 }

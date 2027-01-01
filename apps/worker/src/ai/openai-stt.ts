@@ -27,17 +27,26 @@ export class OpenAISTT implements STT {
   constructor(
     private readonly client: OpenAI,
     private readonly model: string,
+    /** Used when the first one has no room left: each Groq model has its own limits (ADR-112). */
+    private readonly spare?: string,
   ) {}
 
   async transcribe(audio: Buffer, mime: string, about?: 'meeting'): Promise<string> {
     const base = mime.split(';')[0]?.trim() ?? 'audio/ogg';
-    const file = await toFile(audio, `nota.${EXT[base] ?? 'ogg'}`, { type: base });
-    const res = await this.client.audio.transcriptions.create({
-      file,
-      model: this.model,
-      language: 'es',
-      prompt: about === 'meeting' ? MEETING : PROMPT,
-    });
-    return heard(res.text);
+    const ask = async (model: string, options?: { maxRetries: number }) => {
+      const file = await toFile(audio, `nota.${EXT[base] ?? 'ogg'}`, { type: base });
+      const res = await this.client.audio.transcriptions.create(
+        { file, model, language: 'es', prompt: about === 'meeting' ? MEETING : PROMPT },
+        options,
+      );
+      return heard(res.text);
+    };
+    if (!this.spare) return ask(this.model);
+    try {
+      return await ask(this.model, { maxRetries: 1 });
+    } catch (e) {
+      if ((e as { status?: number }).status !== 429) throw e;
+      return ask(this.spare);
+    }
   }
 }

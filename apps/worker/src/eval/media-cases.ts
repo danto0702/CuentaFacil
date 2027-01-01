@@ -112,7 +112,7 @@ export const PHOTOS: Case[] = [
     evidence: 2,
     quiet: true,
   }),
-  c('cuentafacil', 'era del informe', [{ photo: 'refrigerios' }, { press: /informe/ }], {
+  c('cuentafacil', 'era del informe', [{ photo: 'mercado' }, { press: /informe/ }], {
     evidence: 1,
     reply: [/foto/],
   }),

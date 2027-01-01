@@ -69,4 +69,22 @@ describe('test conversations (ADR-107)', () => {
     const broken = all.flatMap((r) => r.problems.filter((p) => p.startsWith('se cayó')));
     expect(broken.filter((p) => !p.includes('no apareció el botón'))).toEqual([]);
   });
+
+  it('stops the voice notes when the transcriber has no more room', async () => {
+    const all: Result[] = [];
+    const score = await runAll({
+      ai: ai(),
+      spentUsd: () => 0,
+      maxUsd: 1,
+      confidenceThreshold: 0.8,
+      only: ['voz'],
+      tools: {
+        stt: { transcribe: async () => Promise.reject(Object.assign(new Error('limit'), { status: 429 })) },
+      },
+      betweenNotesMs: 0,
+      onResult: (r) => all.push(r),
+    });
+    expect(all.length).toBeLessThanOrEqual(2);
+    expect(score).toEqual({});
+  });
 });

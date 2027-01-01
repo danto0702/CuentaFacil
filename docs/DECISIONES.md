@@ -949,3 +949,10 @@
 - **«Revisé la cadena de frío»** con una foto es una actividad, no una orden de leer el documento.
 - **Un resumen es solo un resumen:** sin «anótalo» o «ponlo en pendientes», Pascal ofrece el botón y no guarda.
 - **Por confirmar:** si el límite es del plan de Groq, hará falta uno de pago antes de abrir el servicio a la comunidad.
+
+## ADR-112 — Cuando el transcriptor no tiene más cupo (2027-01-01)
+
+- **Causa confirmada:** Groq respondió 429: 100 solicitudes al día para `whisper-large-v3` en el plan actual. El cupo vuelve de a una nota cada 14 minutos, y las pruebas de voz gastaron el de los clientes. Ningún cliente escribió en ese rato.
+- **Segunda corrida:** fotos 48/49 y documentos 49/49. Hubo un fallo por cómo se pidió la prueba, ya ajustado. Voz: 16 de las 17 notas que alcanzaron a oírse; las demás no cuentan y falta repetirlas.
+- **Decisión:** sin cupo en un modelo de Groq, Pascal oye la nota con el otro (`whisper-large-v3-turbo`), que tiene su propio límite. Las pruebas no usan ese segundo modelo y se detienen en el primer rechazo.
+- **Pendiente:** un plan de pago en Groq antes de abrir el servicio y antes de repetir las pruebas de voz.

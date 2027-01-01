@@ -55,13 +55,17 @@ export function sttSettings(
   apiKey: string;
   baseURL?: string;
   model: string;
+  spare?: string;
 } {
-  if (cfg.STT_PROVIDER === 'groq')
+  if (cfg.STT_PROVIDER === 'groq') {
+    const model = cfg.STT_MODEL?.startsWith('whisper') ? cfg.STT_MODEL : 'whisper-large-v3';
     return {
       apiKey: cfg.GROQ_API_KEY!,
       baseURL: 'https://api.groq.com/openai/v1',
-      model: cfg.STT_MODEL?.startsWith('whisper') ? cfg.STT_MODEL : 'whisper-large-v3',
+      model,
+      spare: model === 'whisper-large-v3' ? 'whisper-large-v3-turbo' : 'whisper-large-v3',
     };
+  }
   return {
     apiKey: cfg.OPENAI_API_KEY!,
     model: cfg.STT_MODEL && !cfg.STT_MODEL.startsWith('whisper-large') ? cfg.STT_MODEL : 'gpt-4o-transcribe',
