@@ -31,7 +31,7 @@ Datos que sirven de gancho en piezas de difusión:
 *Pascalia* es también el nombre de un género de plantas de flores amarillas. La marca toma esa coincidencia y la convierte en símbolo.
 
 - **Qué representa:** una flor es crecimiento, ramificación y florecimiento. En una organización, simboliza cómo la tecnología bien implementada hace **florecer** su potencial.
-- **Geometría:** seis pétalos amarillos translúcidos unidos por venas blancas que terminan en **nodos**, como una red neuronal. Es la naturaleza orgánica fusionada con las conexiones de la Inteligencia Artificial.
+- **Geometría:** seis pétalos amarillos unidos por líneas caladas que terminan en **nodos**, como una red neuronal. Es la naturaleza orgánica fusionada con las conexiones de la Inteligencia Artificial.
 - **Seis pétalos, tres ejes:** cada par de pétalos acompaña uno de los tres servicios: Consultoría, Desarrollo y Capacitación. Ninguno florece solo; juntos forman la flor.
 - **Uso:** la flor no se redibuja ni se recolorea (ver `GUIA_DE_MARCA.md`, sección 2).
 

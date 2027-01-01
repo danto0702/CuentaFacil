@@ -168,6 +168,8 @@ components:
     textColor: "{colors.graphite}"
 ---
 
+> Note (January 2027): this records the live site, which still uses the previous flower and wordmark. For new pieces use the logo files of this kit (see `GUIA_DE_MARCA.md`, section 2).
+
 # Design System: PascaliA
 
 > **Scope.** This system is recorded from the redesigned MesaViva sales page (`/mesaviva/`: `mesaviva.css`, `mesaviva.js`, `mesaviva/img/`), the first surface built in the PascaliA corporate world fixed by the owner's brand sheet. It is the system going forward for pascalia.lat. **The other pages (home, `/desarrollos/`, `/cuentafacil/`, the public health suite pages, legal pages) have not been migrated to it yet**: they still run on `sitio.css` / `pascalia.css` / `inicio.css`, which share the brand palette but use older components. Do not read those stylesheets as the reference for new work. Sub-brands keep their own identities (CuentaFacil green with its calendar-with-check logo, NANA DNT's own logo and palette, Misión Médica's official module logo); this system frames them as PascaliA, it does not repaint them.

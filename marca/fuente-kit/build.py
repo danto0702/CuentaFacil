@@ -10,12 +10,9 @@ symbols = re.findall(r'<symbol id="([^"]+)" viewBox="0 0 24 24">.*?</symbol>', s
 sym_xml = '\n'.join(re.findall(r'<symbol .*?</symbol>', sprite, re.S))
 flor = open(f'{K}/logos/flor.svg').read()
 finner = re.search(r'<svg[^>]*>(.*)</svg>', flor, re.S)[1].strip()
-# give node circles a class so the motion CSS can pulse them
-fnodes = finner.replace('<g fill="#fff">', '<g class="flor-nodes" fill="#fff">')
-fsym = re.sub(r'id="(petal|vein)"', r'id="f-\1"', finner).replace('href="#petal"', 'href="#f-petal"').replace('href="#vein"', 'href="#f-vein"')
-fnodes = re.sub(r'id="(petal|vein)"', r'id="h-\1"', fnodes).replace('href="#petal"', 'href="#h-petal"').replace('href="#vein"', 'href="#h-vein"')
-SPRITE = f'<svg class="sr-only" aria-hidden="true" focusable="false">\n<symbol id="flor" viewBox="-112 -112 224 224">{fsym}</symbol>\n{sym_xml}\n</svg>'
-HERO = f'<svg class="hero-flor flor-spin" viewBox="-112 -112 224 224">{fnodes}</svg>'
+word = re.findall(r'<path .*?/>', open(f'{K}/logos/wordmark.svg').read()); WORD = '<symbol id="palabra" viewBox="5 0 310 76">' + word[0].replace('#1F1F1F', 'currentColor') + word[1].replace('#FFC107', 'var(--yellow)') + '</symbol>'  # the i is not the one in Montserrat
+SPRITE = f'<svg class="sr-only" aria-hidden="true" focusable="false">\n<symbol id="flor" viewBox="-112 -112 224 224">{finner}</symbol>\n{WORD}\n{sym_xml}\n</svg>'
+HERO = f'<svg class="hero-flor flor-spin" viewBox="-112 -112 224 224">{finner}</svg>'
 CLOSE = '<svg class="close-flor flor-spin reveal" aria-hidden="true" style="justify-self:center"><use href="#flor"/></svg>'
 def lum(h):
     c = [int(h[i:i+2], 16) / 255 for i in (1, 3, 5)]

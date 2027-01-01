@@ -20,7 +20,7 @@ Pedido del dueño: rehacer el logo de la marca. Son propuestas: el kit de marca 
 - `i-minuscula.png`: el nombre como «PascaliA» (i minúscula, A mayúscula), pedido el 27 dic para que la I no se lea como ele. SVG en `i-minuscula/`; se genera con `fuente/minuscula.py`. Elegida por el dueño el 27 dic: ya está en el kit de marca y en el manual.
 - `A-pascalia.png`: la flor de la propuesta A con las letras actuales («PascaliA»), pedida el 31 dic. SVG y PNG transparentes en `A-pascalia/`; se genera con `fuente/a_pascalia.py` y `fuente/a_pascalia.cjs`. Es propuesta: el kit sigue igual.
 - `A-pascalia-i.png`: la misma, con el palito de la «i» 6 unidades más bajo y el mismo ancho, pedida el 31 dic. Archivos en `A-pascalia-i/`; se genera con `fuente/i_baja.py 6 A-pascalia-i` y `fuente/a_pascalia.cjs A-pascalia-i`.
-- `A-pascalia-i-punto.png`: además, el punto de la «i» 4,3 unidades más bajo, a ras de la «l». Archivos en `A-pascalia-i-punto/`; se genera con `fuente/i_baja.py 6 A-pascalia-i-punto 4.3` y `fuente/a_pascalia.cjs A-pascalia-i-punto`.
+- `A-pascalia-i-punto.png`: además, el punto de la «i» 4,3 unidades más bajo, a ras de la «l». Archivos en `A-pascalia-i-punto/`; se genera con `fuente/i_baja.py 6 A-pascalia-i-punto 4.3` y `fuente/a_pascalia.cjs A-pascalia-i-punto`. **Elegida por el dueño: desde enero de 2027 es el logo oficial del kit y del manual**, donde se dibuja como un solo trazo con `../fuente-kit/logos.py`. Los guiones `grosor*.py` y `minuscula.py` leen el kit anterior (commit 773444b).
 - `fuente/build.py` genera los SVG y las láminas; `fuente/png.cjs` las pasa a PNG.
 
 Letra: Montserrat 800 convertida a curvas (licencia OFL). No se hizo búsqueda de antecedentes marcarios.

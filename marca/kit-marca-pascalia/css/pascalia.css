@@ -50,6 +50,7 @@ h3, .title { font-weight: 700; font-size: var(--fs-title); line-height: 1.2; let
 .logo-txt { display: grid; line-height: 1; }
 .logo-name { font: 800 1.3rem/1 var(--f-head); letter-spacing: -.03em; }
 .logo-name b { color: var(--yellow); font-weight: 800; }
+.logo-word { display: block; width: 5.6rem; height: 1.373rem; }
 .logo-by { font: 600 .74rem/1.2 var(--f-head); color: var(--muted); margin-top: 3px; }
 .logo-by b { color: var(--graphite); font-weight: 800; }
 .logo-w { color: #fff; } .logo-w .logo-by { color: var(--on-dark); } .logo-w .logo-by b { color: #fff; }

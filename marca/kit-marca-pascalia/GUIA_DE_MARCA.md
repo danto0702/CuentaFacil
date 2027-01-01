@@ -15,7 +15,7 @@ Identidad visual y de movimiento para **todas** las páginas, paneles y herramie
 | **Frase de apoyo** | *Conocimiento. Tecnología. Personas. Resultados.* · *Empresas que evolucionan, personas que florecen.* |
 | **Servicios** | Consultoría (Analiza · Conecta · Transforma) · Desarrollo (Automatiza · Integra · Escala) · Capacitación (Aprende · Aplica · Florece) |
 | **Valores** | Innovación con propósito · Soluciones humanas · Crecimiento sostenible · Conocimiento sin límites |
-| **Símbolo** | La flor-red: seis pétalos (crecimiento) unidos por venas y nodos (red, conocimiento conectado). |
+| **Símbolo** | La flor-red: seis pétalos (crecimiento) unidos por líneas y nodos (red, conocimiento conectado). |
 | **Personaje** | Pascal, el asistente. Cercano, servicial, nunca inventa. |
 | **Personalidad visual** | Cálida, clara, optimista y ordenada. Mucho blanco, amarillo para actuar, grafito para cerrar. |
 
@@ -33,13 +33,13 @@ Identidad visual y de movimiento para **todas** las páginas, paneles y herramie
 | `*-blanco.svg` | Sobre grafito (#1F1F1F) o fotos oscuras con velo. |
 | `*-una-tinta.svg` | Impresión a una tinta, sellos, grabado. |
 | `flor.svg` | Símbolo solo: favicon, marca de agua, decoración. |
-| `flor-sobre-oscuro.svg` | Símbolo sobre grafito (venas en grafito, pétalos sólidos). |
+| `flor-sobre-oscuro.svg` | Símbolo sobre grafito. Es el mismo dibujo de `flor.svg`, porque el interior es calado; se conserva para no romper enlaces. |
 | `flor-contorno.svg` | Solo trazo, para fondos y texturas muy suaves. |
 | `favicon.svg` + `png/` | Favicon, PNG a 32/192/512/1024, `apple-touch-icon-180.png`, `tarjeta-social-1200x630.png`. |
 
 Las letras del logo están convertidas a curvas (Montserrat 800, tracking −0.03em): no dependen de la fuente instalada.
 
-**Línea interior de la flor:** grosor **5,5** (en la rejilla de 224). Desde diciembre de 2026 reemplaza la línea anterior de 3,5; pétalos, nodos, colores y letra no cambiaron. En piezas nuevas usa siempre la versión de este kit.
+**Logo vigente desde enero de 2027.** La flor tiene seis pétalos en amarillo pleno, con seis líneas rectas (grosor **7**), seis nodos (radio 11) y un centro (radio 15), en la rejilla de 224. Ese dibujo interior está **calado**: deja ver el fondo. En la palabra, la línea y el punto de la «i» son más bajos que en Montserrat; el punto queda a ras de la «l». Por eso el logo no se escribe con la fuente: se usa el archivo. Reemplaza la flor con hojitas y tallo de las versiones anteriores.
 
 ### En HTML (logo vivo)
 
@@ -47,7 +47,7 @@ Las letras del logo están convertidas a curvas (Montserrat 800, tracking −0.0
 <a class="logo" href="/">
   <svg class="flor" aria-hidden="true"><use href="#flor"/></svg>
   <span class="logo-txt">
-    <span class="logo-name">Pascal<b>iA</b></span>
+    <svg class="logo-word" role="img" aria-label="PascaliA"><use href="#palabra"/></svg>
     <span class="logo-by">Sub-producto <b>de PascaliA</b></span> <!-- opcional -->
   </span>
 </a>
@@ -58,7 +58,7 @@ Las letras del logo están convertidas a curvas (Montserrat 800, tracking −0.0
 - **Área de protección:** alrededor del logo, un espacio libre igual a la altura de la "P".
 - **Tamaño mínimo:** flor de 24 px en pantalla (16 px solo en favicon, sin palabra); logo horizontal de 120 px de ancho; impreso, 25 mm.
 - **Fondos permitidos:** blanco, crema (#FFF8E1), grafito (#1F1F1F, versión blanca), fotos con velo oscuro del 60 % o más.
-- **No hagas:** cambiar colores de pétalos, quitar venas o nodos, rotar, deformar, añadir sombras o contornos, poner el logo sobre amarillo, separar "iA" del resto, escribir "PascalIA", "Pascalia", "PascaLIA" o "Pascal iA".
+- **No hagas:** cambiar colores de pétalos, quitar líneas o nodos, rellenar el interior, rotar, deformar, añadir sombras o contornos, poner el logo sobre amarillo, separar "iA" del resto, escribir "PascalIA", "Pascalia", "PascaLIA" o "Pascal iA".
 
 ---
 
@@ -248,7 +248,7 @@ Una sola curva para todo: **`cubic-bezier(.22, 1, .36, 1)`** (sale rápido, lleg
 | Pulso del punto | 2 s infinito | Halo amarillo de 10 px |
 | Cursor de la barra | 1 s, `steps(1)` | Parpadeo |
 | Tres puntos | 1 s | Saltan 4 px y se vuelven amarillos, desfase 150 ms |
-| Flor | 60 s lineal | Una vuelta; nodos laten a 1.5× cada 3.2 s |
+| Flor | 60 s lineal | Una vuelta |
 | Ondas `.ring` | 3 s | Escala .8 → 2.1 y se desvanece; tres desfasadas 1 s |
 | Pestañas | 380 ms | Indicador se desliza y cambia de ancho |
 | FAQ | 300 ms | Barra izquierda `scaleY`, "+" rota 45° |
