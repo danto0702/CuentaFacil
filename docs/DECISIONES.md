@@ -921,3 +921,8 @@
 - **Expectativas corregidas:** 8 casos pedían algo que no era mejor que lo que Pascal hizo (por ejemplo, preguntar de cuál contrato es el informe de agosto). Otros se volvieron más exigentes, porque pasaban con malas respuestas («gracias» → «con eso no te puedo ayudar»).
 - **Cambios:** lo que está por hacer va siempre en Daily; el contrato se puede decir con palabras; «hablar con una persona», «mi firma» y los certificados no dependen de la IA; dos préstamos del mismo banco no se mezclan; un pago de un solo día no crea una cuota mensual; gastos de ayer, últimos movimientos y tope general; una pregunta nunca se ofrece como actividad.
 - **Control:** se agregaron mensajes nuevos, escritos después de los arreglos, para ver que no sirven solo para los de la primera corrida.
+
+## ADR-109 — Segunda corrida del banco de pruebas (2027-01-01)
+
+- **Resultado:** 350 de 358 (Wallet 113/116, Daily 114/117, CuentaFacil 123/125), US$0,07. Pasaron los 30 mensajes nuevos.
+- **Los 8 fallos habían pasado en la primera corrida:** la IA no lee siempre igual. Por eso lo delicado queda en el código: «no, eran 25 mil» corrige lo recién anotado y nunca un movimiento viejo, y lo que dice «mañana» va en Daily cuando la IA duda.

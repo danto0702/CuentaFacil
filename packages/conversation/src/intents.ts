@@ -243,6 +243,10 @@ const CONTINUE =
   '(iniciemos|iniciar|inicia|empecemos|empezar|empieza|comencemos|comenzar|realizar|realicemos|hagamos|sigamos|seguimos|seguir|sigue|continuemos|continuar|continua|trabajemos|trabajar|trabajando|volvamos|vamos|ver|veamos|muestrame|abre|abrir|retomemos|retomar)';
 const PATTERNS: [Command, RegExp][] = [
   [
+    'reset',
+    /^(borra|borremos|elimina) todo y (empecemos|empezar|empieza|volvamos a empezar)( (de nuevo|de cero|otra vez))?( (el|la|con el|con la) (informe|cuenta))?$/,
+  ],
+  [
     'support',
     /^((por favor|necesito|quiero|quisiera|puedo|deseo|me gustaria|hola) )*(hablar|comunicarme|contactar(me)?)\b.* (persona|alguien|asesora?|humano|soporte)( real| del equipo| por favor)*$/,
   ],

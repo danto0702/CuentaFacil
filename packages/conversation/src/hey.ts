@@ -54,6 +54,9 @@ const EMOJI = /^(\p{Extended_Pictographic}|\p{Emoji_Modifier}|\uFE0F|\u200D|\s)+
 /** A skill that found nothing for it in the message. */
 const nothing = (o: Outgoing): boolean => o.type === 'text' && o.text.startsWith('🤔 No alcancé a entender');
 
+const STILL_TO_COME =
+  /^(?!.*\b(ayer|hoy hice|hice|fui|realice|asisti)\b).*(?<!\b(la|de|por|cada) )\b(manana|proxim[oa]|que viene)\b/;
+
 /** Below this the router asks, only between personal money and the contract. */
 const ROUTE_SURE = 0.6;
 
@@ -443,6 +446,11 @@ export class HeyPascal {
       if (!(await this.hasAccess(input.userId))) return NOT_MINE;
       skills = ['wallet', 'daily'];
       sure = false;
+    }
+    // Work still to come is the agenda's, however sure the AI is (ADR-109).
+    if (skills.includes('daily') && skills.includes('cuentafacil') && STILL_TO_COME.test(t)) {
+      skills = ['daily'];
+      sure = true;
     }
     if (!sure && skills.some((s) => s === 'wallet' || s === 'daily') && (await this.hasAccess(input.userId)))
       return {

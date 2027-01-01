@@ -338,6 +338,12 @@ const bareName = (name: string) => {
 };
 
 const EVERY_MONTH = /\bcuotas?\b|\bmes(es)?\b|\bmensual|\btodos los\b|\blos \d{1,2}\b/;
+/** A correction that names nothing: «no, eran 25 mil», «fue con Nequi». */
+export const justThat = (text: string): boolean =>
+  /^((no|ay|uy|perdon|mentira|corrijo) )*(son|eran?|fue|fueron|es) (por |de |como )?(\$ ?)?\d[\d ]*( ?(mil|k|lucas|millon(es)?|pesos))*$/.test(
+    normalize(text),
+  );
+
 /** The words of the person decide over the AI, which sometimes turns a debt around (ADR-102). */
 export function saidDebt(d: DebtItem, text: string, only: boolean): DebtItem {
   const t = normalize(text);
@@ -464,6 +470,9 @@ export class WalletSkill {
     if (read.question && !debts.length) return [await this.answer(userId, read.question)];
     const out: Outgoing[] = debts;
     if (read.update && recent.length) {
+      // «No, eran 25 mil» right after recording one is about that one, never an older one (ADR-109).
+      if (current.length && justThat(text) && read.update.target.some((n) => n > current.length))
+        read.update.target = [];
       const { target, remove } = read.update;
       const said = [...new Set(target)].flatMap((n) => recent[n - 1] ?? []);
       // Never touch another one: without a clear movement, ask which.
