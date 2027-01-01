@@ -120,7 +120,7 @@ elif name == 'evento':
     def roll(x, y, img, w, rz): box(w+.06, .2, .09, (x, y, 0), al, (0, 0, rz), .02); a = math.radians(rz); panel(w, 2, (x, y, 1.1), imat(img, .5), (0, 0, rz), f=lambda u, v: (0, .012*math.sin(u*math.pi), 0), nx=12); cyl(.012, 2.05, (x-.06*math.sin(a)*-1*-1, y+.06, .05), al); box(w+.03, .035, .03, (x, y+.0, 2.09), al, (0, 0, rz))
     roll(-2.55, 2.0, PZ+'/impresos/rollup-85x200cm.png', .85, -14); roll(2.3, 2.3, PZ+'/impresos/pendon-capacitacion-1x2m.png', 1, 10); roll(3.45, 1.75, PZ+'/impresos/pendon-desarrollo-1x2m.png', 1, 20)
     plant((-3.6, 2.9, 0), 1.5, '#F3EEE2', 3); plant((1.63, 3.0, 0), 1.1, INK, 8)
-    light((-3.5, -3.5, 4.4), (0, 3, 1), 4, 210, '#FFF3E0'); light((3.5, -3.5, 4.4), (1, 3, 1), 4, 210, '#FFF6EA'); light((0, -1, 4.8), (0, 3.2, 0), 3, 90); cam((.25, -4.9, 1.45), (.3, 3, 1.3), 30); H = 820
+    light((-3.5, -3.5, 4.4), (0, 3, 1), 4, 210, '#FFF3E0'); light((3.5, -3.5, 4.4), (1, 3, 1), 4, 210, '#FFF6EA'); light((0, -1, 4.8), (0, 3.2, 0), 3, 90); cam((.25, -5.1, 1.45), (.3, 3, 1.2), 29)
 elif name == 'valla':
     world('#EAF1F4', 1.0, '#5B9BD5', sky=True); sun(50, 32, 3.2); box(300, 200, .1, (0, 80, -.1), mat('#8AA653', 1, bump=1, scale=.9)); hills(62, 20, '#6F8F63', seed=2); hills(85, 34, '#8FA9A8', seed=9); hills(120, 52, '#AFC3D1', seed=4)
     box(300, 7, .03, (0, -3.2, -.02), mat('#58585A', .9, bump=.4, scale=12)); [box(2.2, .14, .005, (-40+i*5.5, -3.2, .012), mat('#F1C232', .8)) for i in range(16)]; box(300, .12, .005, (0, .05, .012), mat('#F4F1E8', .8))
